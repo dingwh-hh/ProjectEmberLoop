@@ -1,0 +1,23 @@
+[
+  {
+    "id": "T-COMBAT-1",
+    "type": "feature",
+    "goal": "M1-3 CLI 自测样例：战斗组 AC 切片",
+    "status": "pending",
+    "ac_refs": ["AC-M0-1", "AC-M0-2", "AC-M0-4", "AC-M0-5", "AC-P1"]
+  },
+  {
+    "id": "T-CONTRACT-1",
+    "type": "feature",
+    "goal": "M1-3 CLI 自测样例：契约组 AC 切片",
+    "status": "pending",
+    "ac_refs": ["AC-E1", "AC-E8"]
+  },
+  {
+    "id": "T-DOC-1",
+    "type": "doc",
+    "goal": "M1-3 CLI 自测样例：文档组 AC 切片",
+    "status": "pending",
+    "ac_refs": ["AC-D1"]
+  }
+]

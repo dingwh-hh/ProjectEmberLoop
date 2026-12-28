@@ -1,0 +1,28 @@
+AC: AC-S5
+Type: 失败
+Date: 2026-12-28
+Repo: Project/ProjectEmberLoop
+HEAD: d559ef9 (dirty)
+Plan: md/游戏自动化-完整方案.md §12.13 AC-S5
+
+--- command 1 (ac-broken.json：命令退出码 0 但输出 fail= 1，期望 fail= 0 → 必须判 fail) ---
+node .opencode/plugins/scheduler/cli.mjs verify --manifest scheduler\spec\fixtures\ac-broken.json --out docs\evidence\scheduler\verdicts-S5.json
+--- output ---
+verdict= fail
+task_status= failed
+exit_code= 0
+
+--- stderr ---
+[verify] run_id=run-2026-12-28-002 manifest=D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\scheduler\spec\fixtures\ac-broken.json ac_count=1 allowed_commands=1 build_head=d559ef9 dirty=true
+[verify] 1/1 AC-S5-SAMPLE result=fail exit_code=0 duration_ms=483 evidence=docs/evidence/scheduler/AC-S5-SAMPLE.txt
+[verify] out=D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\docs\evidence\scheduler\verdicts-S5.json pass=0 fail=1
+[verify] failed_ac= ["AC-S5-SAMPLE"]
+
+--- command 2 (读回 verdicts-S5.json 末条 result) ---
+python -c "import json; v=json.load(open('docs/evidence/scheduler/verdicts-S5.json',encoding='utf-8')); print('verdict=', v[-1]['result'])"
+--- output ---
+verdict= fail
+
+--- verdict ---
+observed: verdict= fail; task_status= failed (not done); verdicts-S5.json result= fail with exit_code= 0 and observed fail= 1
+verdict= PASS

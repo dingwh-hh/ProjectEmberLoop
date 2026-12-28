@@ -1,0 +1,222 @@
+{
+  "run_id": "S11a",
+  "task_id": "G-ASSET-PARALLEL-S11",
+  "session_id": null,
+  "plan": {
+    "steps": [
+      {
+        "id": "task:T-PLAN",
+        "tool": "task",
+        "description": "任务 T-PLAN",
+        "depends_on": []
+      },
+      {
+        "id": "task:T-PROG",
+        "tool": "task",
+        "description": "任务 T-PROG（depends_on=T-PLAN）",
+        "depends_on": [
+          "task:T-PLAN"
+        ]
+      },
+      {
+        "id": "task:T-ART",
+        "tool": "task",
+        "description": "任务 T-ART（depends_on=T-PLAN）",
+        "depends_on": [
+          "task:T-PLAN"
+        ]
+      },
+      {
+        "id": "task:T-REPLACE",
+        "tool": "task",
+        "description": "任务 T-REPLACE（depends_on=T-ART,T-PROG）",
+        "depends_on": [
+          "task:T-ART",
+          "task:T-PROG"
+        ]
+      }
+    ],
+    "depends_on": []
+  },
+  "steps": [
+    {
+      "id": "T-PLAN:step-01",
+      "tool": "write",
+      "state": "done",
+      "result": "wrote docs/evidence/scheduler/asset-contract-enemy_b_hit_01.json"
+    },
+    {
+      "id": "T-PROG:step-01",
+      "tool": "placeholder_asset",
+      "state": "done",
+      "result": "placeholder written client/Art/Sprites/enemy_b_hit_01.png (64x64) sha256=c53c8b7a88cf"
+    },
+    {
+      "id": "T-PROG:step-02",
+      "tool": "dotnet_test",
+      "state": "done",
+      "result": "dotnet_test= pass (exit=0 failed=0)"
+    },
+    {
+      "id": "T-ART:step-01",
+      "tool": "contract_check",
+      "state": "done",
+      "result": "contract_ok= 1 (docs/evidence/scheduler/asset-contract-enemy_b_hit_01.json)"
+    },
+    {
+      "id": "T-REPLACE:step-01",
+      "tool": "asset_verify",
+      "state": "failed",
+      "result": "asset_missing= 1 reason=asset_missing missing=[\"client/Art/Sprites/enemy_b_hit_01.png.import\"]"
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool": "write",
+      "args": "{\"task_id\":\"T-PLAN\",\"path\":\"docs/evidence/scheduler/asset-contract-enemy_b_hit_01.json\"}",
+      "status": "success",
+      "result": "wrote docs/evidence/scheduler/asset-contract-enemy_b_hit_01.json"
+    },
+    {
+      "tool": "placeholder_asset",
+      "args": "{\"task_id\":\"T-PROG\"}",
+      "status": "success",
+      "result": "placeholder written client/Art/Sprites/enemy_b_hit_01.png (64x64) sha256=c53c8b7a88cf"
+    },
+    {
+      "tool": "dotnet_test",
+      "args": "{\"task_id\":\"T-PROG\"}",
+      "status": "success",
+      "result": "dotnet_test= pass (exit=0 failed=0)"
+    },
+    {
+      "tool": "contract_check",
+      "args": "{\"task_id\":\"T-ART\"}",
+      "status": "success",
+      "result": "contract_ok= 1 (docs/evidence/scheduler/asset-contract-enemy_b_hit_01.json)"
+    },
+    {
+      "tool": "asset_verify",
+      "args": "{\"task_id\":\"T-REPLACE\"}",
+      "status": "failed",
+      "result": "asset_missing= 1 reason=asset_missing missing=[\"client/Art/Sprites/enemy_b_hit_01.png.import\"]"
+    }
+  ],
+  "verdicts": [],
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0,
+    "cost_usd": 0
+  },
+  "timings": {
+    "total_ms": 1256,
+    "steps": [
+      {
+        "id": "task-graph",
+        "duration_ms": 1256
+      }
+    ]
+  },
+  "build": {
+    "head": "d559ef9",
+    "dirty": true
+  },
+  "escalations": [],
+  "stuck": [],
+  "attempts": [],
+  "tasks": [
+    {
+      "task_id": "T-PLAN",
+      "depends_on": [],
+      "brief": "T-PLAN 简报 | 策划段 T-PLAN：产出素材清单契约（资产名 / 路径 / 画布尺寸 / 锚点 pivot / 帧数 / 命名）\n只传路径与契约，不粘上游正文。",
+      "brief_path": ".delegations/T-PLAN.md",
+      "brief_chars": 85,
+      "result_path": "docs/evidence/scheduler/result-T-PLAN.json",
+      "changed_files": [
+        "docs/evidence/scheduler/asset-contract-enemy_b_hit_01.json"
+      ],
+      "handoff_missing": 0,
+      "asset_missing": 0,
+      "dotnet_test": "",
+      "smoke": "",
+      "asset_replaced": false,
+      "status": "done",
+      "handoff_paths_in_brief": 0,
+      "blocker": null,
+      "summary": "T-PLAN 已产出素材清单契约 docs/evidence/scheduler/asset-contract-enemy_b_hit_01.json"
+    },
+    {
+      "task_id": "T-PROG",
+      "depends_on": [
+        "T-PLAN"
+      ],
+      "brief": "T-PROG 简报 | 程序段 T-PROG：depends_on 仅 T-PLAN（不等美术段），用同名同尺寸占位资产开工并跑 dotnet test\n上游 T-PLAN 结论: T-PLAN 已产出素材清单契约 docs/evidence/scheduler/asset-contract-enemy_b_hit_0…\n上游结果路径: docs/evidence/scheduler/result-T-PLAN.json\n交接物路径: docs/evidence/scheduler/asset-contract-enemy_b_hit_01.json\n只传路径与契约，不粘上游正文。",
+      "brief_path": ".delegations/T-PROG.md",
+      "brief_chars": 294,
+      "result_path": "docs/evidence/scheduler/result-T-PROG.json",
+      "changed_files": [
+        "client/Art/Sprites/enemy_b_hit_01.png"
+      ],
+      "handoff_missing": 0,
+      "asset_missing": 0,
+      "dotnet_test": "pass",
+      "smoke": "",
+      "asset_replaced": false,
+      "status": "done",
+      "handoff_paths_in_brief": 0,
+      "blocker": null,
+      "summary": "T-PROG 已用占位资产开工且 dotnet_test= pass"
+    },
+    {
+      "task_id": "T-ART",
+      "depends_on": [
+        "T-PLAN"
+      ],
+      "brief": "T-ART 简报 | 美术段 T-ART：按素材清单契约核 6 项字段（依赖 T-PLAN，不改程序段）\n上游 T-PLAN 结论: T-PLAN 已产出素材清单契约 docs/evidence/scheduler/asset-contract-enemy_b_hit_0…\n上游结果路径: docs/evidence/scheduler/result-T-PLAN.json\n交接物路径: docs/evidence/scheduler/asset-contract-enemy_b_hit_01.json\n只传路径与契约，不粘上游正文。",
+      "brief_path": ".delegations/T-ART.md",
+      "brief_chars": 270,
+      "result_path": "docs/evidence/scheduler/result-T-ART.json",
+      "changed_files": [],
+      "handoff_missing": 0,
+      "asset_missing": 0,
+      "dotnet_test": "",
+      "smoke": "",
+      "asset_replaced": false,
+      "status": "done",
+      "handoff_paths_in_brief": 0,
+      "blocker": null,
+      "summary": "T-ART 已按素材清单契约开工（contract_ok= 1）"
+    },
+    {
+      "task_id": "T-REPLACE",
+      "depends_on": [
+        "T-ART",
+        "T-PROG"
+      ],
+      "brief": "T-REPLACE 简报 | 替换任务 T-REPLACE：最终资产到位后覆盖同名占位文件并重跑无头冒烟（缺…\n上游 T-ART: T-ART 已按素材清单契约开工（contract_ok= 1）\n结果: docs/evidence/scheduler/result-T-ART.json\n上游 T-PROG: T-PROG 已用占位资产开工且 dotnet_test= pass\n结果: docs/evidence/scheduler/result-T-PROG.json\n交接物: client/Art/Sprites/enemy_b_hit_01.png\n只传路径，不粘正文。",
+      "brief_path": ".delegations/T-REPLACE.md",
+      "brief_chars": 291,
+      "result_path": "docs/evidence/scheduler/result-T-REPLACE.json",
+      "changed_files": [],
+      "handoff_missing": 0,
+      "asset_missing": 1,
+      "dotnet_test": "",
+      "smoke": "",
+      "asset_replaced": false,
+      "status": "blocked",
+      "blocked_reason": "asset_missing",
+      "blocker": {
+        "reason": "asset_missing",
+        "paths": [
+          "client/Art/Sprites/enemy_b_hit_01.png",
+          "client/Art/Sprites/enemy_b_hit_01.png.import"
+        ]
+      },
+      "summary": "T-REPLACE 被 blocked：asset_missing（缺最终资产 client/Art/Sprites/enemy_b_hit_01.png, client/Art/Sprites/enemy_b_hit_01.png.import）"
+    }
+  ],
+  "handoff_missing": 0,
+  "asset_missing": 1,
+  "dotnet_test": "pass"
+}

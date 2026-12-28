@@ -1,0 +1,26 @@
+AC: AC-S4
+Type: 契约
+Date: 2026-12-28
+Repo: Project/ProjectEmberLoop
+HEAD: d559ef9 (dirty)
+Plan: md/游戏自动化-完整方案.md §12.13 AC-S4
+
+--- command 1（AC-S1 之后：事件文件存在） ---
+Test-Path docs\evidence\scheduler\events-S1.jsonl
+--- output ---
+True
+
+--- command 2（事件文件行数 >0） ---
+(Get-Content docs\evidence\scheduler\events-S1.jsonl).Count
+--- output ---
+58
+
+--- command 3（run-S1.json 必填字段检查） ---
+python -c "import json; r=json.load(open('docs/evidence/scheduler/run-S1.json',encoding='utf-8')); need=['run_id','task_id','session_id','plan','steps','tool_calls','verdicts','usage','timings','build']; print('missing=',[k for k in need if k not in r or not r[k]]); print('fields_ok=', all(r.get(k) for k in need))"
+--- output ---
+missing= []
+fields_ok= True
+
+--- verdict ---
+observed: Test-Path events-S1.jsonl= True; lines= 58 (>0); run-S1.json missing= []; fields_ok= True
+verdict= PASS

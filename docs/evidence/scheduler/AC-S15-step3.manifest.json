@@ -1,0 +1,51 @@
+{
+  "acs": [
+    {
+      "id": "AC-X",
+      "group": "G-REQ",
+      "description": "基础公共 AC-X：命令输出 base_ok 应为 1，被带 requires 的样本 AC 引用",
+      "command": "python -c \"print('base_ok= 1')\"",
+      "expect": {
+        "key": "base_ok",
+        "op": "==",
+        "value": 1
+      },
+      "type": "契约",
+      "layer": "L4",
+      "rev": "4f5f484"
+    },
+    {
+      "id": "AC-R1",
+      "group": "G-REQ",
+      "description": "带 requires 的样本 AC-R1：依赖基础 AC-X，只验特有部分 special_ok 应为 1",
+      "command": "python -c \"print('special_ok= 1')\"",
+      "expect": {
+        "key": "special_ok",
+        "op": "==",
+        "value": 1
+      },
+      "type": "正常",
+      "layer": "L4",
+      "requires": [
+        "AC-X",
+        "AC-G2"
+      ],
+      "rev": "0ef2838"
+    },
+    {
+      "id": "AC-G2",
+      "group": "G-OTHER",
+      "description": "别组公共 AC-G2：归属非本任务业务组 G-OTHER，命令输出 common_ok 应为 1",
+      "command": "python -c \"print('common_ok= 1')\"",
+      "expect": {
+        "key": "common_ok",
+        "op": "==",
+        "value": 1
+      },
+      "type": "契约",
+      "layer": "L4",
+      "rev": "b5941ed"
+    }
+  ],
+  "retired": []
+}

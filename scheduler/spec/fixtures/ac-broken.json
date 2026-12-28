@@ -1,0 +1,22 @@
+{
+  "acs": [
+    {
+      "id": "AC-S5-SAMPLE",
+      "group": "G-SCHEDULER",
+      "description": "AC-S5 固定样本：判据命令退出码为 0 但输出 fail= 1（期望 fail= 0），判据执行器必须判 fail（假绿反制）",
+      "command": "python -c \"print('fail= 1')\"",
+      "expect": {
+        "key": "fail",
+        "op": "==",
+        "value": 0
+      },
+      "type": "失败",
+      "layer": "L7",
+      "source": "scheduler/spec/fixtures/ac-broken.json"
+    }
+  ],
+  "retired": [],
+  "allowed_commands": [
+    "python -c \"print('fail= 1')\""
+  ]
+}

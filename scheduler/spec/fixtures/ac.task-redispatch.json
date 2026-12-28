@@ -1,0 +1,21 @@
+{
+  "acs": [
+    {
+      "id": "AC-REDISPATCH-SAMPLE",
+      "group": "G-REDISPATCH",
+      "description": "重派样本判据：修复标记 docs/evidence/scheduler/redispatch-fixed.txt 存在则 fail= 0，否则 fail= 1",
+      "command": "python -c \"import os; print('fail= %d' % (0 if os.path.exists('docs/evidence/scheduler/redispatch-fixed.txt') else 1))\"",
+      "expect": {
+        "key": "fail",
+        "op": "==",
+        "value": 0
+      },
+      "type": "失败",
+      "layer": "L4"
+    }
+  ],
+  "retired": [],
+  "allowed_commands": [
+    "python -c \"import os; print('fail= %d' % (0 if os.path.exists('docs/evidence/scheduler/redispatch-fixed.txt') else 1))\""
+  ]
+}

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "T-A",
+    "type": "feature",
+    "goal": "样本任务 A：领取 G-CHECK 组的 AC-Q1 与 AC-Q2（合并回同一任务）",
+    "status": "pending",
+    "ac_refs": [
+      "AC-Q1",
+      "AC-Q2"
+    ]
+  }
+]

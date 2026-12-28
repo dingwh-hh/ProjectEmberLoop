@@ -1,0 +1,39 @@
+{
+  "id": "T-REDISPATCH",
+  "type": "feature",
+  "goal": "AC-S12 固定样本：首次判据必 fail（输出 fail= 1，期望 fail= 0），重派 attempt=2 用新会话写修复标记后判据 pass",
+  "inputs": [],
+  "depends_on": [],
+  "ac_refs": ["AC-REDISPATCH-SAMPLE"],
+  "steps": [
+    {
+      "id": "step-01",
+      "tool": "write",
+      "path": "docs/evidence/scheduler/redispatch-attempt1.txt",
+      "content": "attempt 1: 未修复（判据 AC-REDISPATCH-SAMPLE 输出 fail= 1）\n",
+      "description": "首次尝试：写下未修复标记（判据仍 fail= 1）"
+    }
+  ],
+  "retry_steps": [
+    {
+      "id": "step-fix",
+      "tool": "write",
+      "path": "docs/evidence/scheduler/redispatch-fixed.txt",
+      "content": "attempt 2: 已按上次失败回执修复（判据 AC-REDISPATCH-SAMPLE 输出 fail= 0）\n",
+      "description": "重派第 2 次尝试：写入修复标记 docs/evidence/scheduler/redispatch-fixed.txt（使 fail= 0）"
+    }
+  ],
+  "budget": {
+    "max_steps": 4,
+    "max_tokens": 150000,
+    "max_minutes": 5,
+    "max_retries": 1
+  },
+  "assignee": {
+    "agent": "scheduler-worker",
+    "model": "amr/deepseek-v4.1-flash#max",
+    "variant": "max"
+  },
+  "summary": "T-REDISPATCH 首次判据 fail，重派 attempt=2（新会话）后判据 pass",
+  "status": "pending"
+}

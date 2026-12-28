@@ -1,0 +1,36 @@
+AC: AC-S1
+Type: 正常
+Date: 2026-12-28
+Repo: Project/ProjectEmberLoop
+HEAD: d559ef9 (dirty)
+Plan: md/游戏自动化-完整方案.md §12.13 AC-S1
+
+--- command 1（探针命令，probe-S1.json 由该命令生成） ---
+node .opencode/plugins/scheduler/cli.mjs probe --agent scheduler-probe --out docs\evidence\scheduler\probe-S1.json
+
+--- 回读 probe-S1.json（本次执行） ---
+python -c "import json; p=json.load(open('docs/evidence/scheduler/probe-S1.json',encoding='utf-8')); print('tool=', p.get('tool')); print('task_id=', p.get('task_id')); print('probe=', p.get('probe')); print('tool_called=', p.get('tool_called'))"
+--- output ---
+tool= task_dispatch
+task_id= T-001
+probe= pass
+tool_called= True
+
+--- command 2（派发命令，run-S1.json 由该命令生成） ---
+node .opencode/plugins/scheduler/cli.mjs dispatch --task scheduler\spec\fixtures\task-ok.json --out docs\evidence\scheduler\run-S1.json
+
+--- 回读 run-S1.json（本次执行） ---
+python -c "import json; r=json.load(open('docs/evidence/scheduler/run-S1.json',encoding='utf-8')); print('plan_len=', len(r['plan'].get('steps',[]))); print('steps_len=', len(r['steps'])); print('tool_calls_len=', len(r['tool_calls'])); print('verdicts_len=', len(r['verdicts'])); tc=[c for c in r['tool_calls'] if c.get('tool')=='task_dispatch']; print('task_dispatch_calls=', len(tc)); res=[json.loads(c['result']) for c in tc if isinstance(c.get('result'),str) and c['result'].lstrip().startswith('{')]; print('task_dispatch_task_id=', [x.get('task_id') for x in res]); print('verdict_run_id=', r['verdicts'][0]['run_id']); print('verdict_ran_at=', r['verdicts'][0]['ran_at'])"
+--- output ---
+plan_len= 3
+steps_len= 5
+tool_calls_len= 3
+verdicts_len= 1
+task_dispatch_calls= 1
+task_dispatch_task_id= ['T-001']
+verdict_run_id= S1
+verdict_ran_at= 2026-12-28T19:47:27+08:00
+
+--- verdict ---
+observed: probe-S1.json tool= task_dispatch, task_id= T-001 (非空), probe= pass; run-S1.json plan_len= 3, steps_len= 5, tool_calls_len= 3, verdicts_len= 1 (均 >0); tool_calls 含 1 条 task_dispatch 调用且返回 task_id= T-001；verdicts 的 run_id / ran_at 为真实值（S1 / 2026-12-28T19:47:27+08:00）
+verdict= PASS

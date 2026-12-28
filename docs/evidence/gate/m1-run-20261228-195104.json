@@ -1,0 +1,185 @@
+{
+    "schema":  "gate-receipt/v1",
+    "stage":  "m1",
+    "run_id":  "run-20261228-195104",
+    "started_at":  "2026-12-28T19:51:04+08:00",
+    "duration_ms":  5765,
+    "repo":  "Project/ProjectEmberLoop",
+    "plan_ref":  "plan doc sections 4.4 / 4.8 (1)(2)(6)",
+    "head":  "d559ef96d97fd2f6a7ed3d913e610929da7d19e7",
+    "base":  "v0.1.0",
+    "verdict":  "PASS",
+    "code_hash":  "61fcfef89321fb9fb74b745e21f151867f98f98a6f63c379b9bd99b98543d809",
+    "code_hash_file_count":  221,
+    "code_hash_algo":  "sha256(sorted lowercase relpath\u003cTAB\u003efile_sha256); see scripts/hash.ps1",
+    "checks":  [
+                   {
+                       "name":  "gate-registry",
+                       "mode":  "enforce",
+                       "stages":  [
+                                      "all",
+                                      "m0",
+                                      "m1"
+                                  ],
+                       "command":  "scripts/gate-checks.json registry validation (builtin)",
+                       "exit_code":  0,
+                       "observed":  true,
+                       "output_key_values":  {
+                                                 "checks_total":  13,
+                                                 "checks_enforce":  8,
+                                                 "checks_observe":  1,
+                                                 "checks_off":  4,
+                                                 "stale_observe":  0
+                                             },
+                       "duration_ms":  0
+                   },
+                   {
+                       "name":  "core-csharp-tests",
+                       "mode":  "enforce",
+                       "stages":  [
+                                      "all",
+                                      "m0",
+                                      "m1"
+                                  ],
+                       "command":  "dotnet test client\\Core.Tests\\Core.Tests.csproj",
+                       "exit_code":  0,
+                       "observed":  true,
+                       "output_key_values":  {
+                                                 "failed":  0,
+                                                 "passed":  20,
+                                                 "passed_bang":  1
+                                             },
+                       "duration_ms":  1744
+                   },
+                   {
+                       "name":  "core-dependency-guard",
+                       "mode":  "enforce",
+                       "stages":  [
+                                      "all",
+                                      "m0",
+                                      "m1"
+                                  ],
+                       "command":  "Get-ChildItem client\\Core -Recurse -Filter *.cs | Select-String -Pattern Godot | Measure-Object; same for DateTime.UtcNow and new Random(",
+                       "exit_code":  0,
+                       "observed":  true,
+                       "output_key_values":  {
+                                                 "godot_hits_in_core":  0,
+                                                 "utcnow_hits":  0,
+                                                 "new_random_hits":  0
+                                             },
+                       "duration_ms":  709
+                   },
+                   {
+                       "name":  "config-schema",
+                       "mode":  "enforce",
+                       "stages":  [
+                                      "all",
+                                      "m0",
+                                      "m1"
+                                  ],
+                       "command":  "python -c \"import json,jsonschema; jsonschema.validate(json.load(open(\u0027shared/data/combat.json\u0027,encoding=\u0027utf-8\u0027)), json.load(open(\u0027shared/data/combat.schema.json\u0027,encoding=\u0027utf-8\u0027))); print(\u0027schema OK\u0027)\"",
+                       "exit_code":  0,
+                       "observed":  true,
+                       "output_key_values":  {
+                                                 "schema_ok":  1
+                                             },
+                       "duration_ms":  598
+                   },
+                   {
+                       "name":  "design-doc-fields",
+                       "mode":  "enforce",
+                       "stages":  [
+                                      "all",
+                                      "m0",
+                                      "m1"
+                                  ],
+                       "command":  "Get-Content docs/design/enemy-hurt.md -Raw; count missing required header fields and sections (plan 2.4 (2))",
+                       "exit_code":  0,
+                       "observed":  true,
+                       "output_key_values":  {
+                                                 "missing_fields":  0
+                                             },
+                       "duration_ms":  698
+                   },
+                   {
+                       "name":  "design-doc-forbidden",
+                       "mode":  "enforce",
+                       "stages":  [
+                                      "all",
+                                      "m0",
+                                      "m1"
+                                  ],
+                       "command":  "Select-String -Path docs/design/*.md -Pattern \u0027Godot|Node2D|func main\\(|CREATE TABLE\u0027 | count hits (plan 2.4 (3))",
+                       "exit_code":  0,
+                       "observed":  true,
+                       "output_key_values":  {
+                                                 "forbidden_hits":  0
+                                             },
+                       "duration_ms":  683
+                   },
+                   {
+                       "name":  "test-surface-readonly",
+                       "mode":  "enforce",
+                       "stages":  [
+                                      "all",
+                                      "m0",
+                                      "m1"
+                                  ],
+                       "command":  "git diff --name-only v0.1.0 -- client/Core.Tests server; git ls-files --others --exclude-standard -- client/Core.Tests server",
+                       "exit_code":  0,
+                       "observed":  true,
+                       "output_key_values":  {
+                                                 "test_surface_changed":  0,
+                                                 "test_surface_total_changes":  0,
+                                                 "test_surface_allowlisted":  0,
+                                                 "reason":  "none",
+                                                 "base_ref":  "v0.1.0"
+                                             },
+                       "duration_ms":  0
+                   },
+                   {
+                       "name":  "versions-consistency",
+                       "mode":  "enforce",
+                       "stages":  [
+                                      "all",
+                                      "m0",
+                                      "m1"
+                                  ],
+                       "command":  "python scripts\\version-check.py",
+                       "exit_code":  0,
+                       "observed":  true,
+                       "output_key_values":  {
+                                                 "versions_ok":  true
+                                             },
+                       "duration_ms":  585
+                   },
+                   {
+                       "name":  "data-schema-pairing",
+                       "mode":  "observe",
+                       "stages":  [
+                                      "all",
+                                      "m0",
+                                      "m1"
+                                  ],
+                       "command":  "shared/data/*.json each has a paired *.schema.json (AC-E8)",
+                       "exit_code":  0,
+                       "observed":  true,
+                       "output_key_values":  {
+                                                 "json_files":  1,
+                                                 "missing_schema":  0
+                                             },
+                       "duration_ms":  454
+                   }
+               ],
+    "allowlist_status":  "not_configured",
+    "allowlist_diff":  [
+
+                       ],
+    "out_of_scope":  0,
+    "stale_observe":  0,
+    "test_surface_changed":  0,
+    "reasons":  [
+
+                ],
+    "criterion_line":  "verdict= PASS checks_total= 9 enforce= 8 observe= 1 off= 0 failed= 0 out_of_scope= 0 stale_observe= 0"
+}

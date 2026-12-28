@@ -1,0 +1,157 @@
+# AC-S15 验证记录（2026-12-28T19:12:01+08:00）
+
+仓库根：`ProjectEmberLoop`（以下命令均在仓库根执行）
+
+对应 §12.13 AC-S15（契约）：`requires` 指向同组基础 AC 缺切片 → `missing_common= ["AC-X"]` 拒绝派发；补进切片 → `missing_common= []` 允许派发；`requires` 跨组指向别组公共 AC（切片列出它）→ `missing_common= []`、`ac_group_split= 0`、允许派发；移除后 `missing_common= ["AC-G2"]` 拒绝派发；公共 AC 自身带 `requires` → `requires_chain= 1` 拒绝派发；`requires` 指向带 `requires` 的 AC → `requires_chain= 1` 拒绝派发。
+
+夹具：`scheduler/spec/fixtures/ac.manifest-requires.json` 与 `scheduler/spec/fixtures/tasks-ac-requires.json`（随步骤逐步变更，每一步的快照存于 `docs/evidence/scheduler/AC-S15-step<N>.manifest.json` / `.tasks.json`）。
+
+## 步骤 1：AC-R1 requires AC-X，任务切片不含 AC-X（missing_common 非空，拒绝派发）
+
+夹具变更：
+- 清单新增 AC-R1（group G-REQ，`requires: ["AC-X"]`），AC-X 为同组基础 AC；
+- 任务 T-REQ 的 ac_refs = `["AC-R1"]`（先不含 AC-X）。
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs precheck --manifest scheduler\spec\fixtures\ac.manifest-requires.json --tasks scheduler\spec\fixtures\tasks-ac-requires.json
+```
+退出码：1
+
+输出：
+```text
+ac_count= 2 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 1 missing_ac= ["AC-R1"] missing_common= ["AC-X"] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 0 ac_global= 0 ac_project= 0 ac_override= 0
+--- stderr ---
+[precheck] dispatch= deny 拒绝派发 (missing_common= ["AC-X"])
+```
+
+观察：
+- 输出含 `missing_common= ["AC-X"]`；
+- stderr 含 `dispatch= deny 拒绝派发 (missing_common= ["AC-X"])`；
+- 退出码 1。
+
+## 步骤 2：把 AC-X 补进任务切片（missing_common 为空，允许派发）
+
+夹具变更：
+- 任务 T-REQ 的 ac_refs = `["AC-R1","AC-X"]`（补进 AC-X）。
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs precheck --manifest scheduler\spec\fixtures\ac.manifest-requires.json --tasks scheduler\spec\fixtures\tasks-ac-requires.json
+```
+退出码：0
+
+输出：
+```text
+ac_count= 2 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-R1","AC-X"] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 0 ac_global= 0 ac_project= 0 ac_override= 0
+--- stderr ---
+[precheck] dispatch= allow 允许派发
+```
+
+观察：
+- 输出含 `missing_common= []`；
+- stderr 含 `dispatch= allow 允许派发`；
+- 退出码 0。
+
+## 步骤 3：跨组引用：AC-R1 requires 指向别组公共 AC-G2，切片列出 AC-G2（放行）
+
+夹具变更：
+- 清单新增别组（非本任务业务组）公共 AC：AC-G2（group G-OTHER）；
+- AC-R1 的 requires 改为 `["AC-X","AC-G2"]`；
+- 任务 T-REQ 切片列出该别组公共 AC：ac_refs = `["AC-R1","AC-X","AC-G2"]`。
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs precheck --manifest scheduler\spec\fixtures\ac.manifest-requires.json --tasks scheduler\spec\fixtures\tasks-ac-requires.json
+```
+退出码：0
+
+输出：
+```text
+ac_count= 3 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-R1","AC-X","AC-G2"] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 0 ac_global= 0 ac_project= 0 ac_override= 0
+--- stderr ---
+[precheck] dispatch= allow 允许派发
+```
+
+观察：
+- 输出含 `missing_common= []` 且 `ac_group_split= 0`（G-REQ 与 G-OTHER 各只出现在 T-REQ 一个任务）；
+- stderr 含 `dispatch= allow 允许派发`（跨组引用放行）；
+- 退出码 0。
+
+## 步骤 4：从任务切片移除别组公共 AC-G2（missing_common= ["AC-G2"]，拒绝派发）
+
+夹具变更：
+- 任务 T-REQ 的 ac_refs 改回 `["AC-R1","AC-X"]`（移除 AC-G2，清单仍要求它）。
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs precheck --manifest scheduler\spec\fixtures\ac.manifest-requires.json --tasks scheduler\spec\fixtures\tasks-ac-requires.json
+```
+退出码：1
+
+输出：
+```text
+ac_count= 3 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 1 missing_ac= ["AC-R1","AC-X"] missing_common= ["AC-G2"] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 0 ac_global= 0 ac_project= 0 ac_override= 0
+--- stderr ---
+[precheck] dispatch= deny 拒绝派发 (missing_common= ["AC-G2"])
+```
+
+观察：
+- 输出含 `missing_common= ["AC-G2"]`；
+- stderr 含 `dispatch= deny 拒绝派发 (missing_common= ["AC-G2"])`；
+- 退出码 1。
+
+## 步骤 5：给公共 AC-G2 加 requires（requires_chain= 1，拒绝派发）
+
+夹具变更：
+- 公共 AC-G2 加上 `requires: ["AC-X"]`（AC-X 无 requires）；
+- 任务 T-REQ 的 ac_refs = `["AC-R1","AC-X","AC-G2"]`（切片已列全）。
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs precheck --manifest scheduler\spec\fixtures\ac.manifest-requires.json --tasks scheduler\spec\fixtures\tasks-ac-requires.json
+```
+退出码：1
+
+输出：
+```text
+ac_count= 3 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-R1","AC-X","AC-G2"] missing_common= [] requires_chain= 1 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 0 ac_global= 0 ac_project= 0 ac_override= 0
+--- stderr ---
+[precheck] dispatch= deny 拒绝派发 (requires_chain= 1)
+```
+
+观察：
+- 输出含 `requires_chain= 1`（AC-R1 requires AC-G2，而 AC-G2 自身带 requires，链深 2）；
+- stderr 含 `dispatch= deny 拒绝派发 (requires_chain= 1)`；
+- 退出码 1。
+
+## 步骤 6：AC-R1 的 requires 改指向带 requires 的 AC-R2（requires_chain= 1，拒绝派发）
+
+夹具变更：
+- 清单新增 AC-R2（group G-REQ，`requires: ["AC-X"]`）；
+- AC-R1 的 requires 改为 `["AC-R2"]`（指向带 requires 的 AC）；
+- 任务 T-REQ 的 ac_refs = `["AC-R1","AC-X","AC-G2","AC-R2"]`（切片列全）。
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs precheck --manifest scheduler\spec\fixtures\ac.manifest-requires.json --tasks scheduler\spec\fixtures\tasks-ac-requires.json
+```
+退出码：1
+
+输出：
+```text
+ac_count= 4 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-R1","AC-X","AC-G2","AC-R2"] missing_common= [] requires_chain= 1 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 0 ac_global= 0 ac_project= 0 ac_override= 0
+--- stderr ---
+[precheck] dispatch= deny 拒绝派发 (requires_chain= 1)
+```
+
+观察：
+- 输出含 `requires_chain= 1`（AC-R1 指向的 AC-R2 自身带 requires）；
+- stderr 含 `dispatch= deny 拒绝派发 (requires_chain= 1)`；
+- 退出码 1。
+
+## 结论
+- 六次执行依次观察到：`missing_common= ["AC-X"]` 拒绝 → `missing_common= []` 允许 → 跨组 `missing_common= []` + `ac_group_split= 0` 允许 → `missing_common= ["AC-G2"]` 拒绝 → 公共 AC 带 `requires` 时 `requires_chain= 1` 拒绝 → requires 指向带 requires 的 AC 时 `requires_chain= 1` 拒绝。AC-S15 通过。
+- 终态夹具为步骤 6 状态（`ac.manifest-requires.json` / `tasks-ac-requires.json`），各步状态见 `AC-S15-step1..6.*.json` 快照。
+
+verdict= PASS

@@ -1,0 +1,20 @@
+AC: AC-VT-OBJ-SHAPE
+result: pass
+run_id: run-2026-12-28-001
+ac_rev: 5c34e65
+executed_by_task: T-verify
+owner_group: G-SELFTEST
+ran_at: 2026-12-28T17:54:48+08:00
+build: head=d559ef9 dirty=true
+command: python -c "print('stale_ac= 0')"
+expect: {"key": "stale_ac", "op": "==", "value": 0}
+check: stale_ac: got=0 == want=0 -> OK
+exit_code: 0
+duration_ms: 488
+observed: {"stale_ac": 0}
+
+--- stdout ---
+stale_ac= 0
+
+--- stderr ---
+

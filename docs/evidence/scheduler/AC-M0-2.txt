@@ -1,0 +1,24 @@
+AC: AC-M0-2
+result: pass
+run_id: run-2026-12-28-002
+ac_rev: 01a539b
+executed_by_task: T-verify
+owner_group: G-COMBAT
+ran_at: 2026-12-28T17:56:32+08:00
+build: head=d559ef9 dirty=true
+command: python -c "import os,re,subprocess; env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj --filter FullyQualifiedName~Combat',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); o=r.stdout+r.stderr; m=re.search(r'Failed:\s+(\d+), Passed:\s+(\d+)',o); a=re.search(r'enemy_hurt_hp= (\d+)',o); b=re.search(r'hp_from_config= (\w+)',o); print('test_exit= %d'%r.returncode); print('failed= %s'%(m.group(1) if m else 'unparsed')); print('passed= %s'%(m.group(2) if m else 'unparsed')); print('enemy_hurt_hp= %s'%(a.group(1) if a else 'missing')); print('hp_from_config= %s'%(b.group(1) if b else 'missing'))"
+expect: {"key": "enemy_hurt_hp", "op": "==", "value": 20}
+check: enemy_hurt_hp: got=20 == want=20 -> OK
+exit_code: 0
+duration_ms: 1933
+observed: {"test_exit": 0, "failed": 0, "passed": 20, "enemy_hurt_hp": 20, "hp_from_config": true}
+
+--- stdout ---
+test_exit= 0
+failed= 0
+passed= 20
+enemy_hurt_hp= 20
+hp_from_config= True
+
+--- stderr ---
+

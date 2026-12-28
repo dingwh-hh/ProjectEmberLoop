@@ -1,0 +1,210 @@
+# AC-S16 验证记录（2026-12-28T19:12:01+08:00）
+
+仓库根：`ProjectEmberLoop`（以下命令均在仓库根执行）
+
+对应 §12.13 AC-S16（契约）：样本文档 `scheduler/spec/fixtures/docs/design/acceptance-sample.md` 放一张 7 列验收表（AC 列留空，含「描述」列）→ `ac-import --kind design` 生成条目含 `id / group / description / command / expect / type / layer`，`description` 与「描述」列一致，`source.kind= design` 且 `source.doc_hash` 非空 → `ac-lint` 输出 `ac_lint= pass` → 改写文档但不重导 → `precheck` 输出 `ac_doc_drift= 1`（提示不阻断）→ 重跑同一 `ac-import` 后 `precheck` 输出 `ac_doc_drift= 0` 且 `ac_lint= pass`。
+
+夹具：`acceptance-sample.md`、`ac/sample.json`（导入产物）、`ac.manifest-acceptance.json`（含导入条目的样本清单）、`tasks-ac-acceptance.json`。
+
+## 样本文档（导入前，7 列验收表，AC 列留空）
+```markdown
+# 验收表样本（AC-S16）
+
+本样本用于验证 ac-import 从 7 列完整验收表生成 AC 条目：AC 列留空，由导入分配编号；描述列写入 description。
+
+| AC | 描述 | 判据（执行 X，观察到 Y） | 类型（正常/失败/边界/契约） | 层（L1–L8） | 组 | 证据形态 |
+|---|---|---|---|---|---|---|
+|  | 样本验收第一条：执行判据命令后 sample_a 应输出 1 | 执行 python -c "print('sample_a= 1')"，观察到 sample_a= 1 | 正常 | L4 | G-SAMPLE | 命令输出 |
+```
+快照：`docs/evidence/scheduler/AC-S16-doc-before.md`。
+
+## 步骤 1：ac-import --kind design 导入 7 列完整验收表
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs ac-import --doc scheduler\spec\fixtures\docs\design\acceptance-sample.md --kind design --group G-SAMPLE --layer L4 --out scheduler\spec\fixtures\ac\sample.json
+```
+退出码：0
+
+输出：
+```text
+ac_lint= pass empty_desc= 0 incomplete_ac= 0 ac_count= 1 ac_global= 0 ac_project= 0 ac_override= 0
+ac_import= ok format= full out= scheduler/spec/fixtures/ac/sample.json entries= 1 ids= ["AC-M0-6"]
+```
+
+观察：
+- 输出含 `ac_lint= pass`（`empty_desc= 0`、`incomplete_ac= 0`）；
+- 输出含 `ac_import= ok format= full ... entries= 1 ids= ["AC-M0-6"]`（AC 列留空，由导入按 design 前缀 `AC-M0-` 分配编号）。
+
+## 步骤 2：解析 sample.json 检查七字段 / description / source
+
+命令：
+```powershell
+python -c @'
+import json
+d=json.load(open('scheduler/spec/fixtures/ac/sample.json',encoding='utf-8'))
+doc=open('scheduler/spec/fixtures/docs/design/acceptance-sample.md',encoding='utf-8').read()
+need=['id','group','description','command','expect','type','layer']
+e=d[0]
+print('entries= %d'%len(d))
+print('ids= %s'%[x['id'] for x in d])
+print('fields_ok= %s'%all(all(k in x for k in need) for x in d))
+print('description= %s'%e['description'])
+print('description_matches_doc= %s'%(e['description'] in doc))
+print('command= %s'%e['command'])
+print('expect= %s'%json.dumps(e['expect'],ensure_ascii=False))
+print('type= %s layer= %s group= %s'%(e['type'],e['layer'],e['group']))
+print('source_kind= %s'%e['source']['kind'])
+print('source_doc= %s'%e['source']['doc'])
+print('doc_hash_nonempty= %s'%bool(e['source'].get('doc_hash')))
+'@
+```
+退出码：0
+
+输出：
+```text
+entries= 1
+ids= ['AC-M0-6']
+fields_ok= True
+description= 样本验收第一条：执行判据命令后 sample_a 应输出 1
+description_matches_doc= True
+command= python -c "print('sample_a= 1')"
+expect= {"key": "sample_a", "op": "==", "value": 1}
+type= 正常 layer= L4 group= G-SAMPLE
+source_kind= design
+source_doc= scheduler\spec\fixtures\docs\design\acceptance-sample.md
+doc_hash_nonempty= True
+```
+
+观察：
+- 生成条目字段含 `id / group / description / command / expect / type / layer`（`fields_ok= True`）；
+- `description` 与验收表「描述」列一致（`description= 样本验收第一条：执行判据命令后 sample_a 应输出 1`，`description_matches_doc= True`）；
+- `source_kind= design`、`source_doc= scheduler\spec\fixtures\docs\design\acceptance-sample.md`、`doc_hash_nonempty= True`。
+
+## 步骤 3：ac-lint --manifest ac.manifest-acceptance.json
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs ac-lint --manifest scheduler\spec\fixtures\ac.manifest-acceptance.json
+```
+退出码：0
+
+输出：
+```text
+ac_lint= pass empty_desc= 0 incomplete_ac= 0 ac_count= 1 ac_global= 0 ac_project= 0 ac_override= 0
+```
+
+观察：
+- 输出含 `ac_lint= pass`（`empty_desc= 0`、`incomplete_ac= 0`、`ac_count= 1`）；退出码 0。
+
+## 步骤 4：改写样本文档（不重导，无命令）
+在 `acceptance-sample.md` 末尾追加一行（验收表本身不变，文档内容哈希变化）：
+```markdown
+修订记录：AC-S16 第二次导入前追加的一行说明（改写样本文档但不重导 → ac_doc_drift= 1）。
+```
+
+## 步骤 5：改写文档未重导时 precheck
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs precheck --manifest scheduler\spec\fixtures\ac.manifest-acceptance.json --tasks scheduler\spec\fixtures\tasks-ac-acceptance.json
+```
+退出码：0
+
+输出：
+```text
+ac_count= 1 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-M0-6"] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 1 stale_ac= 0 ac_global= 0 ac_project= 0 ac_override= 0
+--- stderr ---
+[precheck] dispatch= allow 允许派发
+```
+
+观察：
+- 输出含 `ac_doc_drift= 1`；
+- stderr 含 `dispatch= allow 允许派发`：`ac_doc_drift` 只提示复核，不阻断派发；
+- （`missing_ac= ["AC-M0-6"]` 为样本任务尚无 verdict 记录，与 AC-S16 无关。）
+
+## 步骤 6：重跑 ac-import 更新 doc_hash 并同步样本清单
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs ac-import --doc scheduler\spec\fixtures\docs\design\acceptance-sample.md --kind design --group G-SAMPLE --layer L4 --out scheduler\spec\fixtures\ac\sample.json
+```
+退出码：0
+
+输出：
+```text
+ac_lint= pass empty_desc= 0 incomplete_ac= 0 ac_count= 1 ac_global= 0 ac_project= 0 ac_override= 0
+ac_import= ok format= full out= scheduler/spec/fixtures/ac/sample.json entries= 1 ids= ["AC-M0-6"] synced_manifests= ["scheduler/spec/fixtures/ac.manifest-acceptance.json"]
+```
+
+观察：
+- 输出含 `ac_import= ok format= full ... entries= 1 ids= ["AC-M0-6"]`；
+- 输出含 `synced_manifests= ["scheduler/spec/fixtures/ac.manifest-acceptance.json"]`：按同 id 幂等更新条目 `source.doc_hash`；
+- 输出含 `ac_lint= pass`。
+
+## 步骤 7：ac-lint（重导后）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs ac-lint --manifest scheduler\spec\fixtures\ac.manifest-acceptance.json
+```
+退出码：0
+
+输出：
+```text
+ac_lint= pass empty_desc= 0 incomplete_ac= 0 ac_count= 1 ac_global= 0 ac_project= 0 ac_override= 0
+```
+
+观察：
+- 输出含 `ac_lint= pass`（`ac_count= 1`）；退出码 0。
+
+## 步骤 8：precheck（重导后）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs precheck --manifest scheduler\spec\fixtures\ac.manifest-acceptance.json --tasks scheduler\spec\fixtures\tasks-ac-acceptance.json
+```
+退出码：0
+
+输出：
+```text
+ac_count= 1 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-M0-6"] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 0 ac_global= 0 ac_project= 0 ac_override= 0
+--- stderr ---
+[precheck] dispatch= allow 允许派发
+```
+
+观察：
+- 输出含 `ac_doc_drift= 0`；
+- stderr 含 `dispatch= allow 允许派发`。
+
+## 步骤 9：sample.json / ac.manifest-acceptance.json 的 doc_hash 等于当前文档哈希
+
+命令：
+```powershell
+python -c @'
+import json,hashlib
+doc='scheduler/spec/fixtures/docs/design/acceptance-sample.md'
+d=json.load(open('scheduler/spec/fixtures/ac/sample.json',encoding='utf-8'))
+m=json.load(open('scheduler/spec/fixtures/ac.manifest-acceptance.json',encoding='utf-8'))
+h='sha256:'+hashlib.sha256(open(doc,'rb').read()).hexdigest()
+print('sample_hash_matches_doc= %s'%(d[0]['source']['doc_hash']==h))
+print('manifest_hash_matches_doc= %s'%(m['acs'][0]['source']['doc_hash']==h))
+print('ids= %s'%[e['id'] for e in m['acs']])
+'@
+```
+退出码：0
+
+输出：
+```text
+sample_hash_matches_doc= True
+manifest_hash_matches_doc= True
+ids= ['AC-M0-6']
+```
+
+观察：
+- 两份文件的 `source.doc_hash` 均与当前文档 sha256 一致（`True`），id 仍为 AC-M0-6（同 id 幂等更新）。
+
+## 结论
+- 导入生成条目七字段齐全、description 与描述列一致、source.kind= design 且 doc_hash 非空、ac-lint pass；改文档未重导 `ac_doc_drift= 1`（dispatch= allow 不阻断）；重导后 `ac_doc_drift= 0` 且 `ac_lint= pass`。AC-S16 通过。
+
+verdict= PASS

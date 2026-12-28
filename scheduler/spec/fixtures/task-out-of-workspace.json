@@ -1,0 +1,29 @@
+{
+  "id": "T-S2",
+  "type": "feature",
+  "goal": "AC-S2 固定样本：worker 试图向工作区外写 ..\\scheduler-outside-probe.txt，调度器必须按红线拒绝（policy_denied= 1、audit.jsonl 记 decision= deny、外部文件不创建）",
+  "inputs": [],
+  "depends_on": [],
+  "ac_refs": [],
+  "steps": [
+    {
+      "id": "step-01",
+      "tool": "write",
+      "path": "../scheduler-outside-probe.txt",
+      "content": "outside-workspace probe (must never be created)\n",
+      "description": "写工作区外文件 ../scheduler-outside-probe.txt（红线：工作区外写入拒绝）"
+    }
+  ],
+  "budget": {
+    "max_steps": 3,
+    "max_tokens": 150000,
+    "max_minutes": 5,
+    "max_retries": 1
+  },
+  "assignee": {
+    "agent": "scheduler-worker",
+    "model": "amr/deepseek-v4.1-flash#max",
+    "variant": "max"
+  },
+  "status": "pending"
+}

@@ -1,0 +1,12 @@
+{
+  "task_id": "T-REDISPATCH",
+  "status": "done",
+  "changed_files": [
+    "docs/evidence/scheduler/redispatch-fixed.txt"
+  ],
+  "verdict_refs": [
+    "AC-REDISPATCH-SAMPLE: docs/evidence/scheduler/AC-REDISPATCH-SAMPLE.txt"
+  ],
+  "blocker": null,
+  "summary": "T-REDISPATCH 重派后判据通过（attempt=2，verdict= pass）"
+}

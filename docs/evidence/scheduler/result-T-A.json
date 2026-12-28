@@ -1,0 +1,10 @@
+{
+  "task_id": "T-A",
+  "status": "done",
+  "changed_files": [
+    "docs/evidence/scheduler/handoff-T-A-artifact.md"
+  ],
+  "verdict_refs": [],
+  "blocker": null,
+  "summary": "T-A 已生成交接产物 docs/evidence/scheduler/handoff-T-A-artifact.md"
+}

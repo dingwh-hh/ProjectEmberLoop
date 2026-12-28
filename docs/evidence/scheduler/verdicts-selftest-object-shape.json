@@ -1,0 +1,29 @@
+[
+  {
+    "ac_id": "AC-VT-OBJ-SHAPE",
+    "result": "pass",
+    "executed_by_task": "T-verify",
+    "owner_group": "G-SELFTEST",
+    "ac_rev": "5c34e65",
+    "run_id": "run-2026-12-28-001",
+    "build_head": "d559ef9",
+    "ran_at": "2026-12-28T17:54:48+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-VT-OBJ-SHAPE.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"print('stale_ac= 0')\"",
+    "expect": {
+      "key": "stale_ac",
+      "op": "==",
+      "value": 0
+    },
+    "exit_code": 0,
+    "observed": {
+      "stale_ac": 0
+    },
+    "build": {
+      "head": "d559ef9",
+      "dirty": true
+    },
+    "duration_ms": 488
+  }
+]

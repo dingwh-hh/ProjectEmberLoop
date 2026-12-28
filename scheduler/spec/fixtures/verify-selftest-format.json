@@ -1,0 +1,21 @@
+{
+  "acs": [
+    {
+      "id": "AC-VT-MISSING-KEY",
+      "group": "G-SELFTEST",
+      "description": "命令输出里没有期望的 fail 键：输出格式不符按 fail 处理，必须判 fail",
+      "command": "python -c \"print('something_else= 0')\"",
+      "expect": {
+        "key": "fail",
+        "op": "==",
+        "value": 0
+      },
+      "type": "失败",
+      "layer": "L7"
+    }
+  ],
+  "retired": [],
+  "allowed_commands": [
+    "python -c \"print('something_else= 0')\""
+  ]
+}

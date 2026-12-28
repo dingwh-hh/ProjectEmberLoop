@@ -1,0 +1,55 @@
+# AC-S11 验证记录（2026-12-28T10:58:48.251Z）
+
+## 前置：Test-Path client\Art\Sprites\enemy_b_hit_01.png
+Test-Path client\Art\Sprites\enemy_b_hit_01.png = False
+
+## 命令 A
+node .opencode/plugins/scheduler/cli.mjs dispatch --task scheduler\spec\fixtures\tasks-asset-parallel.json --out docs\evidence\scheduler\run-S11a.json
+## 输出 A
+run_id= S11a
+graph= G-ASSET-PARALLEL-S11
+tasks= 4
+T-PLAN status= done brief_chars= 85
+T-PROG status= done dotnet_test= pass brief_chars= 294
+T-ART status= done brief_chars= 270
+T-REPLACE status= blocked asset_missing= 1 brief_chars= 291
+handoff_missing= 0
+asset_missing= 1
+dotnet_test= pass
+[dispatch] graph out=docs/evidence/scheduler/run-S11a.json tasks=4 handoff_missing=0 asset_missing=1
+
+## 放入最终资产（client/Art/Sprites/enemy_b_hit_01.png 与 .import）
+wrote client/Art/Sprites/enemy_b_hit_01.png (2299 bytes)
+wrote client/Art/Sprites/enemy_b_hit_01.png.import
+
+Test-Path client\Art\Sprites\enemy_b_hit_01.png = True
+Test-Path client\Art\Sprites\enemy_b_hit_01.png.import = True
+## 命令 B
+node .opencode/plugins/scheduler/cli.mjs dispatch --task scheduler\spec\fixtures\tasks-asset-parallel.json --out docs\evidence\scheduler\run-S11b.json
+## 输出 B
+run_id= S11b
+graph= G-ASSET-PARALLEL-S11
+tasks= 4
+T-PLAN status= done brief_chars= 85
+T-PROG status= done dotnet_test= pass brief_chars= 294
+T-ART status= done brief_chars= 270
+T-REPLACE status= done smoke= pass asset_replaced= True brief_chars= 294
+handoff_missing= 0
+asset_missing= 0
+dotnet_test= pass
+smoke= pass
+asset_replaced= True
+[dispatch] graph out=docs/evidence/scheduler/run-S11b.json tasks=4 handoff_missing=0 asset_missing=0
+
+## run-S11a / run-S11b 检查
+s11a_tprog_status= done
+s11a_tprog_not_blocked= True
+s11a_dotnet_test= pass
+s11a_treplace_status= blocked
+s11a_asset_missing= 1
+s11b_treplace_status= done
+s11b_asset_replaced= True
+s11b_smoke= pass
+s11b_asset_missing= 0
+
+verdict= PASS

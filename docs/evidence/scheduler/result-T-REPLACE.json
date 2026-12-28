@@ -1,0 +1,13 @@
+{
+  "task_id": "T-REPLACE",
+  "status": "done",
+  "changed_files": [
+    "client/Art/Sprites/enemy_b_hit_01.png"
+  ],
+  "verdict_refs": [
+    "docs/evidence/scheduler/result-T-ART.json",
+    "docs/evidence/scheduler/result-T-PROG.json"
+  ],
+  "blocker": null,
+  "summary": "T-REPLACE 已用最终资产覆盖占位文件并重跑无头冒烟 smoke= pass"
+}

@@ -1,0 +1,27 @@
+# AC-S12 验证记录（2026-12-28T19:48:07+08:00）
+
+## 命令
+node .opencode/plugins/scheduler/cli.mjs dispatch --task scheduler\spec\fixtures\task-redispatch.json --out docs\evidence\scheduler\run-S12.json
+## 输出
+run_id= S12
+task_id= T-REDISPATCH
+attempt= 2
+attempts= 2
+verdict= pass
+task_status= done
+[dispatch] redispatch out=docs/evidence/scheduler/run-S12.json attempts=2 verdict=pass
+
+## run-S12.json 与重派简报检查
+attempts= 2
+new_session= True
+brief_path= .delegations/T-REDISPATCH-attempt2.md
+failed_ac_hits= 1
+expected_hits= 1
+actual_hits= 1
+attempt_2_verdict= pass
+verdict_run_id= S12
+verdict_ran_at= 2026-12-28T19:48:07+08:00
+
+## 结论
+attempt= 2（新会话重派）后判据 pass；attempts 长度 2 且两次 session_id 不同；新简报含 failed_ac= / expected= / actual= 三项；verdicts 的 run_id / ran_at 为真实值。
+verdict= PASS

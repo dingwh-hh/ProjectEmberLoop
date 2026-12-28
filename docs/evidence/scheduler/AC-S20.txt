@@ -1,0 +1,167 @@
+# AC-S20 验证记录（2026-12-28T19:12:07+08:00）
+
+仓库根：`ProjectEmberLoop`（以下命令均在仓库根执行）
+
+对应 §12.13 AC-S20（契约）：样本 `scheduler/spec/fixtures/docs/design/brief-sample.md` 放只有 `| # | 描述 |` 两列的简表（如「敌人被打死要正常」）→ `ac-import --format brief --kind requirement` 生成草稿条目含 `draft: true` 且 `command` / `expect` 为空 → `ac-lint --manifest scheduler/spec/fixtures/ac.manifest-brief.json` 输出 `incomplete_ac= 1` 并拒绝入库 → 给该条补全 `id / group / command / expect / type / layer` 并删 `draft` 后重跑同一 `ac-lint`，观察到 `incomplete_ac= 0` 且 `ac_lint= pass`。
+
+夹具：`brief-sample.md`（简表）、`ac/brief.json`（导入草稿产物）、`ac.manifest-brief.json`（草稿清单样本，补全前快照存 `docs/evidence/scheduler/AC-S20-draft.manifest.json`）。
+
+## 步骤 0：简表样本（只有 # 与 描述 两列，无命令）
+```markdown
+# 简表样本（AC-S20）
+
+用户手填简表（只有 `| # | 描述 |` 两列），由编排器补全其余字段后再入库：
+
+| # | 描述 |
+|---|---|
+| 1 | 敌人被打死要正常 |
+```
+
+## 步骤 1：ac-import --format brief（简表 → 草稿）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs ac-import --doc scheduler\spec\fixtures\docs\design\brief-sample.md --format brief --kind requirement --out scheduler\spec\fixtures\ac\brief.json
+```
+退出码：0
+
+输出：
+```text
+ac_lint= fail empty_desc= 0 incomplete_ac= 1 ac_count= 1 ac_global= 0 ac_project= 0 ac_override= 0
+ac_import= ok format= brief out= scheduler/spec/fixtures/ac/brief.json entries= 1 ids= [] drafts= true
+```
+
+观察：
+- 输出含 `ac_lint= fail empty_desc= 0 incomplete_ac= 1`（草稿必报 incomplete_ac）；
+- 输出含 `ac_import= ok format= brief out= scheduler/spec/fixtures/ac/brief.json entries= 1 ids= [] drafts= true`；
+- 退出码 0：只产出草稿文件，不入库。
+
+## 步骤 2：解析 brief.json：draft=true、command/expect 为空
+
+命令：
+```powershell
+python -c @'
+import json
+d=json.load(open('scheduler/spec/fixtures/ac/brief.json',encoding='utf-8'))
+e=d[0]
+print('entries= %d'%len(d))
+print('draft= %s'%e.get('draft'))
+print('command_empty= %s'%(e.get('command')==''))
+print('expect_empty= %s'%(e.get('expect') is None))
+print('id= %s'%json.dumps(e.get('id')))
+print('description= %s'%e.get('description'))
+print('source_kind= %s'%e.get('source',{}).get('kind'))
+'@
+```
+退出码：0
+
+输出：
+```text
+entries= 1
+draft= True
+command_empty= True
+expect_empty= True
+id= ""
+description= 敌人被打死要正常
+source_kind= requirement
+```
+
+观察：
+- `draft= True`、`command_empty= True`、`expect_empty= True`；
+- `description= 敌人被打死要正常`（来自简表「描述」列）、`source_kind= requirement`。
+
+## 步骤 3：ac-lint --manifest ac.manifest-brief.json（草稿态）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs ac-lint --manifest scheduler\spec\fixtures\ac.manifest-brief.json
+```
+退出码：1
+
+输出：
+```text
+ac_lint= fail empty_desc= 0 incomplete_ac= 1 ac_count= 1 ac_global= 0 ac_project= 0 ac_override= 0
+```
+
+观察：
+- 输出含 `incomplete_ac= 1`（`draft: true` 且 command / expect 为空）；
+- 退出码 1（`ac_lint= fail`）：按 §12.7.2 / §12.7.3 规则拒绝入库；
+- 草稿态快照：`docs/evidence/scheduler/AC-S20-draft.manifest.json`。
+
+## 步骤 4：补全条目（id / group / command / expect / type / layer，删 draft，无命令）
+补全后的条目（`ac.manifest-brief.json` 的 `acs[0]`，已删 `draft` 并重算 `rev`）：
+```json
+{
+  "id": "AC-R1",
+  "group": "G-SAMPLE",
+  "description": "敌人被打死要正常",
+  "command": "python -c \"print('enemy_died= 1')\"",
+  "expect": {
+    "key": "enemy_died",
+    "op": "==",
+    "value": 1
+  },
+  "type": "正常",
+  "layer": "L4",
+  "rev": "ab834dd",
+  "source": {
+    "doc": "scheduler\\spec\\fixtures\\docs\\design\\brief-sample.md",
+    "line": 7,
+    "kind": "requirement",
+    "doc_hash": "sha256:0afd87f69cbb32d82615a5da7f76af5e6f3ab6f16563768720e0a02c6e6ae013"
+  }
+}
+```
+
+## 步骤 5：ac-lint --manifest ac.manifest-brief.json（补全态）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs ac-lint --manifest scheduler\spec\fixtures\ac.manifest-brief.json
+```
+退出码：0
+
+输出：
+```text
+ac_lint= pass empty_desc= 0 incomplete_ac= 0 ac_count= 1 ac_global= 0 ac_project= 0 ac_override= 0
+```
+
+观察：
+- 输出含 `incomplete_ac= 0`、`ac_lint= pass`、`empty_desc= 0`、`ac_count= 1`；
+- 退出码 0：可以入库。
+
+## 步骤 6：最终 ac.manifest-brief.json 条目字段
+
+命令：
+```powershell
+python -c @'
+import json
+m=json.load(open('scheduler/spec/fixtures/ac.manifest-brief.json',encoding='utf-8'))
+e=m['acs'][0]
+print('keys= %s'%json.dumps(list(e.keys())))
+print('draft_present= %s'%('draft' in e))
+print('id= %s group= %s type= %s layer= %s'%(e['id'],e['group'],e['type'],e['layer']))
+print('command= %s'%e['command'])
+print('expect= %s'%json.dumps(e['expect'],ensure_ascii=False))
+print('rev= %s'%e.get('rev'))
+'@
+```
+退出码：0
+
+输出：
+```text
+keys= ["id", "group", "description", "command", "expect", "type", "layer", "rev", "source"]
+draft_present= False
+id= AC-R1 group= G-SAMPLE type= 正常 layer= L4
+command= python -c "print('enemy_died= 1')"
+expect= {"key": "enemy_died", "op": "==", "value": 1}
+rev= ab834dd
+```
+
+观察：
+- 条目含 `id=AC-R1`、`group=G-SAMPLE`、`type=正常`、`layer=L4`、`command`、`expect`、`rev`；`draft_present= False`。
+
+## 结论
+- 简表经 `ac-import --format brief` 生成 `draft: true` 且 `command` / `expect` 为空的草稿；草稿清单 `ac-lint` 输出 `incomplete_ac= 1`（退出码 1，拒绝入库）；补全字段并删 `draft` 后 `incomplete_ac= 0` 且 `ac_lint= pass`。AC-S20 通过。
+
+verdict= PASS

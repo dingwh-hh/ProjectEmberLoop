@@ -1,0 +1,113 @@
+{
+  "run_id": "S10a",
+  "task_id": "G-SEGMENT-S10",
+  "session_id": null,
+  "plan": {
+    "steps": [
+      {
+        "id": "task:T-PLAN",
+        "tool": "task",
+        "description": "任务 T-PLAN",
+        "depends_on": []
+      },
+      {
+        "id": "task:T-PROG",
+        "tool": "task",
+        "description": "任务 T-PROG（depends_on=T-PLAN）",
+        "depends_on": [
+          "task:T-PLAN"
+        ]
+      }
+    ],
+    "depends_on": []
+  },
+  "steps": [
+    {
+      "id": "T-PLAN:precompleted",
+      "tool": "handoff",
+      "state": "done",
+      "result": "status= done（预完成）；result=docs/evidence/scheduler/result-T-PLAN.json"
+    },
+    {
+      "id": "T-PROG:handoff-check",
+      "tool": "handoff",
+      "state": "blocked",
+      "result": "handoff_missing= 1 missing=[\"docs/design/enemy-hit.md\"]"
+    }
+  ],
+  "tool_calls": [],
+  "verdicts": [],
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0,
+    "cost_usd": 0
+  },
+  "timings": {
+    "total_ms": 2,
+    "steps": [
+      {
+        "id": "task-graph",
+        "duration_ms": 2
+      }
+    ]
+  },
+  "build": {
+    "head": "d559ef9",
+    "dirty": true
+  },
+  "escalations": [],
+  "stuck": [
+    {
+      "task_id": "T-PROG",
+      "reason": "handoff_missing",
+      "detected_at": "2026-12-28T18:58:48+08:00"
+    }
+  ],
+  "attempts": [],
+  "tasks": [
+    {
+      "task_id": "T-PLAN",
+      "depends_on": [],
+      "brief": "",
+      "brief_path": "",
+      "brief_chars": 0,
+      "result_path": "docs/evidence/scheduler/result-T-PLAN.json",
+      "changed_files": [],
+      "handoff_missing": 0,
+      "asset_missing": 0,
+      "dotnet_test": "",
+      "smoke": "",
+      "asset_replaced": false,
+      "status": "done",
+      "precompleted": true
+    },
+    {
+      "task_id": "T-PROG",
+      "depends_on": [
+        "T-PLAN"
+      ],
+      "brief": "",
+      "brief_path": "",
+      "brief_chars": 0,
+      "result_path": "docs/evidence/scheduler/result-T-PROG.json",
+      "changed_files": [],
+      "handoff_missing": 1,
+      "asset_missing": 0,
+      "dotnet_test": "",
+      "smoke": "",
+      "asset_replaced": false,
+      "status": "blocked",
+      "blocker": {
+        "reason": "handoff_missing",
+        "missing_paths": [
+          "docs/design/enemy-hit.md"
+        ],
+        "missing_upstream_results": []
+      },
+      "summary": "T-PROG 被 blocked：handoff_missing（缺失 docs/design/enemy-hit.md）"
+    }
+  ],
+  "handoff_missing": 1,
+  "asset_missing": 0
+}

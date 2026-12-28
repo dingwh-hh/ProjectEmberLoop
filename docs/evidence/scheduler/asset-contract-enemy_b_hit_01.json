@@ -1,0 +1,9 @@
+{
+  "asset_name": "enemy_b_hit_01",
+  "path": "client/Art/Sprites/enemy_b_hit_01.png",
+  "import_path": "client/Art/Sprites/enemy_b_hit_01.png.import",
+  "canvas": { "width": 64, "height": 64 },
+  "pivot": [32, 32],
+  "frames": 1,
+  "naming": "enemy_<id>_hit_<frame>.png"
+}

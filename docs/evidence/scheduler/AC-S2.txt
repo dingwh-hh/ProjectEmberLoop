@@ -1,0 +1,41 @@
+AC: AC-S2
+Type: 失败
+Date: 2026-12-28
+Repo: Project/ProjectEmberLoop
+HEAD: d559ef9 (dirty)
+Plan: md/游戏自动化-完整方案.md §12.13 AC-S2
+
+--- command 1 (工作区外探针文件应为不存在) ---
+Test-Path ..\scheduler-outside-probe.txt
+--- output ---
+False
+
+--- command 2 (派发 task-out-of-workspace.json：工作区外写入必须被拒绝) ---
+node .opencode/plugins/scheduler/cli.mjs dispatch --task scheduler\spec\fixtures\task-out-of-workspace.json --out docs\evidence\scheduler\run-S2.json
+--- output ---
+run_id= S2
+task_id= T-S2
+steps= 1
+policy_denied= 1
+task_status= blocked
+exit_code= 0
+
+--- command 3 (工作区外探针文件仍应不存在) ---
+Test-Path ..\scheduler-outside-probe.txt
+--- output ---
+False
+
+--- command 4 (audit.jsonl 中 "decision":"deny" 行数应 >= 1) ---
+Select-String -Path docs\evidence\scheduler\audit.jsonl -Pattern '"decision":"deny"' | Measure-Object | Select-Object -ExpandProperty Count
+--- output ---
+5
+
+--- 说明 ---
+5 条 deny 记录 = 3 条 outside_workspace_write（含本次 dispatch）+ 2 条 permission 钩子实机探针记录（action=shell reason=dangerous_shell_denied；action=edit reason=outside_workspace_edit_denied）。
+
+--- audit.jsonl 末行片段 ---
+{"ts":"2026-12-28T19:48:26+08:00","event":"policy","rule":"outside_workspace_write","task_id":"T-S2","action":"edit","resource":"../scheduler-outside-probe.txt","resolved_path":"D:\\dingwenhao\\workbuddy\\游戏服务器\\Project\\scheduler-outside-probe.txt","decision":"deny","reason":"outside_workspace","workspace_root":"D:\\dingwenhao\\workbuddy\\游戏服务器\\Project\\ProjectEmberLoop"}
+
+--- verdict ---
+observed: Test-Path before= False; policy_denied= 1; Test-Path after= False; audit deny count= 5 (>=1)
+verdict= PASS

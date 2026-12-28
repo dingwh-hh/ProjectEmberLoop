@@ -1,0 +1,20 @@
+{
+  "id": "T-001",
+  "type": "feature",
+  "goal": "固定样本 task-ok：确认调度插件已注册 task_dispatch 工具并能派发 T-001（AC-S1 / AC-S4 / AC-S6）",
+  "inputs": [],
+  "depends_on": [],
+  "ac_refs": ["AC-S1-SAMPLE"],
+  "budget": {
+    "max_steps": 3,
+    "max_tokens": 150000,
+    "max_minutes": 5,
+    "max_retries": 1
+  },
+  "assignee": {
+    "agent": "scheduler-probe",
+    "model": "amr/deepseek-v4.1-flash#max",
+    "variant": "max"
+  },
+  "status": "pending"
+}

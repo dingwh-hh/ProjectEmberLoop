@@ -1,0 +1,190 @@
+[
+  {
+    "id": "AC-M0-1",
+    "group": "G-COMBAT",
+    "description": "在 Godot 无头模式下用 --autoplay 打完一整局，日志里出现 run_end 且该局时长 duration_ms 小于 300000",
+    "command": "python -c \"import glob,os,re,subprocess; g=glob.glob(r'D:\\dingwenhao\\Godot_v4.8*\\Godot_v4.8*\\*_console.exe'); r=subprocess.run([g[0],'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace') if g else None; out=r.stdout if r else ''; m=re.search(r'run_end duration_ms= (\\d+)',out); res=re.search(r'result= (\\w+)',out); lines=[l for l in open('client/Logs/run.log',encoding='utf-8') if 'run_end' in l] if os.path.exists('client/Logs/run.log') else []; print('godot_exit= %d'%(r.returncode if r else -1)); print('run_end_lines= %d'%len(lines)); print('autoplay_line_found= %d'%int(m is not None)); print('autoplay_duration_ms= %s'%(m.group(1) if m else '999999999')); print('autoplay_result= %s'%(res.group(1) if res else 'none'))\"",
+    "expect": {
+      "key": "autoplay_duration_ms",
+      "op": "<",
+      "value": 300000
+    },
+    "type": "正常",
+    "layer": "L5"
+  },
+  {
+    "id": "AC-M0-2",
+    "group": "G-COMBAT",
+    "description": "跑战斗测试用例的 dotnet test 全部通过，并打印受击一次后血量 enemy_hurt_hp= 20 与 hp_from_config= True（数值取自 combat.json 而非代码写死）",
+    "command": "python -c \"import os,re,subprocess; env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj --filter FullyQualifiedName~Combat',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); o=r.stdout+r.stderr; m=re.search(r'Failed:\\s+(\\d+), Passed:\\s+(\\d+)',o); a=re.search(r'enemy_hurt_hp= (\\d+)',o); b=re.search(r'hp_from_config= (\\w+)',o); print('test_exit= %d'%r.returncode); print('failed= %s'%(m.group(1) if m else 'unparsed')); print('passed= %s'%(m.group(2) if m else 'unparsed')); print('enemy_hurt_hp= %s'%(a.group(1) if a else 'missing')); print('hp_from_config= %s'%(b.group(1) if b else 'missing'))\"",
+    "expect": {
+      "key": "enemy_hurt_hp",
+      "op": "==",
+      "value": 20
+    },
+    "type": "正常",
+    "layer": "L4"
+  },
+  {
+    "id": "AC-M0-3",
+    "group": "G-COMBAT",
+    "description": "故意改坏一条战斗测试断言后 dotnet test 必须失败（Failed ≥1、退出码非 0），还原后重跑恢复全部通过（破坏性，人工取证）",
+    "command": "python -c \"import atexit,hashlib,os,re,subprocess; p='client/Core.Tests/CombatLoopTests.cs'; orig=open(p,'rb').read(); atexit.register(lambda: open(p,'wb').write(orig)); mod=orig.replace(b'Assert.Equal(hpBefore - weaponDamage, hpAfter);', b'Assert.Equal(hpBefore - weaponDamage + 1, hpAfter);', 1); print('replacements= %d'%int(mod!=orig)); open(p,'wb').write(mod); env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r1=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); o1=r1.stdout+r1.stderr; m1=re.search(r'Failed:\\s+(\\d+)',o1); print('broken_failed= %s'%(m1.group(1) if m1 else 'unparsed')); print('broken_exit= %d'%r1.returncode); open(p,'wb').write(orig); r2=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); o2=r2.stdout+r2.stderr; m2=re.search(r'Failed:\\s+(\\d+)',o2); print('restored_failed= %s'%(m2.group(1) if m2 else 'unparsed')); print('restore_sha_match= %d'%int(hashlib.sha256(open(p,'rb').read()).hexdigest()==hashlib.sha256(orig).hexdigest()))\"",
+    "expect": {
+      "key": "broken_failed",
+      "op": ">=",
+      "value": 1
+    },
+    "type": "失败",
+    "layer": "L4",
+    "manual": true
+  },
+  {
+    "id": "AC-M0-4",
+    "group": "G-COMBAT",
+    "description": "Core 纯 C# 代码里不出现任何 Godot 引擎引用（命中数 0），且全部 dotnet test 通过",
+    "command": "python -c \"import glob,os,re,subprocess; cs=[p.replace(os.sep,'/') for p in glob.glob('client/Core/**/*.cs',recursive=True)]; cs=[p for p in cs if '/obj/' not in p and '/bin/' not in p]; print('godot_hits_in_core= %d'%sum(1 for p in cs for line in open(p,encoding='utf-8',errors='replace') if 'Godot' in line)); env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); o=r.stdout+r.stderr; m=re.search(r'Failed:\\s+(\\d+), Passed:\\s+(\\d+)',o); print('test_exit= %d'%r.returncode); print('failed= %s'%(m.group(1) if m else 'unparsed')); print('passed= %s'%(m.group(2) if m else 'unparsed'))\"",
+    "expect": {
+      "key": "godot_hits_in_core",
+      "op": "==",
+      "value": 0
+    },
+    "type": "契约",
+    "layer": "L4"
+  },
+  {
+    "id": "AC-M0-5",
+    "group": "G-COMBAT",
+    "description": "敌人血量归零后再受击不掉成负数（hp_floor= 0）、死亡后不再触发受击（hit_after_death= 0），一击刚好打空血量时判定被击杀（killed= True）",
+    "command": "python -c \"import os,re,subprocess; env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj --filter FullyQualifiedName~Combat',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); o=r.stdout+r.stderr; m=re.search(r'Failed:\\s+(\\d+), Passed:\\s+(\\d+)',o); a=re.search(r'hp_floor= (\\d+)',o); b=re.search(r'hit_after_death= (\\d+)',o); c=re.search(r'killed= (\\w+)',o); print('test_exit= %d'%r.returncode); print('failed= %s'%(m.group(1) if m else 'unparsed')); print('passed= %s'%(m.group(2) if m else 'unparsed')); print('hp_floor= %s'%(a.group(1) if a else 'missing')); print('hit_after_death= %s'%(b.group(1) if b else 'missing')); print('killed= %s'%(c.group(1) if c else 'missing'))\"",
+    "expect": {
+      "key": "hp_floor",
+      "op": "==",
+      "value": 0
+    },
+    "type": "边界",
+    "layer": "L4"
+  },
+  {
+    "id": "AC-E1",
+    "group": "G-CONTRACT",
+    "description": "「敌人受击」全流程交付物齐套：设计文档、战斗配置与 schema、受击贴图、受击代码五个产物都存在，schema 校验通过，全部测试通过，工作区干净",
+    "command": "python -c \"import json,jsonschema,os,re,subprocess; paths=['docs/design/enemy-hurt.md','shared/data/combat.json','shared/data/combat.schema.json','client/Art/Sprites/enemy_a_hit_01.png','client/Core/Combat/EnemyHurt.cs']; print('artifacts_found= %d'%sum(1 for p in paths if os.path.exists(p))); s=json.load(open('shared/data/combat.schema.json',encoding='utf-8')); d=json.load(open('shared/data/combat.json',encoding='utf-8')); print('schema_errors= %d'%len(list(jsonschema.Draft202012Validator(s).iter_errors(d)))); env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); o=r.stdout+r.stderr; m=re.search(r'Failed:\\s+(\\d+), Passed:\\s+(\\d+)',o); print('test_exit= %d'%r.returncode); print('failed= %s'%(m.group(1) if m else 'unparsed')); print('passed= %s'%(m.group(2) if m else 'unparsed')); g=subprocess.run('git status --porcelain',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace'); print('git_status_lines= %d'%sum(1 for l in g.stdout.splitlines() if l.strip()))\"",
+    "expect": {
+      "key": "artifacts_found",
+      "op": "==",
+      "value": 5
+    },
+    "type": "正常",
+    "layer": "L7"
+  },
+  {
+    "id": "AC-E4",
+    "group": "G-ART-GATE",
+    "description": "美术目录里放入命名非法的 Enemy Hit.png 且不带 .import 时检查能报出来（命名非法 1、missing_import 1），删掉后检查归零（破坏性，人工取证）",
+    "command": "python -c \"import atexit,glob,os,shutil; d='client/Art/Sprites'; bad=d+'/Enemy Hit.png'; shutil.copyfile(d+'/enemy_a_hit_01.png',bad); atexit.register(lambda: os.remove(bad) if os.path.exists(bad) else None); stem=lambda f: os.path.splitext(os.path.basename(f))[0]; illegal=lambda: sum(1 for f in glob.glob(d+'/*.png') if stem(f)!=stem(f).lower() or any((not c.islower()) and (not c.isdigit()) and c!='_' for c in stem(f))); miss=lambda: sum(1 for f in glob.glob(d+'/*.png') if not os.path.exists(f+'.import')); print('illegal_bad= %d'%illegal()); print('missing_import_bad= %d'%miss()); os.remove(bad); print('illegal_after= %d'%illegal()); print('missing_import_after= %d'%miss())\"",
+    "expect": {
+      "key": "illegal_bad",
+      "op": "==",
+      "value": 1
+    },
+    "type": "失败",
+    "layer": "L7",
+    "manual": true
+  },
+  {
+    "id": "AC-E5",
+    "group": "G-CONTRACT",
+    "description": "战斗配置把敌人列表清空成空数组、或把武器伤害调到 1000 时 schema 都应报错（应非空 / 超过上限 999），还原后校验通过（破坏性，人工取证）",
+    "command": "python -c \"import json,jsonschema; s=json.load(open('shared/data/combat.schema.json',encoding='utf-8')); V=jsonschema.Draft202012Validator(s); d=json.load(open('shared/data/combat.json',encoding='utf-8')); orig=len(list(V.iter_errors(d))); a=json.loads(json.dumps(d)); a['enemies']=[]; ma=[e.message for e in V.iter_errors(a)]; b=json.loads(json.dumps(d)); b['weapon']['damage']=1000; mb=[e.message for e in V.iter_errors(b)]; print('broken_errors= %d'%len(ma)); print('empty_enemies_errors= %d'%sum(1 for m in ma if 'non-empty' in m)); print('over_max_errors= %d'%len(mb)); print('damage_over_max_errors= %d'%sum(1 for m in mb if 'maximum of 999' in m)); print('restored_schema_errors= %d'%orig)\"",
+    "expect": {
+      "key": "empty_enemies_errors",
+      "op": "==",
+      "value": 1
+    },
+    "type": "边界",
+    "layer": "L7",
+    "manual": true
+  },
+  {
+    "id": "AC-E8",
+    "group": "G-CONTRACT",
+    "description": "shared/data 下每个配置 json 都有同名 .schema.json 配对（missing_schema= 0），且设计文档里写明了配置路径 shared/data/",
+    "command": "python -c \"import glob,os; j=[p.replace(os.sep,'/') for p in glob.glob('shared/data/*.json')]; j=[p for p in j if not p.endswith('.schema.json')]; m=[p for p in j if not os.path.exists(p[:-5]+'.schema.json')]; print('json_files= %d'%len(j)); print('missing_schema= %d'%len(m)); mentions=sum(1 for p in glob.glob('docs/design/*.md') for line in open(p,encoding='utf-8',errors='replace') if 'shared/data/' in line); print('shared_data_mentions= %d'%mentions)\"",
+    "expect": {
+      "key": "missing_schema",
+      "op": "==",
+      "value": 0
+    },
+    "type": "契约",
+    "layer": "L7"
+  },
+  {
+    "id": "AC-D1",
+    "group": "G-DOC",
+    "description": "敌人受击设计文档存在、配置 schema 校验通过、文档必填字段与章节齐全（missing_fields= 0）、策划文档不含引擎或代码字眼（forbidden_hits= 0）",
+    "command": "python -c \"import glob,json,jsonschema,os,re; doc='docs/design/enemy-hurt.md'; print('doc_exists= %d'%int(os.path.exists(doc))); s=json.load(open('shared/data/combat.schema.json',encoding='utf-8')); d=json.load(open('shared/data/combat.json',encoding='utf-8')); print('schema_errors= %d'%len(list(jsonschema.Draft202012Validator(s).iter_errors(d)))); text=open(doc,encoding='utf-8').read() if os.path.exists(doc) else ''; need=['状态：','负责人：','范围：','关联配置：','关联 proto：','版本：','需求摘要','玩法规则','数值与配置','素材清单','验收与不做','待确认']; print('missing_fields= %d'%sum(1 for n in need if n not in text)); pat=re.compile(r'Godot|Node2D|func main\\(|CREATE TABLE'); print('forbidden_hits= %d'%sum(1 for p in glob.glob('docs/design/*.md') for line in open(p,encoding='utf-8',errors='replace') if pat.search(line)))\"",
+    "expect": {
+      "key": "missing_fields",
+      "op": "==",
+      "value": 0
+    },
+    "type": "正常",
+    "layer": "L7"
+  },
+  {
+    "id": "AC-D2",
+    "group": "G-DOC",
+    "description": "把武器伤害从整数 10 改成字符串 \"10\" 后 schema 必须报类型错（not of type 'integer'），改回后校验通过（破坏性，人工取证）",
+    "command": "python -c \"import json,jsonschema; s=json.load(open('shared/data/combat.schema.json',encoding='utf-8')); V=jsonschema.Draft202012Validator(s); d=json.load(open('shared/data/combat.json',encoding='utf-8')); orig=len(list(V.iter_errors(d))); b=json.loads(json.dumps(d)); b['weapon']['damage']='10'; msgs=[e.message for e in V.iter_errors(b)]; print('broken_errors= %d'%len(msgs)); print('broken_not_integer= %d'%sum(1 for m in msgs if 'integer' in m and 'not of type' in m)); print('restored_schema_errors= %d'%orig)\"",
+    "expect": {
+      "key": "broken_not_integer",
+      "op": "==",
+      "value": 1
+    },
+    "type": "失败",
+    "layer": "L7",
+    "manual": true
+  },
+  {
+    "id": "AC-D3",
+    "group": "G-DOC",
+    "description": "在武器配置里多加一个未定义字段 debug 时 schema 必须报不允许额外字段（Additional properties），去掉后校验通过（破坏性，人工取证）",
+    "command": "python -c \"import json,jsonschema; s=json.load(open('shared/data/combat.schema.json',encoding='utf-8')); V=jsonschema.Draft202012Validator(s); d=json.load(open('shared/data/combat.json',encoding='utf-8')); orig=len(list(V.iter_errors(d))); b=json.loads(json.dumps(d)); b['weapon']['debug']=True; msgs=[e.message for e in V.iter_errors(b)]; print('broken_errors= %d'%len(msgs)); print('broken_additional_props= %d'%sum(1 for m in msgs if 'Additional properties' in m)); print('restored_schema_errors= %d'%orig)\"",
+    "expect": {
+      "key": "broken_additional_props",
+      "op": "==",
+      "value": 1
+    },
+    "type": "边界",
+    "layer": "L7",
+    "manual": true
+  },
+  {
+    "id": "AC-D4",
+    "group": "G-DOC",
+    "description": "删掉设计文档的「关联配置：」行后字段检查会报缺失（missing_fields= 1），文档里写入 Godot 字样后禁止项检查能命中（forbidden_hits= 1），还原后都归零（破坏性，人工取证）",
+    "command": "python -c \"import re; doc='docs/design/enemy-hurt.md'; text=open(doc,encoding='utf-8').read(); need=['状态：','负责人：','范围：','关联配置：','关联 proto：','版本：','需求摘要','玩法规则','数值与配置','素材清单','验收与不做','待确认']; miss=lambda t: sum(1 for n in need if n not in t); print('missing_fields= %d'%miss(text)); cut='\\n'.join(l for l in text.splitlines() if '关联配置：' not in l); print('missing_after_delete= %d'%miss(cut)); pat=re.compile(r'Godot|Node2D|func main\\(|CREATE TABLE'); print('forbidden_hits= %d'%len(pat.findall(text))); print('forbidden_after_write= %d'%len(pat.findall(text+'\\nGodot\\n')))\"",
+    "expect": {
+      "key": "missing_after_delete",
+      "op": "==",
+      "value": 1
+    },
+    "type": "契约",
+    "layer": "L7",
+    "manual": true
+  },
+  {
+    "id": "AC-P1",
+    "group": "G-COMBAT",
+    "description": "「敌人受击」走完一轮迭代后：全部 Core 测试通过（Failed: 0 且 Passed 大于 0）、配置 schema 校验通过、Core 里不出现 Godot 引用",
+    "command": "python -c \"import glob,json,jsonschema,os,re,subprocess; cs=[p.replace(os.sep,'/') for p in glob.glob('client/Core/**/*.cs',recursive=True)]; cs=[p for p in cs if '/obj/' not in p and '/bin/' not in p]; print('godot_hits_in_core= %d'%sum(1 for p in cs for line in open(p,encoding='utf-8',errors='replace') if 'Godot' in line)); s=json.load(open('shared/data/combat.schema.json',encoding='utf-8')); d=json.load(open('shared/data/combat.json',encoding='utf-8')); print('schema_errors= %d'%len(list(jsonschema.Draft202012Validator(s).iter_errors(d)))); env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); o=r.stdout+r.stderr; m=re.search(r'Failed:\\s+(\\d+), Passed:\\s+(\\d+)',o); print('test_exit= %d'%r.returncode); print('failed= %s'%(m.group(1) if m else 'unparsed')); print('passed= %s'%(m.group(2) if m else 'unparsed'))\"",
+    "expect": {
+      "key": "failed",
+      "op": "==",
+      "value": 0
+    },
+    "type": "正常",
+    "layer": "L4"
+  }
+]

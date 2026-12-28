@@ -1,0 +1,10 @@
+{
+  "task_id": "T-PROG",
+  "status": "done",
+  "changed_files": [],
+  "verdict_refs": [
+    "docs/evidence/scheduler/result-T-PLAN.json"
+  ],
+  "blocker": null,
+  "summary": "T-PROG 已用占位资产开工且 dotnet_test= pass"
+}

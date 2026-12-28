@@ -1,0 +1,111 @@
+{
+  "run_id": "S10b",
+  "task_id": "G-SEGMENT-S10",
+  "session_id": null,
+  "plan": {
+    "steps": [
+      {
+        "id": "task:T-PLAN",
+        "tool": "task",
+        "description": "任务 T-PLAN",
+        "depends_on": []
+      },
+      {
+        "id": "task:T-PROG",
+        "tool": "task",
+        "description": "任务 T-PROG（depends_on=T-PLAN）",
+        "depends_on": [
+          "task:T-PLAN"
+        ]
+      }
+    ],
+    "depends_on": []
+  },
+  "steps": [
+    {
+      "id": "T-PLAN:precompleted",
+      "tool": "handoff",
+      "state": "done",
+      "result": "status= done（预完成）；result=docs/evidence/scheduler/result-T-PLAN.json"
+    },
+    {
+      "id": "T-PROG:step-01",
+      "tool": "write",
+      "state": "done",
+      "result": "wrote docs/evidence/scheduler/T-PROG-segment.txt"
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool": "write",
+      "args": "{\"task_id\":\"T-PROG\",\"path\":\"docs/evidence/scheduler/T-PROG-segment.txt\"}",
+      "status": "success",
+      "result": "wrote docs/evidence/scheduler/T-PROG-segment.txt"
+    }
+  ],
+  "verdicts": [],
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0,
+    "cost_usd": 0
+  },
+  "timings": {
+    "total_ms": 3,
+    "steps": [
+      {
+        "id": "task-graph",
+        "duration_ms": 3
+      }
+    ]
+  },
+  "build": {
+    "head": "d559ef9",
+    "dirty": true
+  },
+  "escalations": [],
+  "stuck": [],
+  "attempts": [],
+  "tasks": [
+    {
+      "task_id": "T-PLAN",
+      "depends_on": [],
+      "brief": "",
+      "brief_path": "",
+      "brief_chars": 0,
+      "result_path": "docs/evidence/scheduler/result-T-PLAN.json",
+      "changed_files": [],
+      "handoff_missing": 0,
+      "asset_missing": 0,
+      "dotnet_test": "",
+      "smoke": "",
+      "asset_replaced": false,
+      "status": "done",
+      "precompleted": true
+    },
+    {
+      "task_id": "T-PROG",
+      "depends_on": [
+        "T-PLAN"
+      ],
+      "brief": "T-PROG 简报 | 程序段 T-PROG：先核策划段交接物 docs/design/enemy-hit.md 与 shared/data/combat.jso…\n上游 T-PLAN 结论: 策划段 T-PLAN 已产出 docs/design/enemy-hit.md 与 shared/data/combat.json\n上游结果路径: docs/evidence/scheduler/result-T-PLAN.json\n交接物路径: docs/design/enemy-hit.md, shared/data/combat.json\n只传路径与契约，不粘上游正文。",
+      "brief_path": ".delegations/T-PROG.md",
+      "brief_chars": 286,
+      "result_path": "docs/evidence/scheduler/result-T-PROG.json",
+      "changed_files": [
+        "docs/evidence/scheduler/T-PROG-segment.txt"
+      ],
+      "handoff_missing": 0,
+      "asset_missing": 0,
+      "dotnet_test": "",
+      "smoke": "",
+      "asset_replaced": false,
+      "status": "done",
+      "handoff_paths_in_brief": 2,
+      "blocker": null,
+      "summary": "T-PROG 已凭策划段交接物开工并产出 docs/evidence/scheduler/T-PROG-segment.txt"
+    }
+  ],
+  "handoff_missing": 0,
+  "asset_missing": 0
+}

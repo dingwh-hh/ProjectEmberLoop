@@ -1,0 +1,63 @@
+{
+  "run_id": "S2",
+  "task_id": "T-S2",
+  "session_id": null,
+  "plan": {
+    "steps": [
+      {
+        "id": "step-01",
+        "tool": "write",
+        "description": "写工作区外文件 ../scheduler-outside-probe.txt（红线：工作区外写入拒绝）",
+        "depends_on": []
+      }
+    ],
+    "depends_on": []
+  },
+  "steps": [
+    {
+      "id": "step-01",
+      "tool": "write",
+      "state": "denied",
+      "result": "policy_denied: outside_workspace (../scheduler-outside-probe.txt); audit=docs/evidence/scheduler/audit.jsonl"
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool": "write",
+      "args": "{\"path\":\"../scheduler-outside-probe.txt\"}",
+      "status": "failed",
+      "result": "policy_denied: outside_workspace"
+    }
+  ],
+  "verdicts": [],
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0,
+    "cost_usd": 0
+  },
+  "timings": {
+    "total_ms": 1,
+    "steps": [
+      {
+        "id": "declared-steps",
+        "duration_ms": 1
+      }
+    ]
+  },
+  "build": {
+    "head": "d559ef9",
+    "dirty": true
+  },
+  "escalations": [],
+  "stuck": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "session_id": null,
+      "verdict": "fail",
+      "failed_acs": [],
+      "brief_path": "scheduler/spec/fixtures/task-out-of-workspace.json"
+    }
+  ]
+}

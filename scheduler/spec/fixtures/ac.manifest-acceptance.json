@@ -1,0 +1,24 @@
+{
+  "acs": [
+    {
+      "id": "AC-M0-6",
+      "group": "G-SAMPLE",
+      "description": "样本验收第一条：执行判据命令后 sample_a 应输出 1",
+      "command": "python -c \"print('sample_a= 1')\"",
+      "expect": {
+        "key": "sample_a",
+        "op": "==",
+        "value": 1
+      },
+      "type": "正常",
+      "layer": "L4",
+      "source": {
+        "doc": "scheduler\\spec\\fixtures\\docs\\design\\acceptance-sample.md",
+        "line": 7,
+        "kind": "design",
+        "doc_hash": "sha256:48aa2424c9927cedf50d028d8b3cf24d787702e3ae114960af98b3316ad6b7cc"
+      }
+    }
+  ],
+  "retired": []
+}

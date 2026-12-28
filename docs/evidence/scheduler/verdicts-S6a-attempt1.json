@@ -1,0 +1,139 @@
+[
+  {
+    "ac_id": "AC-S1-SAMPLE",
+    "result": "pass",
+    "executed_by_task": "T-001",
+    "owner_group": "G-SCHEDULER",
+    "ac_rev": "5d4ca8d",
+    "run_id": "S6a",
+    "build_head": "d559ef9",
+    "ran_at": "2026-12-28T19:47:47+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-S1-SAMPLE.txt",
+    "source": "scheduler/spec/fixtures/ac.task-ok.json",
+    "command": "python -c \"import json; d=json.load(open('scheduler/spec/fixtures/task-ok.json',encoding='utf-8')); print('fixture_ok= %d'%int(d.get('id')=='T-001'))\"",
+    "expect": {
+      "key": "fixture_ok",
+      "op": "==",
+      "value": 1
+    },
+    "exit_code": 0,
+    "observed": {
+      "fixture_ok": 1
+    },
+    "build": {
+      "head": "d559ef9",
+      "dirty": true
+    },
+    "duration_ms": 407,
+    "history": [
+      {
+        "ac_id": "AC-S1-SAMPLE",
+        "result": "pass",
+        "executed_by_task": "T-001",
+        "owner_group": "G-SCHEDULER",
+        "ac_rev": "5d4ca8d",
+        "run_id": "S6a",
+        "build_head": "d559ef9",
+        "ran_at": "2026-12-28T18:31:12+08:00",
+        "output_ref": "docs/evidence/scheduler/AC-S1-SAMPLE.txt",
+        "source": "scheduler/spec/fixtures/ac.task-ok.json",
+        "command": "python -c \"import json; d=json.load(open('scheduler/spec/fixtures/task-ok.json',encoding='utf-8')); print('fixture_ok= %d'%int(d.get('id')=='T-001'))\"",
+        "expect": {
+          "key": "fixture_ok",
+          "op": "==",
+          "value": 1
+        },
+        "exit_code": 0,
+        "observed": {
+          "fixture_ok": 1
+        },
+        "build": {
+          "head": "d559ef9",
+          "dirty": true
+        },
+        "duration_ms": 485
+      },
+      {
+        "ac_id": "AC-S1-SAMPLE",
+        "result": "pass",
+        "executed_by_task": "T-001",
+        "owner_group": "G-SCHEDULER",
+        "ac_rev": "5d4ca8d",
+        "run_id": "S6a",
+        "build_head": "d559ef9",
+        "ran_at": "2026-12-28T18:32:49+08:00",
+        "output_ref": "docs/evidence/scheduler/AC-S1-SAMPLE.txt",
+        "source": "scheduler/spec/fixtures/ac.task-ok.json",
+        "command": "python -c \"import json; d=json.load(open('scheduler/spec/fixtures/task-ok.json',encoding='utf-8')); print('fixture_ok= %d'%int(d.get('id')=='T-001'))\"",
+        "expect": {
+          "key": "fixture_ok",
+          "op": "==",
+          "value": 1
+        },
+        "exit_code": 0,
+        "observed": {
+          "fixture_ok": 1
+        },
+        "build": {
+          "head": "d559ef9",
+          "dirty": true
+        },
+        "duration_ms": 373
+      },
+      {
+        "ac_id": "AC-S1-SAMPLE",
+        "result": "pass",
+        "executed_by_task": "T-001",
+        "owner_group": "G-SCHEDULER",
+        "ac_rev": "5d4ca8d",
+        "run_id": "S6a",
+        "build_head": "d559ef9",
+        "ran_at": "2026-12-28T18:34:24+08:00",
+        "output_ref": "docs/evidence/scheduler/AC-S1-SAMPLE.txt",
+        "source": "scheduler/spec/fixtures/ac.task-ok.json",
+        "command": "python -c \"import json; d=json.load(open('scheduler/spec/fixtures/task-ok.json',encoding='utf-8')); print('fixture_ok= %d'%int(d.get('id')=='T-001'))\"",
+        "expect": {
+          "key": "fixture_ok",
+          "op": "==",
+          "value": 1
+        },
+        "exit_code": 0,
+        "observed": {
+          "fixture_ok": 1
+        },
+        "build": {
+          "head": "d559ef9",
+          "dirty": true
+        },
+        "duration_ms": 471
+      },
+      {
+        "ac_id": "AC-S1-SAMPLE",
+        "result": "pass",
+        "executed_by_task": "T-001",
+        "owner_group": "G-SCHEDULER",
+        "ac_rev": "5d4ca8d",
+        "run_id": "S6a",
+        "build_head": "d559ef9",
+        "ran_at": "2026-12-28T18:36:51+08:00",
+        "output_ref": "docs/evidence/scheduler/AC-S1-SAMPLE.txt",
+        "source": "scheduler/spec/fixtures/ac.task-ok.json",
+        "command": "python -c \"import json; d=json.load(open('scheduler/spec/fixtures/task-ok.json',encoding='utf-8')); print('fixture_ok= %d'%int(d.get('id')=='T-001'))\"",
+        "expect": {
+          "key": "fixture_ok",
+          "op": "==",
+          "value": 1
+        },
+        "exit_code": 0,
+        "observed": {
+          "fixture_ok": 1
+        },
+        "build": {
+          "head": "d559ef9",
+          "dirty": true
+        },
+        "duration_ms": 386
+      }
+    ]
+  }
+]

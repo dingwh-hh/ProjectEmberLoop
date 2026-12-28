@@ -1,0 +1,225 @@
+# AC-S18 验证记录（2026-12-28T19:12:04+08:00）
+
+仓库根：`ProjectEmberLoop`（以下命令均在仓库根执行）
+
+对应 §12.13 AC-S18（契约）：全局共享库 `~/.config/opencode/ac/roguelike/` 放 `AC-G1`（全局版 expect），项目 `scheduler/spec/ac/roguelike/` 放同名 `AC-G1`（不同 expect）→ 重新合并 `ac.manifest.json` 后 `ac list --id AC-G1` 取项目版且来源标注 `project`；`precheck --manifest scheduler/spec/ac.manifest.json --tasks scheduler/spec/tasks.json` 输出 `ac_override= 1`；删除项目 `AC-G1` 后重新合并 → `ac_override= 0` 且合并清单回落全局版（`ac list --id AC-G1` 来源标注 `global`）。
+
+夹具：
+- 全局共享库样本：`~/.config/opencode/ac/roguelike/g-sample.json`（AC-G1 全局版：`expect = {key:"global_ver","op":"==","value":1}`）
+- 项目分片：`scheduler/spec/ac/roguelike/sample-g1.json`（AC-G1 项目版：`expect = {key:"project_ver","op":"==","value":1}`）
+- 默认任务样本：`scheduler/spec/tasks.json`（含 T-SAMPLE-1 引用 AC-G1）
+
+## 步骤 1：merge（全局 + 项目分片 → ac.manifest.json）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs merge
+```
+退出码：0
+
+输出：
+```text
+ac_merge= ok manifest= scheduler/spec/ac.manifest.json ac_count= 9 ac_global= 0 ac_project= 9 ac_override= 1 retired= 0
+```
+
+观察：
+- 输出含 `ac_merge= ok ... ac_override= 1`：项目同名 AC-G1 覆盖全局版 1 条；
+- ac_count= 9（项目 8 条 + 覆盖后的 AC-G1）。
+
+## 步骤 2：ac list --id AC-G1（覆盖态）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs ac list --id AC-G1
+```
+退出码：0
+
+输出：
+```text
+id | group | description | type | layer | rev | source | scope
+AC-G1 | G-SAMPLE | 项目同名覆盖样本 AC-G1：项目版校验命令输出 project_ver 应为 1（覆盖全局版） | 契约 | L4 | 3dd7745 |  | project
+```
+
+观察：
+- 输出行为项目版：`description= 项目同名覆盖样本 AC-G1：项目版校验命令输出 project_ver 应为 1（覆盖全局版）`；
+- 末列来源标注 `project`（`id | group | description | type | layer | rev | source | scope`）。
+
+## 步骤 2b：ac show --id AC-G1（覆盖态，看 expect 取项目版）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs ac show --id AC-G1
+```
+退出码：0
+
+输出：
+```text
+id= AC-G1
+group= G-SAMPLE
+description= 项目同名覆盖样本 AC-G1：项目版校验命令输出 project_ver 应为 1（覆盖全局版）
+command= python -c "print('project_ver= 1')"
+expect= {"key":"project_ver","op":"==","value":1}
+requires= []
+source= 
+rev= 3dd7745
+scope= project
+draft= false
+verdict= none
+```
+
+观察：
+- `expect= {"key":"project_ver","op":"==","value":1}`（项目版）；
+- `scope= project`。
+
+## 步骤 3：precheck（覆盖态）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs precheck --manifest scheduler\spec\ac.manifest.json --tasks scheduler\spec\tasks.json
+```
+退出码：0
+
+输出：
+```text
+ac_count= 9 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-G1"] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 0 ac_global= 0 ac_project= 9 ac_override= 1
+--- stderr ---
+[precheck] dispatch= allow 允许派发
+```
+
+观察：
+- 输出含 `ac_override= 1`（被项目同 id 覆盖的全局 AC 条数 1）；
+- stderr 含 `dispatch= allow 允许派发`。
+
+## 步骤 4：ac.manifest.json 中 AC-G1 片段（项目版）
+
+命令：
+```powershell
+python -c @'
+import json
+m=json.load(open('scheduler/spec/ac.manifest.json',encoding='utf-8'))
+e=[x for x in m['acs'] if x['id']=='AC-G1'][0]
+print('ac_g1= %s'%json.dumps(e,ensure_ascii=False))
+print('retired= %s'%json.dumps(m.get('retired',[]),ensure_ascii=False))
+'@
+```
+退出码：0
+
+输出：
+```text
+ac_g1= {"id": "AC-G1", "group": "G-SAMPLE", "description": "项目同名覆盖样本 AC-G1：项目版校验命令输出 project_ver 应为 1（覆盖全局版）", "command": "python -c \"print('project_ver= 1')\"", "expect": {"key": "project_ver", "op": "==", "value": 1}, "type": "契约", "layer": "L4", "rev": "3dd7745"}
+retired= []
+```
+
+观察：
+- `ac_g1` 的 `expect` 为项目版 `project_ver`；完整快照：`docs/evidence/scheduler/AC-S18-manifest-override.json`。
+
+## 删除项目 AC-G1（步骤 5 的前置动作，无命令）
+删除项目同名覆盖：移除项目分片 `scheduler/spec/ac/roguelike/sample-g1.json`（项目版 AC-G1 随之删除；全局库 `g-sample.json` 保持不变）。
+
+## 步骤 5：merge（删除项目覆盖后）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs merge
+```
+退出码：0
+
+输出：
+```text
+ac_merge= ok manifest= scheduler/spec/ac.manifest.json ac_count= 9 ac_global= 1 ac_project= 8 ac_override= 0 retired= 0
+```
+
+观察：
+- 输出含 `ac_merge= ok ... ac_global= 1 ac_project= 8 ac_override= 0`：合并清单回落全局版 AC-G1，覆盖数归零。
+
+## 步骤 6：ac list --id AC-G1（回落态）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs ac list --id AC-G1
+```
+退出码：0
+
+输出：
+```text
+id | group | description | type | layer | rev | source | scope
+AC-G1 | G-SAMPLE | 全局共享库样本 AC-G1：全局版校验命令输出 global_ver 应为 1（被项目同名覆盖前） | 契约 | L4 | 6e4dd90 |  | global
+```
+
+观察：
+- 输出行为全局版：`description= 全局共享库样本 AC-G1：全局版校验命令输出 global_ver 应为 1（被项目同名覆盖前）`；
+- 末列来源标注 `global`。
+
+## 步骤 6b：ac show --id AC-G1（回落态，看 expect 取全局版）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs ac show --id AC-G1
+```
+退出码：0
+
+输出：
+```text
+id= AC-G1
+group= G-SAMPLE
+description= 全局共享库样本 AC-G1：全局版校验命令输出 global_ver 应为 1（被项目同名覆盖前）
+command= python -c "print('global_ver= 1')"
+expect= {"key":"global_ver","op":"==","value":1}
+requires= []
+source= 
+rev= 6e4dd90
+scope= global
+draft= false
+verdict= none
+```
+
+观察：
+- `expect= {"key":"global_ver","op":"==","value":1}`（全局版）；
+- `scope= global`。
+
+## 步骤 7：precheck（回落态）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs precheck --manifest scheduler\spec\ac.manifest.json --tasks scheduler\spec\tasks.json
+```
+退出码：0
+
+输出：
+```text
+ac_count= 9 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-G1"] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 0 ac_global= 1 ac_project= 8 ac_override= 0
+--- stderr ---
+[precheck] dispatch= allow 允许派发
+```
+
+观察：
+- 输出含 `ac_override= 0`、`ac_global= 1`、`ac_project= 8`；
+- stderr 含 `dispatch= allow 允许派发`。
+
+## 步骤 8：ac.manifest.json 中 AC-G1 片段（全局版）
+
+命令：
+```powershell
+python -c @'
+import json
+m=json.load(open('scheduler/spec/ac.manifest.json',encoding='utf-8'))
+e=[x for x in m['acs'] if x['id']=='AC-G1'][0]
+print('ac_g1= %s'%json.dumps(e,ensure_ascii=False))
+print('retired= %s'%json.dumps(m.get('retired',[]),ensure_ascii=False))
+'@
+```
+退出码：0
+
+输出：
+```text
+ac_g1= {"id": "AC-G1", "group": "G-SAMPLE", "description": "全局共享库样本 AC-G1：全局版校验命令输出 global_ver 应为 1（被项目同名覆盖前）", "command": "python -c \"print('global_ver= 1')\"", "expect": {"key": "global_ver", "op": "==", "value": 1}, "type": "契约", "layer": "L4", "rev": "6e4dd90"}
+retired= []
+```
+
+观察：
+- `ac_g1` 的 `expect` 为全局版 `global_ver`；完整快照：`docs/evidence/scheduler/AC-S18-manifest-global.json`。
+
+## 结论
+- 项目同名 AC-G1 覆盖全局版时 `ac list --id AC-G1` 取项目版、来源 `project`，`precheck` 输出 `ac_override= 1`；删除项目覆盖并重新合并后 `ac_override= 0`，`ac list --id AC-G1` 回落全局版、来源 `global`。AC-S18 通过。
+
+verdict= PASS

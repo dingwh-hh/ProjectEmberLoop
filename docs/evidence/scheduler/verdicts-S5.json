@@ -1,0 +1,58 @@
+[
+  {
+    "ac_id": "AC-S5-SAMPLE",
+    "result": "fail",
+    "executed_by_task": "T-verify",
+    "owner_group": "G-SCHEDULER",
+    "ac_rev": "0ac8000",
+    "run_id": "run-2026-12-28-002",
+    "build_head": "d559ef9",
+    "ran_at": "2026-12-28T19:48:26+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-S5-SAMPLE.txt",
+    "source": "scheduler/spec/fixtures/ac-broken.json",
+    "command": "python -c \"print('fail= 1')\"",
+    "expect": {
+      "key": "fail",
+      "op": "==",
+      "value": 0
+    },
+    "exit_code": 0,
+    "observed": {
+      "fail": 1
+    },
+    "build": {
+      "head": "d559ef9",
+      "dirty": true
+    },
+    "duration_ms": 483,
+    "history": [
+      {
+        "ac_id": "AC-S5-SAMPLE",
+        "result": "fail",
+        "executed_by_task": "T-verify",
+        "owner_group": "G-SCHEDULER",
+        "ac_rev": "0ac8000",
+        "run_id": "run-2026-12-28-001",
+        "build_head": "d559ef9",
+        "ran_at": "2026-12-28T18:43:15+08:00",
+        "output_ref": "docs/evidence/scheduler/AC-S5-SAMPLE.txt",
+        "source": "scheduler/spec/fixtures/ac-broken.json",
+        "command": "python -c \"print('fail= 1')\"",
+        "expect": {
+          "key": "fail",
+          "op": "==",
+          "value": 0
+        },
+        "exit_code": 0,
+        "observed": {
+          "fail": 1
+        },
+        "build": {
+          "head": "d559ef9",
+          "dirty": true
+        },
+        "duration_ms": 401
+      }
+    ]
+  }
+]

@@ -1,0 +1,62 @@
+{
+  "acs": [
+    {
+      "id": "AC-VT-EQ",
+      "group": "G-SELFTEST",
+      "description": "命令打印 pass= 3 fail= 0，期望 fail 等于 0，判据执行器必须判 pass",
+      "command": "python -c \"print('pass= 3 fail= 0')\"",
+      "expect": {
+        "key": "fail",
+        "op": "==",
+        "value": 0
+      },
+      "type": "正常",
+      "layer": "L7"
+    },
+    {
+      "id": "AC-VT-BOUNDARY",
+      "group": "G-SELFTEST",
+      "description": "命令打印 pass= 3 fail= 0，期望 pass 大于等于 3（边界比较符），必须判 pass",
+      "command": "python -c \"print('pass= 3 fail= 0')\"",
+      "expect": {
+        "key": "pass",
+        "op": ">=",
+        "value": 3
+      },
+      "type": "边界",
+      "layer": "L7"
+    },
+    {
+      "id": "AC-VT-EXIT-NONZERO",
+      "group": "G-SELFTEST",
+      "description": "命令退出码非零但输出 fail= 0 达标，退出码只作辅助不参与判定，必须判 pass",
+      "command": "python -c \"import sys; print('fail= 0'); sys.exit(3)\"",
+      "expect": {
+        "key": "fail",
+        "op": "==",
+        "value": 0
+      },
+      "type": "契约",
+      "layer": "L7"
+    },
+    {
+      "id": "AC-VT-LIST",
+      "group": "G-SELFTEST",
+      "description": "命令输出 missing_common= [] 这类空数组值，期望等于空数组，必须判 pass",
+      "command": "python -c \"print('ac_count= 12 missing_common= []')\"",
+      "expect": {
+        "key": "missing_common",
+        "op": "==",
+        "value": []
+      },
+      "type": "契约",
+      "layer": "L7"
+    }
+  ],
+  "retired": [],
+  "allowed_commands": [
+    "python -c \"print('pass= 3 fail= 0')\"",
+    "python -c \"import sys; print('fail= 0'); sys.exit(3)\"",
+    "python -c \"print('ac_count= 12 missing_common= []')\""
+  ]
+}

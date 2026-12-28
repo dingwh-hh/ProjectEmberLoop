@@ -1,0 +1,25 @@
+# AC-S9 验证记录（2026-12-28T10:58:48.251Z）
+
+## 命令
+node .opencode/plugins/scheduler/cli.mjs dispatch --task scheduler\spec\fixtures\tasks-handoff.json --out docs\evidence\scheduler\run-S9.json
+## 输出
+run_id= S9
+graph= G-HANDOFF-S9
+tasks= 2
+T-A status= done brief_chars= 95
+T-B status= done handoff_paths_in_brief= 1 brief_chars= 252
+handoff_missing= 0
+asset_missing= 0
+[dispatch] graph out=docs/evidence/scheduler/run-S9.json tasks=2 handoff_missing=0 asset_missing=0
+
+## 产物存在性
+result-T-A_exists= true
+result-T-B_exists= true
+## 简报与 verdict_refs 检查
+brief_len= 252
+brief_le_300= True
+brief_has_result_T_A= True
+brief_has_body_marker= False
+tb_verdict_refs_has_upstream= True
+
+verdict= PASS

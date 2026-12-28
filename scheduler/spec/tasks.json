@@ -1,0 +1,43 @@
+[
+  {
+    "id": "T-COMBAT-1",
+    "type": "feature",
+    "goal": "战斗组 AC 切片（scheduler/spec/tasks.json 默认任务样本）",
+    "status": "pending",
+    "ac_refs": [
+      "AC-M0-1",
+      "AC-M0-2",
+      "AC-M0-4",
+      "AC-M0-5",
+      "AC-P1"
+    ]
+  },
+  {
+    "id": "T-CONTRACT-1",
+    "type": "feature",
+    "goal": "契约组 AC 切片",
+    "status": "pending",
+    "ac_refs": [
+      "AC-E1",
+      "AC-E8"
+    ]
+  },
+  {
+    "id": "T-DOC-1",
+    "type": "doc",
+    "goal": "文档组 AC 切片",
+    "status": "pending",
+    "ac_refs": [
+      "AC-D1"
+    ]
+  },
+  {
+    "id": "T-SAMPLE-1",
+    "type": "feature",
+    "goal": "全局共享库与项目同名 AC-G1 覆盖样本的切片",
+    "status": "pending",
+    "ac_refs": [
+      "AC-G1"
+    ]
+  }
+]

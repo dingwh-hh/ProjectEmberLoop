@@ -1,0 +1,133 @@
+{
+  "run_id": "S9",
+  "task_id": "G-HANDOFF-S9",
+  "session_id": null,
+  "plan": {
+    "steps": [
+      {
+        "id": "task:T-A",
+        "tool": "task",
+        "description": "任务 T-A",
+        "depends_on": []
+      },
+      {
+        "id": "task:T-B",
+        "tool": "task",
+        "description": "任务 T-B（depends_on=T-A）",
+        "depends_on": [
+          "task:T-A"
+        ]
+      }
+    ],
+    "depends_on": []
+  },
+  "steps": [
+    {
+      "id": "T-A:step-01",
+      "tool": "write",
+      "state": "done",
+      "result": "wrote docs/evidence/scheduler/handoff-T-A-artifact.md"
+    },
+    {
+      "id": "T-B:step-01",
+      "tool": "read",
+      "state": "done",
+      "result": "docs/evidence/scheduler/result-T-A.json exists=true"
+    },
+    {
+      "id": "T-B:step-02",
+      "tool": "write",
+      "state": "done",
+      "result": "wrote docs/evidence/scheduler/T-B-handoff-ack.txt"
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool": "write",
+      "args": "{\"task_id\":\"T-A\",\"path\":\"docs/evidence/scheduler/handoff-T-A-artifact.md\"}",
+      "status": "success",
+      "result": "wrote docs/evidence/scheduler/handoff-T-A-artifact.md"
+    },
+    {
+      "tool": "read",
+      "args": "{\"task_id\":\"T-B\",\"path\":\"docs/evidence/scheduler/result-T-A.json\"}",
+      "status": "success",
+      "result": "docs/evidence/scheduler/result-T-A.json exists=true"
+    },
+    {
+      "tool": "write",
+      "args": "{\"task_id\":\"T-B\",\"path\":\"docs/evidence/scheduler/T-B-handoff-ack.txt\"}",
+      "status": "success",
+      "result": "wrote docs/evidence/scheduler/T-B-handoff-ack.txt"
+    }
+  ],
+  "verdicts": [],
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0,
+    "cost_usd": 0
+  },
+  "timings": {
+    "total_ms": 4,
+    "steps": [
+      {
+        "id": "task-graph",
+        "duration_ms": 4
+      }
+    ]
+  },
+  "build": {
+    "head": "d559ef9",
+    "dirty": true
+  },
+  "escalations": [],
+  "stuck": [],
+  "attempts": [],
+  "tasks": [
+    {
+      "task_id": "T-A",
+      "depends_on": [],
+      "brief": "T-A 简报 | 上游 T-A：生成交接产物 docs/evidence/scheduler/handoff-T-A-artifact.md（正文只落盘，不…\n只传路径与契约，不粘上游正文。",
+      "brief_path": ".delegations/T-A.md",
+      "brief_chars": 95,
+      "result_path": "docs/evidence/scheduler/result-T-A.json",
+      "changed_files": [
+        "docs/evidence/scheduler/handoff-T-A-artifact.md"
+      ],
+      "handoff_missing": 0,
+      "asset_missing": 0,
+      "dotnet_test": "",
+      "smoke": "",
+      "asset_replaced": false,
+      "status": "done",
+      "handoff_paths_in_brief": 0,
+      "blocker": null,
+      "summary": "T-A 已生成交接产物 docs/evidence/scheduler/handoff-T-A-artifact.md"
+    },
+    {
+      "task_id": "T-B",
+      "depends_on": [
+        "T-A"
+      ],
+      "brief": "T-B 简报 | 下游 T-B：凭 T-A 的交接三件套（产物路径 / result-T-A.json / 一句话结论）开工\n上游 T-A 结论: T-A 已生成交接产物 docs/evidence/scheduler/handoff-T-A-artifact.md\n上游结果路径: docs/evidence/scheduler/result-T-A.json\n交接物路径: docs/evidence/scheduler/handoff-T-A-artifact.md\n只传路径与契约，不粘上游正文。",
+      "brief_path": ".delegations/T-B.md",
+      "brief_chars": 252,
+      "result_path": "docs/evidence/scheduler/result-T-B.json",
+      "changed_files": [
+        "docs/evidence/scheduler/T-B-handoff-ack.txt"
+      ],
+      "handoff_missing": 0,
+      "asset_missing": 0,
+      "dotnet_test": "",
+      "smoke": "",
+      "asset_replaced": false,
+      "status": "done",
+      "handoff_paths_in_brief": 1,
+      "blocker": null,
+      "summary": "T-B 已读 T-A 交接三件套并产出 docs/evidence/scheduler/T-B-handoff-ack.txt"
+    }
+  ],
+  "handoff_missing": 0,
+  "asset_missing": 0
+}

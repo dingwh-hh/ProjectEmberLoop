@@ -1,0 +1,47 @@
+# AC-S10 验证记录（2026-12-28T10:58:48.251Z）
+
+## 前置：Test-Path shared\data\combat.json
+Test-Path shared\data\combat.json = True
+Test-Path docs\design\enemy-hit.md = False
+（说明：M0 已产出 shared/data/combat.json，该前提在 M0 后为 True；本组样本初始缺失的是 docs/design/enemy-hit.md。）
+
+## 命令 A
+node .opencode/plugins/scheduler/cli.mjs dispatch --task scheduler\spec\fixtures\tasks-segment.json --out docs\evidence\scheduler\run-S10a.json
+## 输出 A
+run_id= S10a
+graph= G-SEGMENT-S10
+tasks= 2
+T-PLAN status= done
+T-PROG status= blocked handoff_missing= 1
+handoff_missing= 1
+asset_missing= 0
+[dispatch] graph out=docs/evidence/scheduler/run-S10a.json tasks=2 handoff_missing=1 asset_missing=0
+
+## 按 §2.4 生成交接物（docs/design/enemy-hit.md + 校验 shared/data/combat.json）
+wrote docs/design/enemy-hit.md
+missing_fields= 0
+forbidden_hits= 0
+schema OK
+
+## 命令 B
+node .opencode/plugins/scheduler/cli.mjs dispatch --task scheduler\spec\fixtures\tasks-segment.json --out docs\evidence\scheduler\run-S10b.json
+## 输出 B
+run_id= S10b
+graph= G-SEGMENT-S10
+tasks= 2
+T-PLAN status= done
+T-PROG status= done handoff_paths_in_brief= 2 brief_chars= 286
+handoff_missing= 0
+asset_missing= 0
+[dispatch] graph out=docs/evidence/scheduler/run-S10b.json tasks=2 handoff_missing=0 asset_missing=0
+
+## run-S10a / run-S10b 检查
+s10a_handoff_missing= 1
+s10a_tprog_status= blocked
+s10b_handoff_missing= 0
+s10b_tprog_status= done
+s10b_brief_has_design= True
+s10b_brief_has_combat= True
+s10b_brief_chars= 286
+
+verdict= PASS

@@ -1,0 +1,232 @@
+[
+  {
+    "ac_id": "AC-VT-EQ",
+    "result": "pass",
+    "executed_by_task": "T-verify",
+    "owner_group": "G-SELFTEST",
+    "ac_rev": "31621cc",
+    "run_id": "run-2026-12-28-002",
+    "build_head": "d559ef9",
+    "ran_at": "2026-12-28T17:54:02+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-VT-EQ.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"print('pass= 3 fail= 0')\"",
+    "expect": {
+      "key": "fail",
+      "op": "==",
+      "value": 0
+    },
+    "exit_code": 0,
+    "observed": {
+      "pass": 3,
+      "fail": 0
+    },
+    "build": {
+      "head": "d559ef9",
+      "dirty": true
+    },
+    "duration_ms": 611,
+    "history": [
+      {
+        "ac_id": "AC-VT-EQ",
+        "result": "pass",
+        "executed_by_task": "T-verify",
+        "owner_group": "G-SELFTEST",
+        "ac_rev": "31621cc",
+        "run_id": "run-2026-12-28-001",
+        "build_head": "d559ef9",
+        "ran_at": "2026-12-28T17:53:26+08:00",
+        "output_ref": "docs/evidence/scheduler/AC-VT-EQ.txt",
+        "source": "scheduler/spec/ac.manifest.json",
+        "command": "python -c \"print('pass= 3 fail= 0')\"",
+        "expect": {
+          "key": "fail",
+          "op": "==",
+          "value": 0
+        },
+        "exit_code": 0,
+        "observed": {
+          "pass": 3,
+          "fail": 0
+        },
+        "build": {
+          "head": "d559ef9",
+          "dirty": true
+        },
+        "duration_ms": 889
+      }
+    ]
+  },
+  {
+    "ac_id": "AC-VT-BOUNDARY",
+    "result": "pass",
+    "executed_by_task": "T-verify",
+    "owner_group": "G-SELFTEST",
+    "ac_rev": "868dfe5",
+    "run_id": "run-2026-12-28-002",
+    "build_head": "d559ef9",
+    "ran_at": "2026-12-28T17:54:02+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-VT-BOUNDARY.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"print('pass= 3 fail= 0')\"",
+    "expect": {
+      "key": "pass",
+      "op": ">=",
+      "value": 3
+    },
+    "exit_code": 0,
+    "observed": {
+      "pass": 3,
+      "fail": 0
+    },
+    "build": {
+      "head": "d559ef9",
+      "dirty": true
+    },
+    "duration_ms": 1500,
+    "history": [
+      {
+        "ac_id": "AC-VT-BOUNDARY",
+        "result": "pass",
+        "executed_by_task": "T-verify",
+        "owner_group": "G-SELFTEST",
+        "ac_rev": "868dfe5",
+        "run_id": "run-2026-12-28-001",
+        "build_head": "d559ef9",
+        "ran_at": "2026-12-28T17:53:26+08:00",
+        "output_ref": "docs/evidence/scheduler/AC-VT-BOUNDARY.txt",
+        "source": "scheduler/spec/ac.manifest.json",
+        "command": "python -c \"print('pass= 3 fail= 0')\"",
+        "expect": {
+          "key": "pass",
+          "op": ">=",
+          "value": 3
+        },
+        "exit_code": 0,
+        "observed": {
+          "pass": 3,
+          "fail": 0
+        },
+        "build": {
+          "head": "d559ef9",
+          "dirty": true
+        },
+        "duration_ms": 2081
+      }
+    ]
+  },
+  {
+    "ac_id": "AC-VT-EXIT-NONZERO",
+    "result": "pass",
+    "executed_by_task": "T-verify",
+    "owner_group": "G-SELFTEST",
+    "ac_rev": "19aa7f4",
+    "run_id": "run-2026-12-28-002",
+    "build_head": "d559ef9",
+    "ran_at": "2026-12-28T17:54:02+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-VT-EXIT-NONZERO.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import sys; print('fail= 0'); sys.exit(3)\"",
+    "expect": {
+      "key": "fail",
+      "op": "==",
+      "value": 0
+    },
+    "exit_code": 1,
+    "observed": {
+      "fail": 0
+    },
+    "build": {
+      "head": "d559ef9",
+      "dirty": true
+    },
+    "duration_ms": 495,
+    "history": [
+      {
+        "ac_id": "AC-VT-EXIT-NONZERO",
+        "result": "pass",
+        "executed_by_task": "T-verify",
+        "owner_group": "G-SELFTEST",
+        "ac_rev": "19aa7f4",
+        "run_id": "run-2026-12-28-001",
+        "build_head": "d559ef9",
+        "ran_at": "2026-12-28T17:53:26+08:00",
+        "output_ref": "docs/evidence/scheduler/AC-VT-EXIT-NONZERO.txt",
+        "source": "scheduler/spec/ac.manifest.json",
+        "command": "python -c \"import sys; print('fail= 0'); sys.exit(3)\"",
+        "expect": {
+          "key": "fail",
+          "op": "==",
+          "value": 0
+        },
+        "exit_code": 1,
+        "observed": {
+          "fail": 0
+        },
+        "build": {
+          "head": "d559ef9",
+          "dirty": true
+        },
+        "duration_ms": 457
+      }
+    ]
+  },
+  {
+    "ac_id": "AC-VT-LIST",
+    "result": "pass",
+    "executed_by_task": "T-verify",
+    "owner_group": "G-SELFTEST",
+    "ac_rev": "1598bb2",
+    "run_id": "run-2026-12-28-002",
+    "build_head": "d559ef9",
+    "ran_at": "2026-12-28T17:54:02+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-VT-LIST.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"print('ac_count= 12 missing_common= []')\"",
+    "expect": {
+      "key": "missing_common",
+      "op": "==",
+      "value": []
+    },
+    "exit_code": 0,
+    "observed": {
+      "ac_count": 12,
+      "missing_common": []
+    },
+    "build": {
+      "head": "d559ef9",
+      "dirty": true
+    },
+    "duration_ms": 477,
+    "history": [
+      {
+        "ac_id": "AC-VT-LIST",
+        "result": "pass",
+        "executed_by_task": "T-verify",
+        "owner_group": "G-SELFTEST",
+        "ac_rev": "1598bb2",
+        "run_id": "run-2026-12-28-001",
+        "build_head": "d559ef9",
+        "ran_at": "2026-12-28T17:53:26+08:00",
+        "output_ref": "docs/evidence/scheduler/AC-VT-LIST.txt",
+        "source": "scheduler/spec/ac.manifest.json",
+        "command": "python -c \"print('ac_count= 12 missing_common= []')\"",
+        "expect": {
+          "key": "missing_common",
+          "op": "==",
+          "value": []
+        },
+        "exit_code": 0,
+        "observed": {
+          "ac_count": 12,
+          "missing_common": []
+        },
+        "build": {
+          "head": "d559ef9",
+          "dirty": true
+        },
+        "duration_ms": 454
+      }
+    ]
+  }
+]

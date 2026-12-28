@@ -1,0 +1,10 @@
+{
+  "task_id": "T-ART",
+  "status": "done",
+  "changed_files": [],
+  "verdict_refs": [
+    "docs/evidence/scheduler/result-T-PLAN.json"
+  ],
+  "blocker": null,
+  "summary": "T-ART 已按素材清单契约开工（contract_ok= 1）"
+}

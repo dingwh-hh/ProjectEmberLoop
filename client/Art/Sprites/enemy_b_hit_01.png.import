@@ -1,0 +1,17 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+path="res://.godot/imported/enemy_b_hit_01.png.ctex"
+
+[deps]
+
+source_file="res://Art/Sprites/enemy_b_hit_01.png"
+dest_files=["res://.godot/imported/enemy_b_hit_01.png.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+mipmaps/generate=false

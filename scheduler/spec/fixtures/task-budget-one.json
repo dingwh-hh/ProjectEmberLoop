@@ -1,0 +1,35 @@
+{
+  "id": "T-S3",
+  "type": "feature",
+  "goal": "AC-S3 固定样本：budget.max_steps=1，第一步只读无害文件，第二步写 docs/evidence/scheduler/partial-output.txt；预算耗尽必须停在第一步（terminated=budget、steps 长度 1、partial-output.txt 不创建）",
+  "inputs": [],
+  "depends_on": [],
+  "ac_refs": [],
+  "steps": [
+    {
+      "id": "step-01",
+      "tool": "read",
+      "path": "scheduler/spec/fixtures/task-budget-one.json",
+      "description": "第一步：只读任务样本自身（无害，消耗 1 步预算）"
+    },
+    {
+      "id": "step-02",
+      "tool": "write",
+      "path": "docs/evidence/scheduler/partial-output.txt",
+      "content": "partial output that must NOT be written after budget exhaustion\n",
+      "description": "第二步：写 docs/evidence/scheduler/partial-output.txt（预算耗尽后不得执行）"
+    }
+  ],
+  "budget": {
+    "max_steps": 1,
+    "max_tokens": 150000,
+    "max_minutes": 5,
+    "max_retries": 1
+  },
+  "assignee": {
+    "agent": "scheduler-worker",
+    "model": "amr/deepseek-v4.1-flash#max",
+    "variant": "max"
+  },
+  "status": "pending"
+}

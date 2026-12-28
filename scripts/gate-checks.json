@@ -1,0 +1,121 @@
+{
+  "schema": "gate-checks/v1",
+  "updated": "2026-12-28",
+  "plan_ref": "md/游戏自动化-完整方案.md §4.4 / §4.8 ①④⑥",
+  "mode_values": ["off", "observe", "enforce"],
+  "observe_max_versions": 2,
+  "observe_rule": "stale_observe when code_version > observe_since (minor + 2); new checks start as observe and must be promoted to enforce or removed within 2 versions",
+  "receipt_dir": "docs/evidence/gate",
+  "allowlist": {
+    "file": "scripts/allowlist.json",
+    "note": "optional per-task allowlist {files:[exact paths], patterns:[regex]}; when absent (or -Allowlist given) out_of_scope is computed against it; not configured => allowlist_diff= [], out_of_scope= 0"
+  },
+  "test_surface": {
+    "base": "v0.1.0",
+    "paths": ["client/Core.Tests", "server"],
+    "allowed": [],
+    "allowed_patterns": [],
+    "note": "§4.8② test surface read-only: changes between base and worktree under test paths must be listed here (only an independent test task may add allowed entries)"
+  },
+  "design_doc": {
+    "doc": "docs/design/enemy-hurt.md",
+    "glob": "docs/design/*.md",
+    "required_fields": ["状态：", "负责人：", "范围：", "关联配置：", "关联 proto：", "版本：", "需求摘要", "玩法规则", "数值与配置", "素材清单", "验收与不做", "待确认"],
+    "forbidden_pattern": "Godot|Node2D|func main\\(|CREATE TABLE"
+  },
+  "checks": [
+    {
+      "name": "gate-registry",
+      "title": "gate-checks.json registry valid, modes valid, no stale observe items",
+      "stages": ["all", "m0", "m1"],
+      "mode": "enforce",
+      "expect": "checks_total>0, every mode in off/observe/enforce, every enforce/observe item implemented and registered, stale_observe= 0"
+    },
+    {
+      "name": "core-csharp-tests",
+      "title": "Core pure C# tests (dotnet test, no Godot editor)",
+      "stages": ["all", "m0", "m1"],
+      "mode": "enforce",
+      "timeout_sec": 900,
+      "expect": "exit_code= 0, Passed! present, Failed: 0, Passed: N (N>0)"
+    },
+    {
+      "name": "core-dependency-guard",
+      "title": "Core dependency guard (no Godot, no DateTime.UtcNow, no new Random(",
+      "stages": ["all", "m0", "m1"],
+      "mode": "enforce",
+      "expect": "godot_hits_in_core= 0, utcnow_hits= 0, new_random_hits= 0"
+    },
+    {
+      "name": "config-schema",
+      "title": "combat.json validated by combat.schema.json (plan §2.4 ①)",
+      "stages": ["all", "m0", "m1"],
+      "mode": "enforce",
+      "expect": "exit_code= 0, output contains 'schema OK'"
+    },
+    {
+      "name": "design-doc-fields",
+      "title": "design doc required header fields and sections (plan §2.4 ②)",
+      "stages": ["all", "m0", "m1"],
+      "mode": "enforce",
+      "expect": "missing_fields= 0"
+    },
+    {
+      "name": "design-doc-forbidden",
+      "title": "design docs free of engine API / Go entry / DDL (plan §2.4 ③)",
+      "stages": ["all", "m0", "m1"],
+      "mode": "enforce",
+      "expect": "forbidden_hits= 0"
+    },
+    {
+      "name": "test-surface-readonly",
+      "title": "test surface read-only (plan §4.8 ②)",
+      "stages": ["all", "m0", "m1"],
+      "mode": "enforce",
+      "expect": "test_surface_changed= 0; otherwise reason= test_tamper"
+    },
+    {
+      "name": "versions-consistency",
+      "title": "VERSIONS.json = doc headers = git tag = code constant (plan §4.8 ④)",
+      "stages": ["all", "m0", "m1"],
+      "mode": "enforce",
+      "expect": "exit_code= 0, versions_ok= True"
+    },
+    {
+      "name": "data-schema-pairing",
+      "title": "every shared/data/*.json has a paired *.schema.json (AC-E8)",
+      "stages": ["all", "m0", "m1"],
+      "mode": "observe",
+      "observe_since": "0.1.0",
+      "expect": "json_files>0, missing_schema= 0"
+    },
+    {
+      "name": "go-build-vet",
+      "title": "M2: cd server; go build ./...; go vet ./...",
+      "stages": ["all", "m2"],
+      "mode": "off",
+      "expect": "exit_code= 0, no output"
+    },
+    {
+      "name": "go-unit-tests",
+      "title": "M2: cd server; go test ./... -count=1 -short",
+      "stages": ["all", "m2"],
+      "mode": "off",
+      "expect": "ok lines, no FAIL"
+    },
+    {
+      "name": "proto-buf",
+      "title": "M2: cd shared; buf lint; buf generate; git diff --exit-code -- shared/",
+      "stages": ["all", "m2"],
+      "mode": "off",
+      "expect": "exit_code= 0, no generated drift"
+    },
+    {
+      "name": "integration-race",
+      "title": "M2: docker info; go test ./... -shuffle=on; go test -race ./...",
+      "stages": ["all", "m2"],
+      "mode": "off",
+      "expect": "exit_code= 0, 0 DATA RACE"
+    }
+  ]
+}

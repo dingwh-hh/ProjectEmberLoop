@@ -1,0 +1,12 @@
+[
+  {
+    "id": "T-REQ",
+    "type": "feature",
+    "goal": "样本任务：G-REQ 组 AC 切片（按 AC-S15 逐步变更）",
+    "status": "pending",
+    "ac_refs": [
+      "AC-R1",
+      "AC-X"
+    ]
+  }
+]

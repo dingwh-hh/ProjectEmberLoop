@@ -1,0 +1,215 @@
+# AC-S19 验证记录（2026-12-28T19:12:05+08:00）
+
+仓库根：`ProjectEmberLoop`（以下命令均在仓库根执行）
+
+对应 §12.13 AC-S19（契约）：在样本清单副本 `scheduler/spec/fixtures/ac.manifest-crud.json`（沿用 AC-S17 执行后的状态）上：`ac add --id AC-Z` 不带 `--description` → `ac-lint` 输出 `empty_desc= 1` 并拒绝入库（不落盘）；补 `--description` 重执行 → 入库成功且 `empty_desc= 0`；`ac list --scope project` 输出含 description 列；`ac show --id AC-Z` 显示 description；`ac edit --id AC-Z --description ...` → `rev` 变化且 `precheck` 输出 `stale_ac= 1`。
+
+环境变量：以下命令均设 `SCHEDULER_AC_MANIFEST=scheduler\spec\fixtures\ac.manifest-crud.json`（使 `ac add/list/show/edit` 与 `precheck` 默认作用于样本清单副本，等价于 `--manifest scheduler\spec\fixtures\ac.manifest-crud.json`）。
+
+## 步骤 1：ac add --id AC-Z（无 --description）
+
+命令：
+```powershell
+$env:SCHEDULER_AC_MANIFEST='scheduler\spec\fixtures\ac.manifest-crud.json'
+node .opencode/plugins/scheduler/cli.mjs ac add --id AC-Z --group G-SAMPLE --command 'python -c "print(''enemy_dead= 1'')"' --expect '{"key":"enemy_dead","op":"==","value":1}' --type '正常' --layer L4 --source requirement
+```
+退出码：1
+
+输出：
+```text
+ac_lint= fail empty_desc= 1 incomplete_ac= 1 ac_count= 3 ac_global= 0 ac_project= 0 ac_override= 0
+ac_count= 3 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 3 missing_ac= [] missing_common= [] requires_chain= 0 empty_desc= 1 incomplete_ac= 1 ac_doc_drift= 0 stale_ac= 1 ac_global= 0 ac_project= 0 ac_override= 0
+--- stderr ---
+[cli] 复校不通过（ac-lint + precheck），自动回滚不落盘: empty_desc= 1; incomplete_ac= 1 (manifest= scheduler/spec/fixtures/ac.manifest-crud.json)
+ac_add= refuse id= AC-Z（不落盘）
+```
+
+观察：
+- 输出含 `ac_lint= fail empty_desc= 1`（`incomplete_ac= 1`：description 缺失）；
+- stderr 含 `[cli] 复校不通过（ac-lint + precheck），自动回滚不落盘: empty_desc= 1; incomplete_ac= 1` 与 `ac_add= refuse id= AC-Z（不落盘）`；
+- 退出码 1：拒绝入库，清单 / 分片 / changelog 均未写。
+
+## 步骤 2：确认拒绝后清单未落盘
+
+命令：
+```powershell
+python -c @'
+import json
+m=json.load(open('scheduler/spec/fixtures/ac.manifest-crud.json',encoding='utf-8'))
+print('ac_z_in_manifest= %s'%any(e.get('id')=='AC-Z' for e in m['acs']))
+print('manifest_ids= %s'%[e.get('id') for e in m['acs']])
+'@
+```
+退出码：0
+
+输出：
+```text
+ac_z_in_manifest= False
+manifest_ids= ['AC-REF', 'AC-Y']
+```
+
+观察：
+- `ac_z_in_manifest= False`：不落盘生效。
+
+## 步骤 3：ac add --id AC-Z（带 --description）
+
+命令：
+```powershell
+$env:SCHEDULER_AC_MANIFEST='scheduler\spec\fixtures\ac.manifest-crud.json'
+node .opencode/plugins/scheduler/cli.mjs ac add --id AC-Z --group G-SAMPLE --description '敌人血量被打到 0 后必须死亡，死亡后再受击不掉血' --command 'python -c "print(''enemy_dead= 1'')"' --expect '{"key":"enemy_dead","op":"==","value":1}' --type '正常' --layer L4 --source requirement
+```
+退出码：0
+
+输出：
+```text
+ac_lint= pass empty_desc= 0 incomplete_ac= 0 ac_count= 3 ac_global= 0 ac_project= 0 ac_override= 0
+ac_count= 3 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 3 missing_ac= [] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 1 ac_global= 0 ac_project= 0 ac_override= 0
+ac_add= ok id= AC-Z rev= 408e24c scope= project manifest= scheduler/spec/fixtures/ac.manifest-crud.json
+```
+
+观察：
+- 输出含 `ac_lint= pass empty_desc= 0`（`incomplete_ac= 0`）；
+- 输出含 `ac_add= ok id= AC-Z rev= ...`：入库成功。
+
+## 步骤 4：verify 样本清单（AC-REF / AC-Y / AC-Z）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs verify --manifest scheduler\spec\fixtures\ac.manifest-crud.json --out docs\evidence\scheduler\verdicts-AC-S19.json
+```
+退出码：0
+
+输出：
+```text
+verdict= pass
+task_status= done
+--- stderr ---
+[verify] run_id=run-2026-12-28-001 manifest=D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\scheduler\spec\fixtures\ac.manifest-crud.json ac_count=3 build_head=d559ef9 dirty=true
+[verify] 1/3 AC-REF result=pass exit_code=0 duration_ms=398 evidence=docs/evidence/scheduler/AC-REF.txt
+[verify] 2/3 AC-Y result=pass exit_code=0 duration_ms=364 evidence=docs/evidence/scheduler/AC-Y.txt
+[verify] 3/3 AC-Z result=pass exit_code=0 duration_ms=369 evidence=docs/evidence/scheduler/AC-Z.txt
+[verify] out=D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\docs\evidence\scheduler\verdicts-AC-S19.json pass=3 fail=0
+```
+
+观察：
+- verdict= pass、task_status= done：AC-Z 已执行并写入 `ac_rev` = 当前条目 `rev`。
+
+## 步骤 5：ac list --scope project
+
+命令：
+```powershell
+$env:SCHEDULER_AC_MANIFEST='scheduler\spec\fixtures\ac.manifest-crud.json'
+node .opencode/plugins/scheduler/cli.mjs ac list --scope project
+```
+退出码：0
+
+输出：
+```text
+id | group | description | type | layer | rev | source | scope
+AC-REF | G-SAMPLE | 样本引用方 AC-REF：requires AC-X 承担基础校验，只验特有部分 ref_ok 应为 1 | 契约 | L4 | a8a9fd2 |  | project
+AC-Y | G-SAMPLE | 敌人血量被打到 0 后必须死亡 | 正常 | L4 | 852e815 | kind=requirement | project
+AC-Z | G-SAMPLE | 敌人血量被打到 0 后必须死亡，死亡后再受击不掉血 | 正常 | L4 | 408e24c | kind=requirement | project
+```
+
+观察：
+- 表头含 `description` 列（`id | group | description | type | layer | rev | source | scope`）；
+- AC-Z 行含 `description= 敌人血量被打到 0 后必须死亡，死亡后再受击不掉血` 且 scope= project。
+
+## 步骤 6：ac show --id AC-Z
+
+命令：
+```powershell
+$env:SCHEDULER_AC_MANIFEST='scheduler\spec\fixtures\ac.manifest-crud.json'
+node .opencode/plugins/scheduler/cli.mjs ac show --id AC-Z
+```
+退出码：0
+
+输出：
+```text
+id= AC-Z
+group= G-SAMPLE
+description= 敌人血量被打到 0 后必须死亡，死亡后再受击不掉血
+command= python -c "print('enemy_dead= 1')"
+expect= {"key":"enemy_dead","op":"==","value":1}
+requires= []
+source= {"kind":"requirement"}
+rev= 408e24c
+scope= project
+draft= false
+verdict= pass
+```
+
+观察：
+- 输出含 `description= 敌人血量被打到 0 后必须死亡，死亡后再受击不掉血`；
+- `scope= project`、`draft= false`。
+
+## 步骤 7：ac edit --id AC-Z --description
+
+命令：
+```powershell
+$env:SCHEDULER_AC_MANIFEST='scheduler\spec\fixtures\ac.manifest-crud.json'
+node .opencode/plugins/scheduler/cli.mjs ac edit --id AC-Z --description '敌人血量到 0 后死亡，死后受击不掉血' --reason '描述改白话'
+```
+退出码：0
+
+输出：
+```text
+ac_lint= pass empty_desc= 0 incomplete_ac= 0 ac_count= 3 ac_global= 0 ac_project= 0 ac_override= 0
+ac_count= 3 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 3 missing_ac= [] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 1 ac_global= 0 ac_project= 0 ac_override= 0
+ac_edit= ok id= AC-Z rev= 408e24c -> ac08def manifest= scheduler/spec/fixtures/ac.manifest-crud.json
+```
+
+观察：
+- 输出含 `ac_edit= ok id= AC-Z rev= <旧rev> -> <新rev>`：该条目 `rev` 变化；
+- 输出行内含 `stale_ac= 1`（AC-Z 旧 verdict `ac_rev` ≠ 新 `rev`）。
+
+## 步骤 8：precheck（改 description 后未重跑）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs precheck --manifest scheduler\spec\fixtures\ac.manifest-crud.json --tasks scheduler\spec\fixtures\tasks-ac-crud.json
+```
+退出码：0
+
+输出：
+```text
+ac_count= 3 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 2 missing_ac= [] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 1 ac_global= 0 ac_project= 0 ac_override= 0
+--- stderr ---
+[precheck] dispatch= allow 允许派发
+```
+
+观察：
+- 输出含 `stale_ac= 1`（AC-Z 的 verdict 因 `rev` 变化而 stale）；
+- stderr 含 `dispatch= allow 允许派发`（stale_ac 不阻断派发；AC-Z 不在 tasks-ac-crud.json 的切片内，故 `missing_ac` 为空）。
+
+## 步骤 9：清单副本中 AC-Z 最终条目
+
+命令：
+```powershell
+python -c @'
+import json
+m=json.load(open('scheduler/spec/fixtures/ac.manifest-crud.json',encoding='utf-8'))
+e=[x for x in m['acs'] if x['id']=='AC-Z'][0]
+print('description= %s'%e['description'])
+print('rev= %s'%e['rev'])
+print('requires= %s'%json.dumps(e.get('requires',[]),ensure_ascii=False))
+print('retired= %s'%json.dumps(m.get('retired',[]),ensure_ascii=False))
+'@
+```
+退出码：0
+
+输出：
+```text
+description= 敌人血量到 0 后死亡，死后受击不掉血
+rev= ac08def
+requires= []
+retired= ["AC-X"]
+```
+
+观察：
+- AC-Z 的 description 已改为白话版，`rev` 为新值；清单 `retired` 为 AC-S17 删除的 AC-X。
+
+## 结论
+- 无 description 时 `ac-lint` 输出 `empty_desc= 1` 并拒绝入库（不落盘）；补 description 后入库成功且 `empty_desc= 0`；`ac list --scope project` 与 `ac show` 均输出 description；`ac edit --description` 使 `rev` 变化且 `precheck` 输出 `stale_ac= 1`。AC-S19 通过。
+
+verdict= PASS

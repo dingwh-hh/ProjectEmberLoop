@@ -1,0 +1,23 @@
+AC: AC-D1
+result: pass
+run_id: run-2026-12-28-002
+ac_rev: 6d76039
+executed_by_task: T-verify
+owner_group: G-DOC
+ran_at: 2026-12-28T17:56:32+08:00
+build: head=d559ef9 dirty=true
+command: python -c "import glob,json,jsonschema,os,re; doc='docs/design/enemy-hurt.md'; print('doc_exists= %d'%int(os.path.exists(doc))); s=json.load(open('shared/data/combat.schema.json',encoding='utf-8')); d=json.load(open('shared/data/combat.json',encoding='utf-8')); print('schema_errors= %d'%len(list(jsonschema.Draft202012Validator(s).iter_errors(d)))); text=open(doc,encoding='utf-8').read() if os.path.exists(doc) else ''; need=['状态：','负责人：','范围：','关联配置：','关联 proto：','版本：','需求摘要','玩法规则','数值与配置','素材清单','验收与不做','待确认']; print('missing_fields= %d'%sum(1 for n in need if n not in text)); pat=re.compile(r'Godot|Node2D|func main\(|CREATE TABLE'); print('forbidden_hits= %d'%sum(1 for p in glob.glob('docs/design/*.md') for line in open(p,encoding='utf-8',errors='replace') if pat.search(line)))"
+expect: {"key": "missing_fields", "op": "==", "value": 0}
+check: missing_fields: got=0 == want=0 -> OK
+exit_code: 0
+duration_ms: 493
+observed: {"doc_exists": 1, "schema_errors": 0, "missing_fields": 0, "forbidden_hits": 0}
+
+--- stdout ---
+doc_exists= 1
+schema_errors= 0
+missing_fields= 0
+forbidden_hits= 0
+
+--- stderr ---
+

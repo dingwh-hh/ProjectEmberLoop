@@ -1,0 +1,24 @@
+{
+  "probe": "pass",
+  "agent": "scheduler-probe",
+  "session_id": "ses_d438685c7ffe7wEApwO4jBOKTT",
+  "tool": "task_dispatch",
+  "task_id": "T-001",
+  "tool_called": true,
+  "tool_calls": [
+    {
+      "tool": "task_dispatch",
+      "args": "{\"task_id\":\"T-001\",\"dry_run\":true}",
+      "status": "success",
+      "result": "{\"tool\":\"task_dispatch\",\"task_id\":\"T-001\",\"status\":\"requested\",\"dry_run\":true,\"session_id\":null,\"requested_at\":\"2026-12-28T19:46:51+08:00\",\"agent\":\"scheduler-worker\",\"audit\":\"docs/evidence/scheduler/dispatch-log.jsonl\",\"task_registry_updated\":false}"
+    }
+  ],
+  "usage": {
+    "input_tokens": 63753,
+    "output_tokens": 143,
+    "total_tokens": 63896,
+    "cost_usd": 0
+  },
+  "elapsed_ms": 7146,
+  "checked_at": "2026-12-28T19:46:54+08:00"
+}

@@ -1,0 +1,148 @@
+{
+  "run_id": "S6b",
+  "task_id": "T-001",
+  "session_id": "ses_d43859491ffetAGYnQxHnMxRca",
+  "plan": {
+    "steps": [
+      {
+        "id": "p1",
+        "tool": "session",
+        "description": "建立执行会话（agent=scheduler-probe）",
+        "depends_on": []
+      },
+      {
+        "id": "p2",
+        "tool": "task_dispatch",
+        "description": "模型调用 task_dispatch（dry_run=true）派发 T-001",
+        "depends_on": [
+          "p1"
+        ]
+      },
+      {
+        "id": "p3",
+        "tool": "verify",
+        "description": "执行 ac_refs 对应判据（AC-S1-SAMPLE）",
+        "depends_on": [
+          "p2"
+        ]
+      }
+    ],
+    "depends_on": []
+  },
+  "steps": [
+    {
+      "id": "step-01",
+      "tool": "session",
+      "state": "pending",
+      "result": "task= T-001 type= feature"
+    },
+    {
+      "id": "step-02",
+      "tool": "session",
+      "state": "dispatched",
+      "result": "session created; prompt accepted"
+    },
+    {
+      "id": "step-03",
+      "tool": "task_dispatch",
+      "state": "running",
+      "result": "task_dispatch returned task_id"
+    },
+    {
+      "id": "step-04",
+      "tool": "verify",
+      "state": "verifying",
+      "result": "verdicts= 1"
+    },
+    {
+      "id": "step-05",
+      "tool": "verify",
+      "state": "done",
+      "result": "verdict= pass"
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool": "search",
+      "args": "{\"query\":\"task_dispatch\"}",
+      "status": "success",
+      "result": "{\"found\":{\"path\":\"tools.task_dispatch\",\"description\":\"调度层任务派发工具（§12.6）：登记 dispatch 记录并回执 task_id；dry_run=false 时用 scheduler 会话真正派发一个执行子代理（默认 agent=scheduler-worker）。\",\"signature\":\"tools.task_dispatch({\\n /** 任务 ID（task.schema.json 的 id），如 T-001 */\\n task_id: string,\\n /** 一句话目标（可选，写入派发 prompt / 审计） */\\n goal?: string,\\n /** 执行 agent ID（可选，默认 scheduler-worker） */\\n agent?: string,\\n /** 模型覆盖（可选，provider/model#variant） */\\n model?: string,\\n /** 档位覆盖（可选：low|medium|high|max） */\\n variant?: string,\\…"
+    },
+    {
+      "tool": "task_dispatch",
+      "args": "{\"task_id\":\"T-001\",\"dry_run\":true}",
+      "status": "success",
+      "result": "{\"found\":{\"path\":\"tools.task_dispatch\",\"description\":\"调度层任务派发工具（§12.6）：登记 dispatch 记录并回执 task_id；dry_run=false 时用 scheduler 会话真正派发一个执行子代理（默认 agent=scheduler-worker）。\",\"signature\":\"tools.task_dispatch({\\n /** 任务 ID（task.schema.json 的 id），如 T-001 */\\n task_id: string,\\n /** 一句话目标（可选，写入派发 prompt / 审计） */\\n goal?: string,\\n /** 执行 agent ID（可选，默认 scheduler-worker） */\\n agent?: string,\\n /** 模型覆盖（可选，provider/model#variant） */\\n model?: string,\\n /** 档位覆盖（可选：low|medium|high|max） */\\n variant?: string,\\…"
+    }
+  ],
+  "verdicts": [
+    {
+      "ac_id": "AC-S1-SAMPLE",
+      "result": "pass",
+      "executed_by_task": "T-001",
+      "owner_group": "G-SCHEDULER",
+      "ac_rev": "5d4ca8d",
+      "run_id": "S6b",
+      "build_head": "d559ef9",
+      "ran_at": "2026-12-28T19:47:58+08:00",
+      "output_ref": "docs/evidence/scheduler/AC-S1-SAMPLE.txt",
+      "source": "scheduler/spec/fixtures/ac.task-ok.json",
+      "command": "python -c \"import json; d=json.load(open('scheduler/spec/fixtures/task-ok.json',encoding='utf-8')); print('fixture_ok= %d'%int(d.get('id')=='T-001'))\"",
+      "expect": {
+        "key": "fixture_ok",
+        "op": "==",
+        "value": 1
+      },
+      "exit_code": 0,
+      "observed": {
+        "fixture_ok": 1
+      },
+      "build": {
+        "head": "d559ef9",
+        "dirty": true
+      }
+    }
+  ],
+  "usage": {
+    "input_tokens": 64358,
+    "output_tokens": 624,
+    "total_tokens": 64982,
+    "cost_usd": 0
+  },
+  "timings": {
+    "total_ms": 10817,
+    "steps": [
+      {
+        "id": "session-create",
+        "duration_ms": 667
+      },
+      {
+        "id": "dialogue",
+        "duration_ms": 9629
+      },
+      {
+        "id": "verify",
+        "duration_ms": 520
+      },
+      {
+        "id": "events",
+        "duration_ms": 1
+      }
+    ]
+  },
+  "build": {
+    "head": "d559ef9",
+    "dirty": true
+  },
+  "escalations": [],
+  "stuck": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "session_id": "ses_d43859491ffetAGYnQxHnMxRca",
+      "verdict": "pass",
+      "failed_acs": [],
+      "brief_path": "scheduler/spec/fixtures/task-ok.json"
+    }
+  ]
+}

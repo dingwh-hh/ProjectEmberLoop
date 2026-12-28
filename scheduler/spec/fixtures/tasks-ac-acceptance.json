@@ -1,0 +1,11 @@
+[
+  {
+    "id": "T-ACCEPT",
+    "type": "feature",
+    "goal": "样本任务：验收表导入的 AC 切片（AC-S16）",
+    "status": "pending",
+    "ac_refs": [
+      "AC-M0-6"
+    ]
+  }
+]

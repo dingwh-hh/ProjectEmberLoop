@@ -1,0 +1,114 @@
+[
+  {
+    "ac_id": "AC-X",
+    "result": "pass",
+    "executed_by_task": "T-verify",
+    "owner_group": "G-SAMPLE",
+    "ac_rev": "b3e5b1b",
+    "run_id": "run-2026-12-28-002",
+    "build_head": "d559ef9",
+    "ran_at": "2026-12-28T19:12:03+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-X.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"print('hp_after= 20')\"",
+    "expect": {
+      "key": "hp_after",
+      "op": ">=",
+      "value": 10
+    },
+    "exit_code": 0,
+    "observed": {
+      "hp_after": 20
+    },
+    "build": {
+      "head": "d559ef9",
+      "dirty": true
+    },
+    "duration_ms": 364,
+    "history": [
+      {
+        "ac_id": "AC-X",
+        "result": "pass",
+        "executed_by_task": "T-verify",
+        "owner_group": "G-SAMPLE",
+        "ac_rev": "f391ff0",
+        "run_id": "run-2026-12-28-001",
+        "build_head": "d559ef9",
+        "ran_at": "2026-12-28T19:12:02+08:00",
+        "output_ref": "docs/evidence/scheduler/AC-X.txt",
+        "source": "scheduler/spec/ac.manifest.json",
+        "command": "python -c \"print('hp_after= 20')\"",
+        "expect": {
+          "key": "hp_after",
+          "op": "==",
+          "value": 20
+        },
+        "exit_code": 0,
+        "observed": {
+          "hp_after": 20
+        },
+        "build": {
+          "head": "d559ef9",
+          "dirty": true
+        },
+        "duration_ms": 415
+      }
+    ]
+  },
+  {
+    "ac_id": "AC-REF",
+    "result": "pass",
+    "executed_by_task": "T-verify",
+    "owner_group": "G-SAMPLE",
+    "ac_rev": "000663f",
+    "run_id": "run-2026-12-28-002",
+    "build_head": "d559ef9",
+    "ran_at": "2026-12-28T19:12:03+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-REF.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"print('ref_ok= 1')\"",
+    "expect": {
+      "key": "ref_ok",
+      "op": "==",
+      "value": 1
+    },
+    "exit_code": 0,
+    "observed": {
+      "ref_ok": 1
+    },
+    "build": {
+      "head": "d559ef9",
+      "dirty": true
+    },
+    "duration_ms": 363,
+    "history": [
+      {
+        "ac_id": "AC-REF",
+        "result": "pass",
+        "executed_by_task": "T-verify",
+        "owner_group": "G-SAMPLE",
+        "ac_rev": "000663f",
+        "run_id": "run-2026-12-28-001",
+        "build_head": "d559ef9",
+        "ran_at": "2026-12-28T19:12:02+08:00",
+        "output_ref": "docs/evidence/scheduler/AC-REF.txt",
+        "source": "scheduler/spec/ac.manifest.json",
+        "command": "python -c \"print('ref_ok= 1')\"",
+        "expect": {
+          "key": "ref_ok",
+          "op": "==",
+          "value": 1
+        },
+        "exit_code": 0,
+        "observed": {
+          "ref_ok": 1
+        },
+        "build": {
+          "head": "d559ef9",
+          "dirty": true
+        },
+        "duration_ms": 401
+      }
+    ]
+  }
+]

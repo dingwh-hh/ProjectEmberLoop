@@ -1,0 +1,20 @@
+AC: AC-REDISPATCH-SAMPLE
+result: pass
+run_id: S12
+ac_rev: 7b257b4
+executed_by_task: T-REDISPATCH
+owner_group: G-REDISPATCH
+ran_at: 2026-12-28T19:48:07+08:00
+build: head=d559ef9 dirty=true
+command: python -c "import os; print('fail= %d' % (0 if os.path.exists('docs/evidence/scheduler/redispatch-fixed.txt') else 1))"
+expect: {"key": "fail", "op": "==", "value": 0}
+check: fail: got=0 == want=0 -> OK
+exit_code: 0
+duration_ms: 374
+observed: {"fail": 0}
+
+--- stdout ---
+fail= 0
+
+--- stderr ---
+

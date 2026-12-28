@@ -1,0 +1,21 @@
+{
+  "ac": [
+    {
+      "id": "AC-VT-OBJ-SHAPE",
+      "group": "G-SELFTEST",
+      "description": "对象形态清单（ac 数组 + retired）里的条目也能被 verify.py 读取并判定，应判 pass",
+      "command": "python -c \"print('stale_ac= 0')\"",
+      "expect": {
+        "key": "stale_ac",
+        "op": "==",
+        "value": 0
+      },
+      "type": "契约",
+      "layer": "L7"
+    }
+  ],
+  "retired": [],
+  "allowed_commands": [
+    "python -c \"print('stale_ac= 0')\""
+  ]
+}

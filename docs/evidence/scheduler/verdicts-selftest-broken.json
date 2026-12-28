@@ -1,0 +1,112 @@
+[
+  {
+    "ac_id": "AC-VT-BROKEN",
+    "result": "fail",
+    "executed_by_task": "T-verify",
+    "owner_group": "G-SELFTEST",
+    "ac_rev": "5aa67a7",
+    "run_id": "run-2026-12-28-003",
+    "build_head": "d559ef9",
+    "ran_at": "2026-12-28T17:56:03+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-VT-BROKEN.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"print('fail= 1')\"",
+    "expect": {
+      "key": "fail",
+      "op": "==",
+      "value": 0
+    },
+    "exit_code": 0,
+    "observed": {
+      "fail": 1
+    },
+    "build": {
+      "head": "d559ef9",
+      "dirty": true
+    },
+    "duration_ms": 501,
+    "history": [
+      {
+        "ac_id": "AC-VT-BROKEN",
+        "result": "fail",
+        "executed_by_task": "T-verify",
+        "owner_group": "G-SELFTEST",
+        "ac_rev": "5aa67a7",
+        "run_id": "run-2026-12-28-001",
+        "build_head": "d559ef9",
+        "ran_at": "2026-12-28T17:53:26+08:00",
+        "output_ref": "docs/evidence/scheduler/AC-VT-BROKEN.txt",
+        "source": "scheduler/spec/ac.manifest.json",
+        "command": "python -c \"print('fail= 1')\"",
+        "expect": {
+          "key": "fail",
+          "op": "==",
+          "value": 0
+        },
+        "exit_code": 0,
+        "observed": {
+          "fail": 1
+        },
+        "build": {
+          "head": "d559ef9",
+          "dirty": true
+        },
+        "duration_ms": 855
+      },
+      {
+        "ac_id": "AC-VT-BROKEN",
+        "result": "fail",
+        "executed_by_task": "T-verify",
+        "owner_group": "G-SELFTEST",
+        "ac_rev": "5aa67a7",
+        "run_id": "run-2026-12-28-001",
+        "build_head": "d559ef9",
+        "ran_at": "2026-12-28T17:53:43+08:00",
+        "output_ref": "docs/evidence/scheduler/AC-VT-BROKEN.txt",
+        "source": "scheduler/spec/ac.manifest.json",
+        "command": "python -c \"print('fail= 1')\"",
+        "expect": {
+          "key": "fail",
+          "op": "==",
+          "value": 0
+        },
+        "exit_code": 0,
+        "observed": {
+          "fail": 1
+        },
+        "build": {
+          "head": "d559ef9",
+          "dirty": true
+        },
+        "duration_ms": 535
+      },
+      {
+        "ac_id": "AC-VT-BROKEN",
+        "result": "fail",
+        "executed_by_task": "T-verify",
+        "owner_group": "G-SELFTEST",
+        "ac_rev": "5aa67a7",
+        "run_id": "run-2026-12-28-002",
+        "build_head": "d559ef9",
+        "ran_at": "2026-12-28T17:54:05+08:00",
+        "output_ref": "docs/evidence/scheduler/AC-VT-BROKEN.txt",
+        "source": "scheduler/spec/ac.manifest.json",
+        "command": "python -c \"print('fail= 1')\"",
+        "expect": {
+          "key": "fail",
+          "op": "==",
+          "value": 0
+        },
+        "exit_code": 0,
+        "observed": {
+          "fail": 1
+        },
+        "build": {
+          "head": "d559ef9",
+          "dirty": true
+        },
+        "duration_ms": 504
+      }
+    ]
+  }
+]

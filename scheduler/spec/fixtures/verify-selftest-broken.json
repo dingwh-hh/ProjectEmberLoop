@@ -1,0 +1,21 @@
+{
+  "acs": [
+    {
+      "id": "AC-VT-BROKEN",
+      "group": "G-SELFTEST",
+      "description": "故意写坏 expect 的自测样例：命令退出码为 0 但输出 fail= 1，期望 fail 等于 0，必须判 fail",
+      "command": "python -c \"print('fail= 1')\"",
+      "expect": {
+        "key": "fail",
+        "op": "==",
+        "value": 0
+      },
+      "type": "失败",
+      "layer": "L7"
+    }
+  ],
+  "retired": [],
+  "allowed_commands": [
+    "python -c \"print('fail= 1')\""
+  ]
+}

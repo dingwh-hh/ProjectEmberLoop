@@ -1,0 +1,12 @@
+[
+  {
+    "id": "T-CRUD",
+    "type": "feature",
+    "goal": "样本任务：AC-X 与其 requires 引用方 AC-REF 同组切片（AC-S17）",
+    "status": "pending",
+    "ac_refs": [
+      "AC-X",
+      "AC-REF"
+    ]
+  }
+]

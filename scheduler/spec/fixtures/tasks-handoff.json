@@ -1,0 +1,72 @@
+{
+  "graph": "G-HANDOFF-S9",
+  "tasks": [
+    {
+      "id": "T-A",
+      "type": "feature",
+      "goal": "上游 T-A：生成交接产物 docs/evidence/scheduler/handoff-T-A-artifact.md（正文只落盘，不进下游简报）",
+      "inputs": [],
+      "depends_on": [],
+      "ac_refs": [],
+      "steps": [
+        {
+          "id": "step-01",
+          "tool": "write",
+          "path": "docs/evidence/scheduler/handoff-T-A-artifact.md",
+          "content": "# T-A 交接产物\n\nBODY_MARKER: 上游正文只写入落盘文件，不得粘进下游简报。\n",
+          "description": "写上游产物 docs/evidence/scheduler/handoff-T-A-artifact.md（正文含 BODY_MARKER）"
+        }
+      ],
+      "budget": {
+        "max_steps": 3,
+        "max_tokens": 150000,
+        "max_minutes": 5,
+        "max_retries": 1
+      },
+      "assignee": {
+        "agent": "scheduler-worker",
+        "model": "amr/deepseek-v4.1-flash#max",
+        "variant": "max"
+      },
+      "summary": "T-A 已生成交接产物 docs/evidence/scheduler/handoff-T-A-artifact.md",
+      "status": "pending"
+    },
+    {
+      "id": "T-B",
+      "type": "feature",
+      "goal": "下游 T-B：凭 T-A 的交接三件套（产物路径 / result-T-A.json / 一句话结论）开工",
+      "inputs": [],
+      "depends_on": ["T-A"],
+      "handoff_refs": ["docs/evidence/scheduler/handoff-T-A-artifact.md"],
+      "ac_refs": [],
+      "steps": [
+        {
+          "id": "step-01",
+          "tool": "read",
+          "path": "docs/evidence/scheduler/result-T-A.json",
+          "description": "读上游结构化结果 result-T-A.json（交接三件套第 ② 件）"
+        },
+        {
+          "id": "step-02",
+          "tool": "write",
+          "path": "docs/evidence/scheduler/T-B-handoff-ack.txt",
+          "content": "T-B 已凭 result-T-A.json 与 handoff-T-A-artifact.md 开工（上游正文未进简报）\n",
+          "description": "下游 T-B 产出开工确认"
+        }
+      ],
+      "budget": {
+        "max_steps": 4,
+        "max_tokens": 150000,
+        "max_minutes": 5,
+        "max_retries": 1
+      },
+      "assignee": {
+        "agent": "scheduler-worker",
+        "model": "amr/deepseek-v4.1-flash#max",
+        "variant": "max"
+      },
+      "summary": "T-B 已读 T-A 交接三件套并产出 docs/evidence/scheduler/T-B-handoff-ack.txt",
+      "status": "pending"
+    }
+  ]
+}

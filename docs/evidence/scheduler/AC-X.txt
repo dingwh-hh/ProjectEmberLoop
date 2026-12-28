@@ -1,0 +1,20 @@
+AC: AC-X
+result: pass
+run_id: run-2026-12-28-002
+ac_rev: b3e5b1b
+executed_by_task: T-verify
+owner_group: G-SAMPLE
+ran_at: 2026-12-28T19:12:03+08:00
+build: head=d559ef9 dirty=true
+command: python -c "print('hp_after= 20')"
+expect: {"key": "hp_after", "op": ">=", "value": 10}
+check: hp_after: got=20 >= want=10 -> OK
+exit_code: 0
+duration_ms: 364
+observed: {"hp_after": 20}
+
+--- stdout ---
+hp_after= 20
+
+--- stderr ---
+

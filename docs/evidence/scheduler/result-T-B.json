@@ -1,0 +1,12 @@
+{
+  "task_id": "T-B",
+  "status": "done",
+  "changed_files": [
+    "docs/evidence/scheduler/T-B-handoff-ack.txt"
+  ],
+  "verdict_refs": [
+    "docs/evidence/scheduler/result-T-A.json"
+  ],
+  "blocker": null,
+  "summary": "T-B 已读 T-A 交接三件套并产出 docs/evidence/scheduler/T-B-handoff-ack.txt"
+}

@@ -1,0 +1,70 @@
+{
+  "acs": [
+    {
+      "id": "AC-X",
+      "group": "G-REQ",
+      "description": "基础公共 AC-X：命令输出 base_ok 应为 1，被带 requires 的样本 AC 引用",
+      "command": "python -c \"print('base_ok= 1')\"",
+      "expect": {
+        "key": "base_ok",
+        "op": "==",
+        "value": 1
+      },
+      "type": "契约",
+      "layer": "L4",
+      "rev": "4f5f484"
+    },
+    {
+      "id": "AC-R1",
+      "group": "G-REQ",
+      "description": "带 requires 的样本 AC-R1：依赖基础 AC-X，只验特有部分 special_ok 应为 1",
+      "command": "python -c \"print('special_ok= 1')\"",
+      "expect": {
+        "key": "special_ok",
+        "op": "==",
+        "value": 1
+      },
+      "type": "正常",
+      "layer": "L4",
+      "requires": [
+        "AC-R2"
+      ],
+      "rev": "de94594"
+    },
+    {
+      "id": "AC-G2",
+      "group": "G-OTHER",
+      "description": "别组公共 AC-G2：归属非本任务业务组 G-OTHER，命令输出 common_ok 应为 1",
+      "command": "python -c \"print('common_ok= 1')\"",
+      "expect": {
+        "key": "common_ok",
+        "op": "==",
+        "value": 1
+      },
+      "type": "契约",
+      "layer": "L4",
+      "requires": [
+        "AC-X"
+      ],
+      "rev": "96d21fe"
+    },
+    {
+      "id": "AC-R2",
+      "group": "G-REQ",
+      "description": "带 requires 的第二个样本 AC-R2：依赖基础 AC-X，用于验证 requires 指向带 requires 的 AC",
+      "command": "python -c \"print('special2_ok= 1')\"",
+      "expect": {
+        "key": "special2_ok",
+        "op": "==",
+        "value": 1
+      },
+      "type": "正常",
+      "layer": "L4",
+      "requires": [
+        "AC-X"
+      ],
+      "rev": "c4b8917"
+    }
+  ],
+  "retired": []
+}

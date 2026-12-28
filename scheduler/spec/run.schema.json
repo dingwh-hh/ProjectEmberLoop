@@ -1,0 +1,353 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://emberloop.local/scheduler/spec/run.schema.json",
+  "title": "ProjectEmberLoop scheduler run record",
+  "description": "运行记录契约（方案 §12.8）：落盘 docs/evidence/scheduler/run-<run_id>.json。只追加不改写；重跑产生新 run_id 与新文件。steps 不含时间戳以便 AC-S6 复现比对，timings 不参与复现逐字段比对。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id",
+    "task_id",
+    "session_id",
+    "plan",
+    "steps",
+    "tool_calls",
+    "verdicts",
+    "usage",
+    "timings",
+    "build",
+    "escalations",
+    "stuck",
+    "attempts"
+  ],
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "本次运行唯一 ID，调度器生成（如 run-2026-12-18-001）"
+    },
+    "task_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "任务 ID，对应 task.schema.json 的 id"
+    },
+    "session_id": {
+      "type": ["string", "null"],
+      "description": "执行该任务的 opencode 会话 ID；派发未落地时为 null"
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["steps"],
+      "description": "任务计划（步骤清单与依赖），来自任务图与调度器计划",
+      "properties": {
+        "steps": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/plan_step" }
+        },
+        "depends_on": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "default": [],
+          "description": "任务级上游依赖（复制自 task.depends_on）"
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "description": "实际步骤序列（含状态机迁移与工具步骤）；不含时间戳",
+      "items": { "$ref": "#/$defs/step" }
+    },
+    "tool_calls": {
+      "type": "array",
+      "description": "工具调用记录，来自 session.tool.called / success / failed 等事件",
+      "items": { "$ref": "#/$defs/tool_call" }
+    },
+    "verdicts": {
+      "type": "array",
+      "description": "判据执行结果数组（§12.7）",
+      "items": { "$ref": "#/$defs/verdict" }
+    },
+    "usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "token / 成本统计",
+      "properties": {
+        "input_tokens": { "type": "integer", "minimum": 0 },
+        "output_tokens": { "type": "integer", "minimum": 0 },
+        "total_tokens": { "type": "integer", "minimum": 0 },
+        "cost_usd": { "type": "number", "minimum": 0 }
+      }
+    },
+    "timings": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "各步骤与总耗时（不参与复现逐字段比对）",
+      "properties": {
+        "total_ms": { "type": "number", "minimum": 0 },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "duration_ms": { "type": "number", "minimum": 0 }
+            },
+            "required": ["id", "duration_ms"]
+          }
+        }
+      }
+    },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["head", "dirty"],
+      "description": "构建绑定，派发时采集；同一 head 下 dirty=true 的结果不得作为版本收口证据",
+      "properties": {
+        "head": {
+          "type": "string",
+          "minLength": 1,
+          "description": "派发时 git rev-parse HEAD"
+        },
+        "dirty": {
+          "type": "boolean",
+          "description": "派发时 git status --porcelain 是否非空"
+        }
+      }
+    },
+    "escalations": {
+      "type": "array",
+      "description": "调度层升级记录（§12.4）；无升级为空数组",
+      "items": { "$ref": "#/$defs/escalation" }
+    },
+    "stuck": {
+      "type": "array",
+      "description": "看门狗卡死检测命中记录（§12.6.1）；空数组表示 stuck= 0 正常",
+      "items": { "$ref": "#/$defs/stuck_hit" }
+    },
+    "attempts": {
+      "type": "array",
+      "description": "重派尝试记录（§12.7.1）；attempt 从 1 起递增，每条判据明细另落盘 docs/evidence/scheduler/verdicts-<run_id>-attempt<N>.json",
+      "items": { "$ref": "#/$defs/attempt" }
+    },
+    "tasks": {
+      "type": "array",
+      "description": "任务图派发（§12.5 / §12.5.2）的逐任务结果（AC-S9..S11）；单任务 run 可省略",
+      "items": { "$ref": "#/$defs/task_run" }
+    },
+    "handoff_missing": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "任务图派发中因交接物缺失/字段残缺被置 blocked 的任务数（§12.5 ⑤、AC-S10）"
+    },
+    "asset_missing": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "任务图派发中因最终资产缺失被置 blocked 的替换任务数（§12.5.2 规则 6、AC-S11）"
+    },
+    "dotnet_test": {
+      "type": "string",
+      "enum": ["pass", "fail"],
+      "description": "本次任务图派发中程序段 dotnet test 观察值（AC-S11）"
+    },
+    "smoke": {
+      "type": "string",
+      "enum": ["pass", "fail"],
+      "description": "本次任务图派发中替换任务无头冒烟观察值（AC-S11）"
+    },
+    "asset_replaced": {
+      "type": "boolean",
+      "description": "替换任务是否已用最终资产覆盖同名占位文件（AC-S11）"
+    },
+    "terminated": {
+      "type": "string",
+      "enum": ["budget"],
+      "description": "预算耗尽终止原因（§12.4：max_steps / max_tokens / max_minutes 任一超限 → terminated=budget 且任务置 blocked）"
+    }
+  },
+  "$defs": {
+    "plan_step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "tool": { "type": "string" },
+        "description": { "type": "string" },
+        "depends_on": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "default": []
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "state"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "tool": { "type": "string" },
+        "state": {
+          "type": "string",
+          "description": "该步状态（如状态机迁移后的任务状态或步骤状态）"
+        },
+        "result": {
+          "type": "string",
+          "description": "结果摘要"
+        }
+      }
+    },
+    "tool_call": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tool", "status"],
+      "properties": {
+        "tool": { "type": "string", "minLength": 1 },
+        "args": { "type": "string", "description": "参数摘要" },
+        "status": {
+          "type": "string",
+          "enum": ["called", "success", "failed"]
+        },
+        "result": { "type": "string", "description": "结果摘要" }
+      }
+    },
+    "verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ac_id",
+        "result",
+        "executed_by_task",
+        "owner_group",
+        "ac_rev",
+        "run_id",
+        "build_head",
+        "ran_at",
+        "output_ref"
+      ],
+      "properties": {
+        "ac_id": { "type": "string", "minLength": 1 },
+        "result": { "type": "string", "enum": ["pass", "fail"] },
+        "executed_by_task": { "type": "string", "minLength": 1 },
+        "owner_group": { "type": "string", "minLength": 1 },
+        "ac_rev": {
+          "type": "string",
+          "minLength": 1,
+          "description": "执行时该 AC 清单条目的 rev（短哈希）；与当前清单 rev 不一致即失效"
+        },
+        "run_id": { "type": "string", "minLength": 1 },
+        "build_head": { "type": "string", "minLength": 1 },
+        "ran_at": { "type": "string", "description": "执行时间（ISO 8601）" },
+        "output_ref": { "type": "string", "minLength": 1, "description": "原始输出证据路径" },
+        "source": { "type": "string" },
+        "command": { "type": "string" },
+        "expect": {
+          "type": "object",
+          "properties": {
+            "key": { "type": "string" },
+            "op": { "type": "string" },
+            "value": {}
+          },
+          "required": ["key", "op"]
+        },
+        "exit_code": { "type": "integer" },
+        "observed": { "type": "object" },
+        "build": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "head": { "type": "string", "minLength": 1 },
+            "dirty": { "type": "boolean" }
+          },
+          "required": ["head", "dirty"]
+        },
+        "duration_ms": { "type": "number", "minimum": 0 },
+        "history": {
+          "type": "array",
+          "description": "同一 ac_id 的旧执行记录（只追加不删除）",
+          "items": { "type": "object" }
+        }
+      }
+    },
+    "escalation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "reason", "result"],
+      "properties": {
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3,
+          "description": "1 升档（variant low → medium → high → max）/ 2 换模型 / 3 置 blocked 交人裁定"
+        },
+        "reason": { "type": "string", "minLength": 1 },
+        "result": { "type": "string", "minLength": 1 },
+        "at": { "type": "string", "description": "升级时间（ISO 8601）" }
+      }
+    },
+    "stuck_hit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["task_id", "reason", "detected_at"],
+      "properties": {
+        "task_id": { "type": "string", "minLength": 1 },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "not_dispatched",
+            "dispatch_lost",
+            "no_heartbeat",
+            "idle_with_pending",
+            "handoff_missing"
+          ]
+        },
+        "detected_at": { "type": "string", "minLength": 1, "description": "检测时间（ISO 8601）" }
+      }
+    },
+    "attempt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["attempt", "session_id", "verdict", "failed_acs", "brief_path"],
+      "properties": {
+        "attempt": { "type": "integer", "minimum": 1 },
+        "session_id": { "type": ["string", "null"] },
+        "verdict": { "type": "string", "enum": ["pass", "fail"] },
+        "failed_acs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "brief_path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "该次简报路径（如 .delegations/T-001-attempt1.md）"
+        }
+      }
+    },
+    "task_run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["task_id", "status"],
+      "properties": {
+        "task_id": { "type": "string", "minLength": 1 },
+        "status": { "type": "string", "enum": ["done", "failed", "blocked", "precompleted"] },
+        "precompleted": { "type": "boolean" },
+        "depends_on": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "brief": { "type": "string", "description": "派给该任务的下游简报（≤300 字，只含路径与一句话结论，不粘上游正文）" },
+        "brief_path": { "type": "string" },
+        "brief_chars": { "type": "integer", "minimum": 0 },
+        "result_path": { "type": "string" },
+        "changed_files": { "type": "array", "items": { "type": "string" } },
+        "handoff_missing": { "type": "integer", "minimum": 0 },
+        "asset_missing": { "type": "integer", "minimum": 0 },
+        "blocked_reason": { "type": "string" },
+        "handoff_paths_in_brief": { "type": "integer", "minimum": 0 },
+        "dotnet_test": { "type": "string", "enum": ["", "pass", "fail"] },
+        "smoke": { "type": "string", "enum": ["", "pass", "fail"] },
+        "asset_replaced": { "type": "boolean" },
+        "blocker": { "type": ["object", "null"] },
+        "summary": { "type": "string" }
+      }
+    }
+  }
+}

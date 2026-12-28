@@ -1,0 +1,10 @@
+{
+  "task_id": "T-PLAN",
+  "status": "done",
+  "changed_files": [
+    "docs/evidence/scheduler/asset-contract-enemy_b_hit_01.json"
+  ],
+  "verdict_refs": [],
+  "blocker": null,
+  "summary": "T-PLAN 已产出素材清单契约 docs/evidence/scheduler/asset-contract-enemy_b_hit_01.json"
+}

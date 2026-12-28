@@ -1,0 +1,25 @@
+AC: AC-E1
+result: pass
+run_id: run-2026-12-28-002
+ac_rev: b52f173
+executed_by_task: T-verify
+owner_group: G-CONTRACT
+ran_at: 2026-12-28T17:56:32+08:00
+build: head=d559ef9 dirty=true
+command: python -c "import json,jsonschema,os,re,subprocess; paths=['docs/design/enemy-hurt.md','shared/data/combat.json','shared/data/combat.schema.json','client/Art/Sprites/enemy_a_hit_01.png','client/Core/Combat/EnemyHurt.cs']; print('artifacts_found= %d'%sum(1 for p in paths if os.path.exists(p))); s=json.load(open('shared/data/combat.schema.json',encoding='utf-8')); d=json.load(open('shared/data/combat.json',encoding='utf-8')); print('schema_errors= %d'%len(list(jsonschema.Draft202012Validator(s).iter_errors(d)))); env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); o=r.stdout+r.stderr; m=re.search(r'Failed:\s+(\d+), Passed:\s+(\d+)',o); print('test_exit= %d'%r.returncode); print('failed= %s'%(m.group(1) if m else 'unparsed')); print('passed= %s'%(m.group(2) if m else 'unparsed')); g=subprocess.run('git status --porcelain',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace'); print('git_status_lines= %d'%sum(1 for l in g.stdout.splitlines() if l.strip()))"
+expect: {"key": "artifacts_found", "op": "==", "value": 5}
+check: artifacts_found: got=5 == want=5 -> OK
+exit_code: 0
+duration_ms: 1749
+observed: {"artifacts_found": 5, "schema_errors": 0, "test_exit": 0, "failed": 0, "passed": 20, "git_status_lines": 11}
+
+--- stdout ---
+artifacts_found= 5
+schema_errors= 0
+test_exit= 0
+failed= 0
+passed= 20
+git_status_lines= 11
+
+--- stderr ---
+

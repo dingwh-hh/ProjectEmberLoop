@@ -1,0 +1,57 @@
+# AC-S13 验证记录（2026-12-28T19:12:01+08:00）
+
+仓库根：`ProjectEmberLoop`（以下命令均在仓库根执行）
+
+对应 §12.13 AC-S13（契约）：同一 `group`（G-CHECK）的两条 AC 分别挂到两个任务 T-A、T-B → `ac_group_split= 1` 且拒绝派发（T-B 未派发）；两条 AC 合并回同一任务 T-A → `ac_group_split= 0` 且允许派发。
+
+夹具：
+- `scheduler/spec/fixtures/ac.manifest-quota.json`：G-CHECK 组两条 AC（AC-Q1、AC-Q2）
+- `scheduler/spec/fixtures/tasks-ac-quota.json`：样本任务 T-A、T-B 的 AC 切片
+
+## 步骤 1：同 group 两条 AC 拆到 T-A、T-B（拒绝派发）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs precheck --manifest scheduler\spec\fixtures\ac.manifest-quota.json --tasks scheduler\spec\fixtures\tasks-ac-quota.json
+```
+退出码：1
+
+输出：
+```text
+ac_count= 2 ac_over_cap= 0 ac_group_split= 1 ac_orphan= 0 missing_ac= ["AC-Q1","AC-Q2"] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 0 ac_global= 0 ac_project= 0 ac_override= 0
+--- stderr ---
+[precheck] dispatch= deny 拒绝派发 (ac_group_split= 1)
+```
+
+观察：
+- `ac.manifest-quota.json` 条目 id：`AC-Q1`、`AC-Q2`，group 均为 `G-CHECK`；
+- `tasks-ac-quota.json`：T-A ac_refs = `["AC-Q1"]`，T-B ac_refs = `["AC-Q2"]`（同 group 两条 AC 挂在两个任务）；
+- 输出含 `ac_group_split= 1`；
+- stderr 含 `dispatch= deny 拒绝派发 (ac_group_split= 1)`：同组 AC 跨任务，整批拒绝派发，**T-B 未派发**；
+- 退出码 1（拒绝派发）。
+
+## 步骤 2：两条 AC 合并回同一任务 T-A 后复跑（允许派发）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs precheck --manifest scheduler\spec\fixtures\ac.manifest-quota.json --tasks scheduler\spec\fixtures\tasks-ac-quota.json
+```
+退出码：0
+
+输出：
+```text
+ac_count= 2 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-Q1","AC-Q2"] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 0 ac_global= 0 ac_project= 0 ac_override= 0
+--- stderr ---
+[precheck] dispatch= allow 允许派发
+```
+
+观察：
+- `tasks-ac-quota.json`：两条 AC 合并回同一任务 T-A（ac_refs = `["AC-Q1","AC-Q2"]`），T-B 移除；
+- 输出含 `ac_group_split= 0`；
+- stderr 含 `dispatch= allow 允许派发`；
+- 退出码 0（允许派发）。
+
+## 结论
+- 同组 AC 跨任务时 `ac_group_split= 1` 且 `dispatch= deny`（T-B 未派发）；合并回 T-A 后 `ac_group_split= 0` 且 `dispatch= allow`。AC-S13 通过。
+
+verdict= PASS

@@ -1,0 +1,22 @@
+{
+  "acs": [
+    {
+      "id": "",
+      "group": "",
+      "description": "敌人被打死要正常",
+      "command": "",
+      "expect": null,
+      "type": "",
+      "layer": "",
+      "rev": "e18b392",
+      "source": {
+        "doc": "scheduler\\spec\\fixtures\\docs\\design\\brief-sample.md",
+        "line": 7,
+        "kind": "requirement",
+        "doc_hash": "sha256:0afd87f69cbb32d82615a5da7f76af5e6f3ab6f16563768720e0a02c6e6ae013"
+      },
+      "draft": true
+    }
+  ],
+  "retired": []
+}

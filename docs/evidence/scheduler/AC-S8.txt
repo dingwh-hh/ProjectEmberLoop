@@ -1,0 +1,39 @@
+AC: AC-S8
+Type: 失败
+Date: 2026-12-28
+Repo: Project/ProjectEmberLoop
+HEAD: d559ef9 (dirty)
+Plan: md/游戏自动化-完整方案.md §12.13 AC-S8
+
+--- command 1（run-S8a：tasks-stuck.json 中 T-STUCK-1 status=ready 且缺 dispatch 记录，阈值 0） ---
+node .opencode/plugins/scheduler/watchdog.mjs --tasks scheduler\spec\fixtures\tasks-stuck.json --config scheduler\spec\watchdog.test.json --out docs\evidence\scheduler\run-S8a.json
+--- output ---
+stuck= 1
+task_id= T-STUCK-1 reason= not_dispatched detected_at= 2026-12-28T19:25:03+08:00
+exit_code= 0
+
+--- command 2（python 解析 run-S8a.json） ---
+python -c "import json; r=json.load(open('docs/evidence/scheduler/run-S8a.json',encoding='utf-8')); s=r['stuck']; print('stuck_len=', len(s)); print('task_id=', s[0]['task_id']); print('task_id_nonempty=', bool(s[0].get('task_id'))); print('reason=', s[0]['reason']); print('reason_is_not_dispatched=', s[0].get('reason')=='not_dispatched')"
+--- output ---
+stuck_len= 1
+task_id= T-STUCK-1
+task_id_nonempty= True
+reason= not_dispatched
+reason_is_not_dispatched= True
+
+--- command 3（补齐该任务 dispatch 记录后重跑 run-S8b） ---
+说明：本任务边界只允许改 docs/evidence/scheduler/**，故不修改 fixture 本体；使用同内容的派发补齐副本 docs\evidence\scheduler\tasks-stuck-dispatched.json（= tasks-stuck.json + status=dispatched + dispatch{requested_at,session_id,agent}），其余参数与 command 1 相同。
+node .opencode/plugins/scheduler/watchdog.mjs --tasks docs\evidence\scheduler\tasks-stuck-dispatched.json --config scheduler\spec\watchdog.test.json --out docs\evidence\scheduler\run-S8b.json
+--- output ---
+stuck= 0
+exit_code= 0
+
+--- command 4（python 解析 run-S8b.json） ---
+python -c "import json; r=json.load(open('docs/evidence/scheduler/run-S8b.json',encoding='utf-8')); print('stuck_len=', len(r['stuck'])); print('stuck_empty=', r['stuck']==[])"
+--- output ---
+stuck_len= 0
+stuck_empty= True
+
+--- verdict ---
+observed: run-S8a stuck= 1 且 stuck[0].task_id= T-STUCK-1 (非空)、stuck[0].reason= not_dispatched；补齐 dispatch 记录后 run-S8b stuck= 0
+verdict= PASS

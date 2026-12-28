@@ -1,0 +1,21 @@
+AC: AC-VT-EXIT-NONZERO
+result: pass
+run_id: run-2026-12-28-002
+ac_rev: 19aa7f4
+executed_by_task: T-verify
+owner_group: G-SELFTEST
+ran_at: 2026-12-28T17:54:02+08:00
+build: head=d559ef9 dirty=true
+command: python -c "import sys; print('fail= 0'); sys.exit(3)"
+expect: {"key": "fail", "op": "==", "value": 0}
+check: fail: got=0 == want=0 -> OK
+note: exit_code=1（退出码只作辅助，不参与判定）
+exit_code: 1
+duration_ms: 495
+observed: {"fail": 0}
+
+--- stdout ---
+fail= 0
+
+--- stderr ---
+

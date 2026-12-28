@@ -1,0 +1,7 @@
+{
+  "not_dispatched": 300,
+  "dispatch_lost": 30,
+  "no_heartbeat": 900,
+  "idle_with_pending": 0,
+  "handoff_missing": 0
+}

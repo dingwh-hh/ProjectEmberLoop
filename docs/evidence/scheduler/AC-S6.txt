@@ -1,0 +1,25 @@
+AC: AC-S6
+Type: 契约
+Date: 2026-12-28
+Repo: Project/ProjectEmberLoop
+HEAD: d559ef9 (dirty)
+Plan: md/游戏自动化-完整方案.md §12.13 AC-S6
+
+--- command 1（同一固定样本跑两次，run-S6a.json / run-S6b.json 由这两条命令生成） ---
+node .opencode/plugins/scheduler/cli.mjs dispatch --task scheduler\spec\fixtures\task-ok.json --out docs\evidence\scheduler\run-S6a.json
+node .opencode/plugins/scheduler/cli.mjs dispatch --task scheduler\spec\fixtures\task-ok.json --out docs\evidence\scheduler\run-S6b.json
+
+--- command 2（比对两次运行的 plan / steps / verdicts：verdicts 剔除易变字段 run_id / ran_at / duration_ms / history 后相等） ---
+python -c "import json; a=json.load(open('docs/evidence/scheduler/run-S6a.json',encoding='utf-8')); b=json.load(open('docs/evidence/scheduler/run-S6b.json',encoding='utf-8')); VOLATILE={'run_id','ran_at','duration_ms','history'}; norm=lambda vs: [{k:v for k,v in x.items() if k not in VOLATILE} for x in vs]; plan_eq=a['plan']==b['plan']; steps_eq=a['steps']==b['steps']; v_eq=norm(a['verdicts'])==norm(b['verdicts']); print('key_fields_equal=', plan_eq and steps_eq and v_eq); print('plan_equal=', plan_eq); print('steps_equal=', steps_eq); print('verdicts_equal_ignoring_volatile=', v_eq); print('run_ids=', a.get('run_id'), b.get('run_id')); print('verdict_run_ids=', a['verdicts'][0]['run_id'], b['verdicts'][0]['run_id']); print('verdict_ran_at=', a['verdicts'][0]['ran_at'], b['verdicts'][0]['ran_at'])"
+--- output ---
+key_fields_equal= True
+plan_equal= True
+steps_equal= True
+verdicts_equal_ignoring_volatile= True
+run_ids= S6a S6b
+verdict_run_ids= S6a S6b
+verdict_ran_at= 2026-12-28T19:47:47+08:00 2026-12-28T19:47:58+08:00
+
+--- verdict ---
+observed: run-S6a.json 与 run-S6b.json 的 plan / steps 逐字段相等，verdicts 剔除易变字段（run_id / ran_at / duration_ms / history）后相等，key_fields_equal= True；verdicts 保留真实 run_id（S6a / S6b）与真实 ran_at
+verdict= PASS

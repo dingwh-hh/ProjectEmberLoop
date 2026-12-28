@@ -1,0 +1,22 @@
+{
+  "acs": [
+    {
+      "id": "AC-S1-SAMPLE",
+      "group": "G-SCHEDULER",
+      "description": "固定样本 task-ok 的自检判据：样本文件 scheduler/spec/fixtures/task-ok.json 存在且 id 为 T-001，输出 fixture_ok= 1",
+      "command": "python -c \"import json; d=json.load(open('scheduler/spec/fixtures/task-ok.json',encoding='utf-8')); print('fixture_ok= %d'%int(d.get('id')=='T-001'))\"",
+      "expect": {
+        "key": "fixture_ok",
+        "op": "==",
+        "value": 1
+      },
+      "type": "正常",
+      "layer": "L6",
+      "source": "scheduler/spec/fixtures/ac.task-ok.json"
+    }
+  ],
+  "retired": [],
+  "allowed_commands": [
+    "python -c \"import json; d=json.load(open('scheduler/spec/fixtures/task-ok.json',encoding='utf-8')); print('fixture_ok= %d'%int(d.get('id')=='T-001'))\""
+  ]
+}

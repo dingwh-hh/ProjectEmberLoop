@@ -1,0 +1,60 @@
+{
+  "acs": [
+    {
+      "id": "AC-REF",
+      "group": "G-SAMPLE",
+      "description": "样本引用方 AC-REF：requires AC-X 承担基础校验，只验特有部分 ref_ok 应为 1",
+      "command": "python -c \"print('ref_ok= 1')\"",
+      "expect": {
+        "key": "ref_ok",
+        "op": "==",
+        "value": 1
+      },
+      "type": "契约",
+      "layer": "L4",
+      "rev": "a8a9fd2"
+    },
+    {
+      "id": "AC-Y",
+      "group": "G-SAMPLE",
+      "description": "敌人血量被打到 0 后必须死亡",
+      "command": "python -c \"print('enemy_hp_floor= 0')\"",
+      "expect": {
+        "key": "enemy_hp_floor",
+        "op": "==",
+        "value": 0
+      },
+      "type": "正常",
+      "layer": "L4",
+      "rev": "852e815",
+      "source": {
+        "kind": "requirement"
+      }
+    },
+    {
+      "id": "AC-Z",
+      "group": "G-SAMPLE",
+      "description": "敌人血量到 0 后死亡，死后受击不掉血",
+      "command": "python -c \"print('enemy_dead= 1')\"",
+      "expect": {
+        "key": "enemy_dead",
+        "op": "==",
+        "value": 1
+      },
+      "type": "正常",
+      "layer": "L4",
+      "rev": "ac08def",
+      "source": {
+        "kind": "requirement"
+      }
+    }
+  ],
+  "retired": [
+    "AC-X"
+  ],
+  "allowed_commands": [
+    "python -c \"print('ref_ok= 1')\"",
+    "python -c \"print('enemy_hp_floor= 0')\"",
+    "python -c \"print('enemy_dead= 1')\""
+  ]
+}

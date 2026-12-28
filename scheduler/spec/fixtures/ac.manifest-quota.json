@@ -1,0 +1,33 @@
+{
+  "acs": [
+    {
+      "id": "AC-Q1",
+      "group": "G-CHECK",
+      "description": "同组配额样本 AC-Q1：命令输出 quota_ok 应为 1，与 AC-Q2 同属 G-CHECK 组",
+      "command": "python -c \"print('quota_ok= 1')\"",
+      "expect": {
+        "key": "quota_ok",
+        "op": "==",
+        "value": 1
+      },
+      "type": "契约",
+      "layer": "L4",
+      "rev": "28c41b7"
+    },
+    {
+      "id": "AC-Q2",
+      "group": "G-CHECK",
+      "description": "同组配额样本 AC-Q2：命令输出 quota_second 应为 2，与 AC-Q1 同属 G-CHECK 组",
+      "command": "python -c \"print('quota_second= 2')\"",
+      "expect": {
+        "key": "quota_second",
+        "op": "==",
+        "value": 2
+      },
+      "type": "契约",
+      "layer": "L4",
+      "rev": "91bafba"
+    }
+  ],
+  "retired": []
+}

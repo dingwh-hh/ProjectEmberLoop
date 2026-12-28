@@ -1,0 +1,291 @@
+# AC-S17 验证记录（2026-12-28T19:12:02+08:00）
+
+仓库根：`ProjectEmberLoop`（以下命令均在仓库根执行）
+
+对应 §12.13 AC-S17（契约）：在样本清单副本 `scheduler/spec/fixtures/ac.manifest-crud.json` 上走 `ac edit` → `rev` 变化、`precheck` 输出 `stale_ac= 1`；重跑该 AC 写入新 `ac_rev` 后 `stale_ac= 0`；`ac delete` 被 `requires` 引用时拒绝并提示先改引用方，去掉引用后删除成功；同 id 再 `ac add` 因 `retired` 被拒绝；`ac-changelog.jsonl` 每行含 `{ts, actor, action, id, before, after, reason}`；`ac add --id AC-Y ... --source requirement` 入库后 `ac_lint= pass`、`source.kind= requirement` 且 changelog 末行 `actor= orchestrator`。
+
+夹具：`scheduler/spec/fixtures/ac.manifest-crud.json`（AC-X 与引用方 AC-REF，AC-REF `requires: ["AC-X"]`）、`scheduler/spec/fixtures/tasks-ac-crud.json`（任务 T-CRUD 切片 `["AC-X","AC-REF"]`）。
+
+## 步骤 0：重跑前基线 verdict（verify）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs verify --manifest scheduler\spec\fixtures\ac.manifest-crud.json --out docs\evidence\scheduler\verdicts-AC-S17.json
+```
+退出码：0
+
+输出：
+```text
+verdict= pass
+task_status= done
+--- stderr ---
+[verify] run_id=run-2026-12-28-001 manifest=D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\scheduler\spec\fixtures\ac.manifest-crud.json ac_count=2 build_head=d559ef9 dirty=true
+[verify] 1/2 AC-X result=pass exit_code=0 duration_ms=415 evidence=docs/evidence/scheduler/AC-X.txt
+[verify] 2/2 AC-REF result=pass exit_code=0 duration_ms=401 evidence=docs/evidence/scheduler/AC-REF.txt
+[verify] out=D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\docs\evidence\scheduler\verdicts-AC-S17.json pass=2 fail=0
+```
+
+观察：
+- verdict= pass、task_status= done；`verdicts-AC-S17.json` 记录 AC-X 与 AC-REF 的 `ac_rev`（= 当前条目 `rev`）。
+
+## 步骤 1：ac edit --id AC-X --expect 改期望值
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs ac edit --id AC-X --expect '{"key":"hp_after","op":">=","value":10}' --reason 'AC-S17：收紧 AC-X 期望值并验证 rev 变化' --manifest scheduler\spec\fixtures\ac.manifest-crud.json
+```
+退出码：0
+
+输出：
+```text
+ac_lint= pass empty_desc= 0 incomplete_ac= 0 ac_count= 2 ac_global= 0 ac_project= 0 ac_override= 0
+ac_count= 2 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 2 missing_ac= [] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 1 ac_global= 0 ac_project= 0 ac_override= 0
+ac_edit= ok id= AC-X rev= f391ff0 -> b3e5b1b manifest= scheduler/spec/fixtures/ac.manifest-crud.json
+```
+
+观察：
+- 输出含 `ac_edit= ok id= AC-X rev= <旧rev> -> <新rev>`：该条目 `rev` 变化；
+- （变更后自动复校：`ac_lint= pass`；此步 precheck 打印的 `stale_ac= 1` 即旧 verdict 失效，不阻断入库。）
+
+## 步骤 2：precheck（AC-X 已改未重跑）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs precheck --manifest scheduler\spec\fixtures\ac.manifest-crud.json --tasks scheduler\spec\fixtures\tasks-ac-crud.json
+```
+退出码：0
+
+输出：
+```text
+ac_count= 2 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-X"] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 1 ac_global= 0 ac_project= 0 ac_override= 0
+--- stderr ---
+[precheck] dispatch= allow 允许派发
+```
+
+观察：
+- 输出含 `stale_ac= 1`（AC-X 的 verdict `ac_rev` ≠ 当前条目 `rev`）；
+- `missing_ac= ["AC-X"]`：stale 的 verdict 视同未跑，计入 `missing_ac` 语义。
+
+## 步骤 3：重跑该 AC（verify，写入新 ac_rev）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs verify --manifest scheduler\spec\fixtures\ac.manifest-crud.json --out docs\evidence\scheduler\verdicts-AC-S17.json
+```
+退出码：0
+
+输出：
+```text
+verdict= pass
+task_status= done
+--- stderr ---
+[verify] run_id=run-2026-12-28-002 manifest=D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\scheduler\spec\fixtures\ac.manifest-crud.json ac_count=2 build_head=d559ef9 dirty=true
+[verify] 1/2 AC-X result=pass exit_code=0 duration_ms=364 evidence=docs/evidence/scheduler/AC-X.txt
+[verify] 2/2 AC-REF result=pass exit_code=0 duration_ms=363 evidence=docs/evidence/scheduler/AC-REF.txt
+[verify] out=D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\docs\evidence\scheduler\verdicts-AC-S17.json pass=2 fail=0
+```
+
+观察：
+- verdict= pass、task_status= done：以新条目内容重新执行并写入新 `ac_rev`。
+
+## 步骤 4：precheck（重跑后）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs precheck --manifest scheduler\spec\fixtures\ac.manifest-crud.json --tasks scheduler\spec\fixtures\tasks-ac-crud.json
+```
+退出码：0
+
+输出：
+```text
+ac_count= 2 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= [] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 0 ac_global= 0 ac_project= 0 ac_override= 0
+--- stderr ---
+[precheck] dispatch= allow 允许派发
+```
+
+观察：
+- 输出含 `stale_ac= 0`、`missing_ac= []`；
+- stderr 含 `dispatch= allow 允许派发`。
+
+## 步骤 5：ac delete --id AC-X（被 AC-REF requires 引用）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs ac delete --id AC-X --reason 'AC-S17：AC-X 仍被 AC-REF 的 requires 引用，应拒绝删除' --manifest scheduler\spec\fixtures\ac.manifest-crud.json
+```
+退出码：1
+
+输出：
+```text
+ac_delete= refuse id= AC-X reason= referenced_by requires_referrers= ["AC-REF"] 请先改引用方（ac edit --id <引用方> --requires ... / --no-requires 去掉引用）
+```
+
+观察：
+- stderr 含 `ac_delete= refuse id= AC-X reason= referenced_by requires_referrers= ["AC-REF"]` 与提示「请先改引用方（ac edit --id <引用方> --requires ... / --no-requires 去掉引用）」；
+- 退出码 1，清单未改动（AC-X 仍在）。
+
+## 步骤 6：ac edit --id AC-REF --no-requires
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs ac edit --id AC-REF --no-requires --reason 'AC-S17：去掉引用方的 requires，解除对 AC-X 的引用' --manifest scheduler\spec\fixtures\ac.manifest-crud.json
+```
+退出码：0
+
+输出：
+```text
+ac_lint= pass empty_desc= 0 incomplete_ac= 0 ac_count= 2 ac_global= 0 ac_project= 0 ac_override= 0
+ac_count= 2 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 2 missing_ac= [] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 1 ac_global= 0 ac_project= 0 ac_override= 0
+ac_edit= ok id= AC-REF rev= 000663f -> a8a9fd2 manifest= scheduler/spec/fixtures/ac.manifest-crud.json
+```
+
+观察：
+- 输出含 `ac_edit= ok id= AC-REF rev= <旧rev> -> <新rev>`：AC-REF 的 `requires` 已移除；
+- `ac_lint= pass`。
+
+## 步骤 7：ac delete --id AC-X（引用已解除）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs ac delete --id AC-X --reason 'AC-S17：引用已解除，删除 AC-X 并进入 retired' --manifest scheduler\spec\fixtures\ac.manifest-crud.json
+```
+退出码：0
+
+输出：
+```text
+ac_lint= pass empty_desc= 0 incomplete_ac= 0 ac_count= 1 ac_global= 0 ac_project= 0 ac_override= 0
+ac_count= 1 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 1 missing_ac= [] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 1 ac_global= 0 ac_project= 0 ac_override= 0
+ac_delete= ok id= AC-X retired= true manifest= scheduler/spec/fixtures/ac.manifest-crud.json
+```
+
+观察：
+- 输出含 `ac_delete= ok id= AC-X retired= true`：删除成功，AC-X 进入 `retired` 列表。
+
+## 步骤 8：ac add --id AC-X（retired）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs ac add --id AC-X --group G-SAMPLE --description '删除后同 id 再新增应被拒绝（retired 不复用）' --command 'python -c "print(''hp_after= 20'')"' --expect '{"key":"hp_after","op":"==","value":20}' --type '正常' --layer L4 --reason 'AC-S17：验证 retired id 不复用' --manifest scheduler\spec\fixtures\ac.manifest-crud.json
+```
+退出码：1
+
+输出：
+```text
+ac_add= refuse reason= retired id= AC-X（第 12.7.4 条硬规则 5：已删除 / 改名的 id 永不复用）
+```
+
+观察：
+- stderr 含 `ac_add= refuse reason= retired id= AC-X`（§12.7.4 硬规则 5：已删除 / 改名的 id 永不复用）；
+- 退出码 1，清单未改动。
+
+## 步骤 9：ac-changelog.jsonl 每行含 {ts, actor, action, id, before, after, reason}
+
+命令：
+```powershell
+python -c @'
+import json
+rows=[json.loads(l) for l in open('docs/evidence/scheduler/ac-changelog.jsonl',encoding='utf-8') if l.strip()]
+need=['ts','actor','action','id','before','after','reason']
+print('changelog_lines= %d'%len(rows))
+print('missing_fields= %d'%sum(1 for r in rows for k in need if k not in r))
+print('keys_ok= %s'%all(all(k in r for k in need) for r in rows))
+for r in rows: print('line= %s %s id=%s actor=%s reason=%s'%(r['ts'],r['action'],r['id'],r['actor'],r['reason']))
+'@
+```
+退出码：0
+
+输出：
+```text
+changelog_lines= 3
+missing_fields= 0
+keys_ok= True
+line= 2026-12-28T19:12:03+08:00 edit id=AC-X actor=orchestrator reason=AC-S17：收紧 AC-X 期望值并验证 rev 变化
+line= 2026-12-28T19:12:04+08:00 edit id=AC-REF actor=orchestrator reason=AC-S17：去掉引用方的 requires，解除对 AC-X 的引用
+line= 2026-12-28T19:12:04+08:00 delete id=AC-X actor=orchestrator reason=AC-S17：引用已解除，删除 AC-X 并进入 retired
+```
+
+观察：
+- `missing_fields= 0`、`keys_ok= True`：每行均含 `ts / actor / action / id / before / after / reason`（`ac add` 另含 `reviewed_by`）；`actor= orchestrator`。
+
+## 步骤 10：ac add --id AC-Y --source requirement（带 description）
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs ac add --id AC-Y --group G-SAMPLE --description '敌人血量被打到 0 后必须死亡' --command 'python -c "print(''enemy_hp_floor= 0'')"' --expect '{"key":"enemy_hp_floor","op":"==","value":0}' --type '正常' --layer L4 --source requirement --manifest scheduler\spec\fixtures\ac.manifest-crud.json
+```
+退出码：0
+
+输出：
+```text
+ac_lint= pass empty_desc= 0 incomplete_ac= 0 ac_count= 2 ac_global= 0 ac_project= 0 ac_override= 0
+ac_count= 2 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 2 missing_ac= [] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 1 ac_global= 0 ac_project= 0 ac_override= 0
+ac_add= ok id= AC-Y rev= 852e815 scope= project manifest= scheduler/spec/fixtures/ac.manifest-crud.json
+```
+
+观察：
+- 输出含 `ac_lint= pass`（`empty_desc= 0`、`incomplete_ac= 0`）；
+- 输出含 `ac_add= ok id= AC-Y rev= ...`：入库成功；
+- （precheck 行的 `stale_ac= 1` 来自步骤 6 修改后尚未重跑的 AC-REF，属预期，不影响入库。）
+
+## 步骤 11：ac show --id AC-Y
+
+命令：
+```powershell
+node .opencode/plugins/scheduler/cli.mjs ac show --id AC-Y --manifest scheduler\spec\fixtures\ac.manifest-crud.json
+```
+退出码：0
+
+输出：
+```text
+id= AC-Y
+group= G-SAMPLE
+description= 敌人血量被打到 0 后必须死亡
+command= python -c "print('enemy_hp_floor= 0')"
+expect= {"key":"enemy_hp_floor","op":"==","value":0}
+requires= []
+source= {"kind":"requirement"}
+rev= 852e815
+scope= project
+draft= false
+verdict= none
+```
+
+观察：
+- 输出含 `source= {"kind":"requirement"}`（`source.kind= requirement`）；
+- 含 `description= 敌人血量被打到 0 后必须死亡`、`scope= project`。
+
+## 步骤 12：ac-changelog.jsonl 末行（AC-Y 需求新增记录）
+
+命令：
+```powershell
+python -c @'
+import json
+rows=[json.loads(l) for l in open('docs/evidence/scheduler/ac-changelog.jsonl',encoding='utf-8') if l.strip()]
+last=rows[-1]
+print('last_action= %s'%last['action'])
+print('last_id= %s'%last['id'])
+print('last_actor= %s'%last['actor'])
+print('last_source_kind= %s'%last['after']['source']['kind'])
+print('last_reviewed_by= %s'%last.get('reviewed_by'))
+print('last_reason= %s'%last['reason'])
+'@
+```
+退出码：0
+
+输出：
+```text
+last_action= add
+last_id= AC-Y
+last_actor= orchestrator
+last_source_kind= requirement
+last_reviewed_by= user
+last_reason= 用户需求：敌人血量被打到 0 后必须死亡
+```
+
+观察：
+- 末行 `actor= orchestrator`、`action= add`、`id= AC-Y`、`after.source.kind= requirement`、`reviewed_by= user`。
+
+## 结论
+- `ac edit` 改 expect → `rev` 变化且 `stale_ac= 1`；重跑写入新 `ac_rev` 后 `stale_ac= 0`；`ac delete` 被引用时拒绝并提示先改引用方，解除引用后删除成功并入 `retired`；同 id 再 `ac add` 被拒；changelog 每行含七字段；`ac add --source requirement` 入库后 `ac_lint= pass`、`source.kind= requirement`、末行 `actor= orchestrator`。AC-S17 通过。
+
+verdict= PASS

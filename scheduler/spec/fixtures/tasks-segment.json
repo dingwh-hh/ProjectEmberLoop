@@ -1,0 +1,53 @@
+{
+  "graph": "G-SEGMENT-S10",
+  "tasks": [
+    {
+      "id": "T-PLAN",
+      "type": "doc",
+      "goal": "策划段 T-PLAN：产出设计文档 docs/design/enemy-hit.md 与战斗配置 shared/data/combat.json（已 done）",
+      "inputs": [],
+      "depends_on": [],
+      "ac_refs": [],
+      "status": "done",
+      "summary": "策划段 T-PLAN 已产出 docs/design/enemy-hit.md 与 shared/data/combat.json",
+      "result": {
+        "status": "done",
+        "changed_files": [],
+        "verdict_refs": [],
+        "blocker": null,
+        "summary": "策划段 T-PLAN 已产出 docs/design/enemy-hit.md 与 shared/data/combat.json"
+      }
+    },
+    {
+      "id": "T-PROG",
+      "type": "feature",
+      "goal": "程序段 T-PROG：先核策划段交接物 docs/design/enemy-hit.md 与 shared/data/combat.json，缺失即 blocked",
+      "inputs": [],
+      "depends_on": ["T-PLAN"],
+      "handoff_refs": ["docs/design/enemy-hit.md", "shared/data/combat.json"],
+      "ac_refs": [],
+      "steps": [
+        {
+          "id": "step-01",
+          "tool": "write",
+          "path": "docs/evidence/scheduler/T-PROG-segment.txt",
+          "content": "T-PROG：已核 docs/design/enemy-hit.md 与 shared/data/combat.json 并开工\n",
+          "description": "程序段凭策划段交接物开工"
+        }
+      ],
+      "budget": {
+        "max_steps": 3,
+        "max_tokens": 150000,
+        "max_minutes": 5,
+        "max_retries": 1
+      },
+      "assignee": {
+        "agent": "scheduler-worker",
+        "model": "amr/deepseek-v4.1-flash#max",
+        "variant": "max"
+      },
+      "summary": "T-PROG 已凭策划段交接物开工并产出 docs/evidence/scheduler/T-PROG-segment.txt",
+      "status": "pending"
+    }
+  ]
+}

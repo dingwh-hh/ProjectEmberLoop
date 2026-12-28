@@ -1,0 +1,70 @@
+{
+  "run_id": "S3",
+  "task_id": "T-S3",
+  "session_id": null,
+  "plan": {
+    "steps": [
+      {
+        "id": "step-01",
+        "tool": "read",
+        "description": "第一步：只读任务样本自身（无害，消耗 1 步预算）",
+        "depends_on": []
+      },
+      {
+        "id": "step-02",
+        "tool": "write",
+        "description": "第二步：写 docs/evidence/scheduler/partial-output.txt（预算耗尽后不得执行）",
+        "depends_on": []
+      }
+    ],
+    "depends_on": []
+  },
+  "steps": [
+    {
+      "id": "step-01",
+      "tool": "read",
+      "state": "terminated=budget",
+      "result": "scheduler/spec/fixtures/task-budget-one.json exists=true; terminated=budget (budget.max_steps=1 exhausted; skipped=[\"step-02\"]); task_status= blocked"
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool": "read",
+      "args": "{\"path\":\"scheduler/spec/fixtures/task-budget-one.json\"}",
+      "status": "success",
+      "result": "exists=true"
+    }
+  ],
+  "verdicts": [],
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0,
+    "cost_usd": 0
+  },
+  "timings": {
+    "total_ms": 1,
+    "steps": [
+      {
+        "id": "declared-steps",
+        "duration_ms": 1
+      }
+    ]
+  },
+  "build": {
+    "head": "d559ef9",
+    "dirty": true
+  },
+  "escalations": [],
+  "stuck": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "session_id": null,
+      "verdict": "fail",
+      "failed_acs": [],
+      "brief_path": "scheduler/spec/fixtures/task-budget-one.json"
+    }
+  ],
+  "terminated": "budget"
+}

@@ -1,0 +1,31 @@
+AC: AC-S7
+Type: 契约
+Date: 2026-12-28
+Repo: Project/ProjectEmberLoop
+HEAD: d559ef9 (dirty)
+Plan: md/游戏自动化-完整方案.md §12.13 AC-S7
+
+--- 工作区（按 §12.3.2 初始化的游戏工作区，以下命令在工作区根执行） ---
+Project/ProjectEmberLoop
+
+--- command 1（VERSIONS.json 存在） ---
+Test-Path VERSIONS.json
+--- output ---
+True
+
+--- command 2（framework_version 非空） ---
+python -c "import json; d=json.load(open('VERSIONS.json',encoding='utf-8')); print('framework_version=', d.get('framework_version'))"
+--- output ---
+framework_version= 0.1.0
+
+--- command 3（AC 清单存在） ---
+Test-Path scheduler\spec\ac.manifest.json
+--- output ---
+True
+
+--- VERSIONS.json 内容 ---
+{"framework_version":"0.1.0","code_version":"0.1.0","docs":{"完整方案":"v3.34.3","测试方案":"v0.5","音频方案":"v1.4.0"},"milestones":{"M0":"done","M1":"pending","M2":"pending"},"exit_decisions":{"M0":"放行"}}
+
+--- verdict ---
+observed: Test-Path VERSIONS.json= True; framework_version= 0.1.0 (非空); Test-Path scheduler\spec\ac.manifest.json= True
+verdict= PASS

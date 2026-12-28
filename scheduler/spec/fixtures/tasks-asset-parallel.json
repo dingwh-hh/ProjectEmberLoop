@@ -1,0 +1,132 @@
+{
+  "graph": "G-ASSET-PARALLEL-S11",
+  "tasks": [
+    {
+      "id": "T-PLAN",
+      "type": "doc",
+      "goal": "策划段 T-PLAN：产出素材清单契约（资产名 / 路径 / 画布尺寸 / 锚点 pivot / 帧数 / 命名）",
+      "inputs": [],
+      "depends_on": [],
+      "ac_refs": [],
+      "steps": [
+        {
+          "id": "step-01",
+          "tool": "write",
+          "path": "docs/evidence/scheduler/asset-contract-enemy_b_hit_01.json",
+          "content": "{\n  \"asset_name\": \"enemy_b_hit_01\",\n  \"path\": \"client/Art/Sprites/enemy_b_hit_01.png\",\n  \"import_path\": \"client/Art/Sprites/enemy_b_hit_01.png.import\",\n  \"canvas\": { \"width\": 64, \"height\": 64 },\n  \"pivot\": [32, 32],\n  \"frames\": 1,\n  \"naming\": \"enemy_<id>_hit_<frame>.png\"\n}\n",
+          "description": "写素材清单契约 docs/evidence/scheduler/asset-contract-enemy_b_hit_01.json"
+        }
+      ],
+      "budget": {
+        "max_steps": 3,
+        "max_tokens": 150000,
+        "max_minutes": 5,
+        "max_retries": 1
+      },
+      "assignee": {
+        "agent": "scheduler-worker",
+        "model": "amr/deepseek-v4.1-flash#max",
+        "variant": "max"
+      },
+      "summary": "T-PLAN 已产出素材清单契约 docs/evidence/scheduler/asset-contract-enemy_b_hit_01.json",
+      "status": "pending"
+    },
+    {
+      "id": "T-PROG",
+      "type": "feature",
+      "goal": "程序段 T-PROG：depends_on 仅 T-PLAN（不等美术段），用同名同尺寸占位资产开工并跑 dotnet test",
+      "inputs": [],
+      "depends_on": ["T-PLAN"],
+      "ac_refs": [],
+      "steps": [
+        {
+          "id": "step-01",
+          "tool": "placeholder_asset",
+          "contract": "docs/evidence/scheduler/asset-contract-enemy_b_hit_01.json",
+          "description": "写同名同尺寸(64x64)占位资产 client/Art/Sprites/enemy_b_hit_01.png（最终资产已到位则跳过）"
+        },
+        {
+          "id": "step-02",
+          "tool": "dotnet_test",
+          "description": "跑 dotnet test Core 战斗用例（程序段不 blocked 的判据，输出 dotnet_test= pass）"
+        }
+      ],
+      "budget": {
+        "max_steps": 4,
+        "max_tokens": 150000,
+        "max_minutes": 5,
+        "max_retries": 1
+      },
+      "assignee": {
+        "agent": "scheduler-worker",
+        "model": "amr/deepseek-v4.1-flash#max",
+        "variant": "max"
+      },
+      "summary": "T-PROG 已用占位资产开工且 dotnet_test= pass",
+      "status": "pending"
+    },
+    {
+      "id": "T-ART",
+      "type": "feature",
+      "goal": "美术段 T-ART：按素材清单契约核 6 项字段（依赖 T-PLAN，不改程序段）",
+      "inputs": [],
+      "depends_on": ["T-PLAN"],
+      "ac_refs": [],
+      "steps": [
+        {
+          "id": "step-01",
+          "tool": "contract_check",
+          "contract": "docs/evidence/scheduler/asset-contract-enemy_b_hit_01.json",
+          "description": "核素材清单契约 6 项字段齐全（资产名 / 路径 / 画布尺寸 / pivot / 帧数 / 命名）"
+        }
+      ],
+      "budget": {
+        "max_steps": 3,
+        "max_tokens": 150000,
+        "max_minutes": 5,
+        "max_retries": 1
+      },
+      "assignee": {
+        "agent": "scheduler-worker",
+        "model": "amr/deepseek-v4.1-flash#max",
+        "variant": "max"
+      },
+      "summary": "T-ART 已按素材清单契约开工（contract_ok= 1）",
+      "status": "pending"
+    },
+    {
+      "id": "T-REPLACE",
+      "type": "feature",
+      "goal": "替换任务 T-REPLACE：最终资产到位后覆盖同名占位文件并重跑无头冒烟（缺最终资产即 blocked asset_missing）",
+      "inputs": [],
+      "depends_on": ["T-ART", "T-PROG"],
+      "ac_refs": [],
+      "steps": [
+        {
+          "id": "step-01",
+          "tool": "asset_verify",
+          "contract": "docs/evidence/scheduler/asset-contract-enemy_b_hit_01.json",
+          "description": "核最终资产 client/Art/Sprites/enemy_b_hit_01.png 与 .import 成对、尺寸符合契约且非占位（缺失记 asset_missing= 1）"
+        },
+        {
+          "id": "step-02",
+          "tool": "smoke",
+          "description": "替换后重跑无头冒烟（输出 smoke= pass）"
+        }
+      ],
+      "budget": {
+        "max_steps": 4,
+        "max_tokens": 150000,
+        "max_minutes": 5,
+        "max_retries": 1
+      },
+      "assignee": {
+        "agent": "scheduler-worker",
+        "model": "amr/deepseek-v4.1-flash#max",
+        "variant": "max"
+      },
+      "summary": "T-REPLACE 已用最终资产覆盖占位文件并重跑无头冒烟 smoke= pass",
+      "status": "pending"
+    }
+  ]
+}

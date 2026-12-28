@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://emberloop.local/scheduler/spec/task.schema.json",
+  "title": "ProjectEmberLoop scheduler task",
+  "description": "调度层任务模型契约（方案 §12.4）：任务节点、预算、指派人、状态枚举与合法迁移说明。状态迁移非法时调度器必须拒绝并记录 invalid_transition，任务保持原状态。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "goal", "status"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+      "description": "任务唯一 ID，用于关联 .delegations/<id>.md 与 run.json 的 task_id"
+    },
+    "type": {
+      "type": "string",
+      "enum": ["feature", "bugfix", "doc", "review", "closeout"],
+      "description": "任务类型，对应 §4.1.1 的固定模板：feature 功能 / bugfix 缺陷修复 / doc 文档 / review 审查 / closeout 收口"
+    },
+    "goal": {
+      "type": "string",
+      "minLength": 1,
+      "description": "一句话目标与可感知终态"
+    },
+    "inputs": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "default": [],
+      "description": "输入路径或契约（如 docs/design/enemy-hurt.md、shared/data/combat.json）"
+    },
+    "depends_on": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true,
+      "default": [],
+      "description": "依赖的上游任务 id 列表，组成任务图；无依赖为空数组"
+    },
+    "ac_refs": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true,
+      "default": [],
+      "description": "判据引用（如 AC-1、AC-S1），来源为测试方案 §9 与 §12.13；每个任务只放一个主 ac_ref（或同一主 AC 的子项）"
+    },
+    "steps": {
+      "type": "array",
+      "description": "可选；固定样本的确定性步骤（无模型路径）：调度器按序执行，受 §12.9 红线与 budget.max_steps 约束。工具：write / edit / read / noop / dotnet_test / smoke / placeholder_asset / asset_verify / contract_check",
+      "items": { "$ref": "#/$defs/step" }
+    },
+    "retry_steps": {
+      "type": "array",
+      "description": "可选；判据 fail 重派后第 2 次尝试执行的修复步骤（§12.7.1，缺省沿用 steps）",
+      "items": { "$ref": "#/$defs/step" }
+    },
+    "handoff_refs": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "default": [],
+      "description": "可选；交接物路径（§12.5 ②、§12.5.2）：派发下游前调度器检查路径存在性，缺失记 handoff_missing 并置 blocked"
+    },
+    "result": {
+      "type": "object",
+      "description": "可选；status=done 的预完成任务在 result-<task_id>.json 缺失时用来物化的结构化结果（task_id / status / changed_files / verdict_refs / blocker / summary）"
+    },
+    "summary": {
+      "type": "string",
+      "description": "可选；一句话结论，写入 result-<task_id>.json 的 summary 与下游简报"
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "任务预算；任一耗尽即停止调用工具，写 terminated=budget 并置 blocked 交人裁定（§12.4）",
+      "properties": {
+        "max_steps": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "步数上限"
+        },
+        "max_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 150000,
+          "description": "单任务 token 上限，首版默认 150000，未校准"
+        },
+        "max_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "墙钟上限（分钟）"
+        },
+        "max_retries": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "重试（含看门狗自动重派与升级）上限"
+        }
+      }
+    },
+    "assignee": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "指派人；角色 → 模型分档见 §12.6 表",
+      "properties": {
+        "agent": {
+          "type": "string",
+          "minLength": 1,
+          "description": ".opencode/agents/<id>.md 的 ID"
+        },
+        "model": {
+          "type": "string",
+          "pattern": "^[^/\\s]+/\\S+$",
+          "description": "provider/model，如 amr/deepseek-v4.1-flash（可带 #variant，如 amr/deepseek-v4.1-flash#max）"
+        },
+        "variant": {
+          "type": "string",
+          "enum": ["low", "medium", "high", "max"],
+          "description": "模型档位；升级链 low → medium → high → max"
+        }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": ["pending", "dispatched", "running", "verifying", "done", "failed", "blocked", "cancelled"],
+      "description": "任务状态。合法迁移：pending → dispatched|cancelled；dispatched → running|blocked|failed|cancelled；running → verifying|blocked|failed|cancelled；verifying → done|running|blocked|failed；blocked → running|failed|cancelled；done / failed / cancelled 为终态。禁止 running → done、verifying → done（无 verdicts）、blocked → done 等"
+    }
+  },
+  "$defs": {
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tool"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "tool": {
+          "type": "string",
+          "enum": ["write", "edit", "read", "noop", "dotnet_test", "smoke", "placeholder_asset", "asset_verify", "contract_check"]
+        },
+        "path": { "type": "string" },
+        "content": { "type": "string" },
+        "contract": { "type": "string", "description": "素材清单契约 JSON 路径（placeholder_asset / asset_verify / contract_check 用）" },
+        "description": { "type": "string" }
+      }
+    }
+  }
+}

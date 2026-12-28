@@ -1,0 +1,15 @@
+[
+  {
+    "id": "T-STUCK-1",
+    "type": "feature",
+    "goal": "看门狗 AC-S8 样本：ready 且缺 dispatch 记录（漏派发）",
+    "status": "dispatched",
+    "ready_at": "2026-01-01T00:00:00+08:00",
+    "dispatch": {
+      "requested_at": "2026-12-28T19:25:30+08:00",
+      "session_id": "ses_S8-dispatched-0001",
+      "agent": "scheduler-worker"
+    },
+    "ac_refs": ["AC-S8"]
+  }
+]

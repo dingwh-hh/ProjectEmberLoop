@@ -1,0 +1,19 @@
+{
+  "checked_at": "2026-12-28T19:25:03+08:00",
+  "tasks_file": "scheduler/spec/fixtures/tasks-stuck.json",
+  "config_file": "scheduler/spec/watchdog.test.json",
+  "thresholds": {
+    "not_dispatched": 0,
+    "dispatch_lost": 0,
+    "no_heartbeat": 0,
+    "idle_with_pending": 0,
+    "handoff_missing": 0
+  },
+  "stuck": [
+    {
+      "task_id": "T-STUCK-1",
+      "reason": "not_dispatched",
+      "detected_at": "2026-12-28T19:25:03+08:00"
+    }
+  ]
+}

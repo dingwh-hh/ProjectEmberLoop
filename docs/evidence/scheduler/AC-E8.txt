@@ -1,0 +1,22 @@
+AC: AC-E8
+result: pass
+run_id: run-2026-12-28-002
+ac_rev: 9b41523
+executed_by_task: T-verify
+owner_group: G-CONTRACT
+ran_at: 2026-12-28T17:56:32+08:00
+build: head=d559ef9 dirty=true
+command: python -c "import glob,os; j=[p.replace(os.sep,'/') for p in glob.glob('shared/data/*.json')]; j=[p for p in j if not p.endswith('.schema.json')]; m=[p for p in j if not os.path.exists(p[:-5]+'.schema.json')]; print('json_files= %d'%len(j)); print('missing_schema= %d'%len(m)); mentions=sum(1 for p in glob.glob('docs/design/*.md') for line in open(p,encoding='utf-8',errors='replace') if 'shared/data/' in line); print('shared_data_mentions= %d'%mentions)"
+expect: {"key": "missing_schema", "op": "==", "value": 0}
+check: missing_schema: got=0 == want=0 -> OK
+exit_code: 0
+duration_ms: 413
+observed: {"json_files": 1, "missing_schema": 0, "shared_data_mentions": 15}
+
+--- stdout ---
+json_files= 1
+missing_schema= 0
+shared_data_mentions= 15
+
+--- stderr ---
+
