@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Core.Config;
+using Core.Roguelike;
 using Xunit;
 
 namespace Core.Tests;
@@ -41,6 +42,24 @@ internal static class TestPaths
 
     public static JsonObject ReadCombatJson() =>
         JsonNode.Parse(File.ReadAllText(CombatJsonPath()))!.AsObject();
+
+    public static string RoguelikeJsonPath()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        for (int i = 0; i < 12 && dir != null; i++, dir = dir.Parent)
+        {
+            var candidate = Path.Combine(dir.FullName, "shared", "data", "roguelike.json");
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        throw new FileNotFoundException("shared/data/roguelike.json not found above " + AppContext.BaseDirectory);
+    }
+
+    public static JsonObject ReadRoguelikeJson() =>
+        JsonNode.Parse(File.ReadAllText(RoguelikeJsonPath()))!.AsObject();
 }
 
 internal static class TestConfig
@@ -71,6 +90,34 @@ internal static class TestConfig
         }
 
         throw new InvalidOperationException("enemy not found in combat.json: " + id);
+    }
+
+    public static RoguelikeConfig LoadRoguelikeDefault() => RoguelikeConfig.Load(TestPaths.RoguelikeJsonPath());
+
+    /// <summary>Writes a mutated copy of shared/data/roguelike.json under bin/ and loads it.</summary>
+    public static RoguelikeConfig LoadRoguelikeVariant(string name, Action<JsonObject> mutate)
+    {
+        var root = TestPaths.ReadRoguelikeJson();
+        mutate(root);
+        var dir = Path.Combine(AppContext.BaseDirectory, "testcfg");
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, name + ".json");
+        File.WriteAllText(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        return RoguelikeConfig.Load(path);
+    }
+
+    public static JsonObject RoguelikeNode(JsonObject root, string arrayKey, string id)
+    {
+        foreach (var node in root[arrayKey]!.AsArray())
+        {
+            var item = node!.AsObject();
+            if ((string?)item["id"] == id)
+            {
+                return item;
+            }
+        }
+
+        throw new InvalidOperationException($"{id} not found in roguelike.json[{arrayKey}]");
     }
 }
 

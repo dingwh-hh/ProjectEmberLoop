@@ -64,11 +64,12 @@
 
 | 资产名 | 类别 | 数量 | 画布（px） | 视角 | 命名 | 提示词关键词 | 优先级 |
 |---|---|---|---|---|---|---|---|
-| `enemy_a_hit_01` | 角色受击帧 | 1 张 | 512–768 | 俯视角（ControlNet 姿势图锁定） | `enemy_a_hit_01.png` | 见 §3.2 配方（受击闪白，俯视角） | P0 |
+| `enemy_a_hit_01` | 角色受击帧 | 1 张 | 512 × 512 | 俯视（top-down，8 向口径，默认朝 S） | `enemy_a_hit_01.png` | 见 `art/ART.md` §6 出图规范（写实风、无像素 LoRA、俯视） | P0 |
 
 说明：
 
-- 画布最终裁切尺寸以 `ART.md` 为准；命名规则同 `ART.md`（全小写、下划线分隔、无空格与中文）。
+- 画布与视角以 `art/ART.md` 为准（512 × 512 透明底 RGBA）；命名规则同 `art/ART.md`（全小写、下划线分隔、无空格与中文）。
+- 敌人全量素材（`enemy_a_hit_01` / `enemy_b_hit_01` / `enemy_c_hit_01`）清单见 `docs/design/roguelike-assets.md`；M0 范围（EH-3）仍只要求 `enemy_a_hit_01`。
 - 闪白为整帧纯白覆盖（EH-1）：素材按正常受击帧出图，纯白覆盖由表现层叠加。
 - M0 只出 `enemy_a_hit_01`（EH-3）；`enemy.b`、`enemy.c` 的受击帧不在 M0 范围。
 

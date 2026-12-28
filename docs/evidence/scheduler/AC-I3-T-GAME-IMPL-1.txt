@@ -1,0 +1,21 @@
+AC: AC-I3
+result: pass
+run_id: T-GAME-IMPL-1
+ac_rev: 9a31796
+executed_by_task: T-GAME-IMPL-1
+owner_group: G-IMPL
+ran_at: 2026-12-28T22:45:42+08:00
+build: head=d54209d dirty=true
+command: python -c "import subprocess,os,re; env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); out=r.stdout+r.stderr; keys=['rl_room_clear','rl_levelup','rl_skill_choices','rl_buff_pick','rl_merchant_buy','rl_weapon_upgrade','rl_restart','rl_run_end']; hit=[k for k in keys if re.search(k+r'= ',out)]; print('rl_markers= %d'%len(hit)); print('rl_markers_ok= %d'%int(len(hit)==len(keys)))"
+expect: {"key": "rl_markers_ok", "op": "==", "value": 1}
+check: rl_markers_ok: got=1 == want=1 -> OK
+exit_code: 0
+duration_ms: 1643
+observed: {"rl_markers": 8, "rl_markers_ok": 1}
+
+--- stdout ---
+rl_markers= 8
+rl_markers_ok= 1
+
+--- stderr ---
+

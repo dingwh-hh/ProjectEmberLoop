@@ -1,6 +1,146 @@
 {
   "acs": [
     {
+      "id": "AC-A1",
+      "group": "G-ART",
+      "description": "写实风美术规格 art/ART.md 存在，且含写实（realistic）与俯视（top-down）口径（realistic= 1）",
+      "command": "python -c \"import os; p='art/ART.md'; t=open(p,encoding='utf-8').read() if os.path.exists(p) else ''; print('art_exists= %d'%int(os.path.exists(p))); print('realistic= %d'%int(('写实' in t) or ('realistic' in t.lower()))); print('topdown= %d'%int(('俯视' in t) or ('top-down' in t.lower())))\"",
+      "expect": {
+        "key": "realistic",
+        "op": "==",
+        "value": 1
+      },
+      "type": "契约",
+      "layer": "L7",
+      "rev": "41bc352"
+    },
+    {
+      "id": "AC-A2",
+      "group": "G-ART",
+      "description": "素材清单契约 docs/design/roguelike-assets.md 存在，且含四类资产命名（skill_ / buff_ / merchant / weapon_，assets_doc= 1）",
+      "command": "python -c \"import os; p='docs/design/roguelike-assets.md'; t=open(p,encoding='utf-8').read() if os.path.exists(p) else ''; print('assets_doc= %d'%int(os.path.exists(p))); print('has_skill= %d'%int('skill_' in t)); print('has_buff= %d'%int('buff_' in t)); print('has_merchant= %d'%int('merchant' in t)); print('has_weapon= %d'%int('weapon_' in t))\"",
+      "expect": {
+        "key": "assets_doc",
+        "op": "==",
+        "value": 1
+      },
+      "type": "契约",
+      "layer": "L7",
+      "rev": "a1ac3c3"
+    },
+    {
+      "id": "AC-A3",
+      "group": "G-ART",
+      "description": "首批素材 client/Art/Sprites/*.png 与 .import 成对（missing_import= 0）",
+      "command": "python -c \"import glob,os; png=glob.glob('client/Art/Sprites/*.png'); miss=[p for p in png if not os.path.exists(p+'.import')]; print('png_files= %d'%len(png)); print('missing_import= %d'%len(miss))\"",
+      "expect": {
+        "key": "missing_import",
+        "op": "==",
+        "value": 0
+      },
+      "type": "契约",
+      "layer": "L7",
+      "rev": "70d74d9"
+    },
+    {
+      "id": "AC-A4",
+      "group": "G-ART",
+      "description": "素材清单 docs/design/roguelike-assets.md 含 3 个敌人名 enemy_a / enemy_b / enemy_c（enemy_listed= 1）",
+      "command": "python -c \"import os; p='docs/design/roguelike-assets.md'; t=open(p,encoding='utf-8').read() if os.path.exists(p) else ''; print('enemy_a= %d'%int('enemy_a' in t)); print('enemy_b= %d'%int('enemy_b' in t)); print('enemy_c= %d'%int('enemy_c' in t)); print('enemy_listed= %d'%int(all(k in t for k in ['enemy_a','enemy_b','enemy_c'])))\"",
+      "expect": {
+        "key": "enemy_listed",
+        "op": "==",
+        "value": 1
+      },
+      "type": "契约",
+      "layer": "L7",
+      "rev": "572a583"
+    },
+    {
+      "id": "AC-A5",
+      "group": "G-ART",
+      "description": "3 张敌人 png client/Art/Sprites/enemy_{a,b,c}_hit_01.png 存在且 .import 成对（enemy_pngs= 3）",
+      "command": "python -c \"import os; fs=['client/Art/Sprites/enemy_a_hit_01.png','client/Art/Sprites/enemy_b_hit_01.png','client/Art/Sprites/enemy_c_hit_01.png']; print('enemy_pngs= %d'%sum(1 for f in fs if os.path.exists(f))); print('enemy_imports_ok= %d'%sum(1 for f in fs if os.path.exists(f) and os.path.exists(f+'.import')))\"",
+      "expect": {
+        "key": "enemy_pngs",
+        "op": "==",
+        "value": 3
+      },
+      "type": "契约",
+      "layer": "L7",
+      "rev": "d75aad1"
+    },
+    {
+      "id": "AC-R1",
+      "group": "G-DESIGN",
+      "description": "肉鸽核心玩法设计文档 docs/design/roguelike-core.md 存在、标注草稿 0.1.0，且核心循环/房间/升级/技能/buff 或增益/商人/武器/待确认等主题齐全（missing_topics= 0）",
+      "command": "python -c \"import os; doc='docs/design/roguelike-core.md'; print('doc_exists= %d'%int(os.path.exists(doc))); text=open(doc,encoding='utf-8').read() if os.path.exists(doc) else ''; print('draft_ok= %d'%int(('草稿' in text) and ('0.1.0' in text))); need=[['核心循环'],['房间'],['升级'],['技能'],['buff','增益'],['商人'],['武器'],['待确认']]; print('missing_topics= %d'%sum(1 for alt in need if not any(a in text for a in alt)))\"",
+      "expect": {
+        "key": "missing_topics",
+        "op": "==",
+        "value": 0
+      },
+      "type": "正常",
+      "layer": "L7",
+      "rev": "0c8a4e8"
+    },
+    {
+      "id": "AC-R2",
+      "group": "G-DESIGN",
+      "description": "肉鸽玩法配置表 shared/data/roguelike.json 与 schema shared/data/roguelike.schema.json 均存在且 schema 校验通过（schema_errors= 0）",
+      "command": "python -c \"import json,jsonschema,os; d='shared/data/roguelike.json'; s='shared/data/roguelike.schema.json'; print('cfg_exists= %d'%int(os.path.exists(d))); print('schema_exists= %d'%int(os.path.exists(s))); errs=len(list(jsonschema.Draft202012Validator(json.load(open(s,encoding='utf-8'))).iter_errors(json.load(open(d,encoding='utf-8'))))) if (os.path.exists(d) and os.path.exists(s)) else -1; print('schema_errors= %d'%errs)\"",
+      "expect": {
+        "key": "schema_errors",
+        "op": "==",
+        "value": 0
+      },
+      "type": "契约",
+      "layer": "L7",
+      "rev": "e8d8140"
+    },
+    {
+      "id": "AC-R3",
+      "group": "G-DESIGN",
+      "description": "设计文档 docs/design/roguelike-core.md 必备字段与章节齐全（状态/负责人/范围/关联配置/版本/需求摘要/玩法规则/数值与配置/素材清单/验收与不做/待确认，missing_fields= 0）",
+      "command": "python -c \"import os; doc='docs/design/roguelike-core.md'; text=open(doc,encoding='utf-8').read() if os.path.exists(doc) else ''; need=['状态：','负责人：','范围：','关联配置：','版本：','需求摘要','玩法规则','数值与配置','素材清单','验收与不做','待确认']; print('missing_fields= %d'%sum(1 for n in need if n not in text))\"",
+      "expect": {
+        "key": "missing_fields",
+        "op": "==",
+        "value": 0
+      },
+      "type": "契约",
+      "layer": "L7",
+      "rev": "4d54cde"
+    },
+    {
+      "id": "AC-R4",
+      "group": "G-DESIGN",
+      "description": "策划文档 docs/design/*.md 不出现 Godot、Node2D、func main(、CREATE TABLE 等引擎或代码字眼（forbidden_hits= 0）",
+      "command": "python -c \"import glob,re; pat=re.compile(r'Godot|Node2D|func main\\(|CREATE TABLE'); print('forbidden_hits= %d'%sum(1 for p in glob.glob('docs/design/*.md') for line in open(p,encoding='utf-8',errors='replace') if pat.search(line)))\"",
+      "expect": {
+        "key": "forbidden_hits",
+        "op": "==",
+        "value": 0
+      },
+      "type": "契约",
+      "layer": "L7",
+      "rev": "aa4d913"
+    },
+    {
+      "id": "AC-R5",
+      "group": "G-DESIGN",
+      "description": "设计文档状态为已评审、版本 0.2.0",
+      "command": "python -c \"import os; doc='docs/design/roguelike-core.md'; text=open(doc,encoding='utf-8').read() if os.path.exists(doc) else ''; print('reviewed= %d'%int('已评审' in text)); print('v020= %d'%int('0.2.0' in text))\"",
+      "expect": {
+        "key": "reviewed",
+        "op": "==",
+        "value": 1
+      },
+      "type": "契约",
+      "layer": "L7",
+      "rev": "22c19b9"
+    },
+    {
       "id": "AC-G1",
       "group": "G-SAMPLE",
       "description": "全局共享库样本 AC-G1：全局版校验命令输出 global_ver 应为 1（被项目同名覆盖前）",
@@ -13,6 +153,90 @@
       "type": "契约",
       "layer": "L4",
       "rev": "6e4dd90"
+    },
+    {
+      "id": "AC-I1",
+      "group": "G-IMPL",
+      "description": "肉鸽核心玩法 Core 实现后 dotnet test 全绿：失败用例数 failed= 0",
+      "command": "python -c \"import subprocess,os,re; env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); out=r.stdout+r.stderr; m=re.search(r'Failed:\\s+(\\d+),\\s+Passed:\\s+(\\d+)',out); print('failed= %d'%(int(m.group(1)) if m else -1)); print('passed= %d'%(int(m.group(2)) if m else -1))\"",
+      "expect": {
+        "key": "failed",
+        "op": "==",
+        "value": 0
+      },
+      "type": "正常",
+      "layer": "L4",
+      "rev": "2dce92c"
+    },
+    {
+      "id": "AC-I2",
+      "group": "G-IMPL",
+      "description": "Core 代码为纯 C#：不出现 Godot 引用（godot_hits= 0），不用 DateTime.UtcNow 与 new Random( 非确定性来源（nondet_hits= 0）",
+      "command": "python -c \"import glob,re,os; files=[f for f in glob.glob('client/Core/**/*.cs',recursive=True) if os.sep+'obj'+os.sep not in f]; text='\\n'.join(open(f,encoding='utf-8',errors='replace').read() for f in files); print('godot_hits= %d'%len(re.findall(r'Godot',text))); print('nondet_hits= %d'%len(re.findall(r'DateTime\\.UtcNow|new Random\\(',text)))\"",
+      "expect": {
+        "key": "godot_hits",
+        "op": "==",
+        "value": 0
+      },
+      "type": "契约",
+      "layer": "L4",
+      "rev": "11d2f9b"
+    },
+    {
+      "id": "AC-I3",
+      "group": "G-IMPL",
+      "description": "肉鸽 8 个玩法标记齐全（rl_room_clear / rl_levelup / rl_skill_choices / rl_buff_pick / rl_merchant_buy / rl_weapon_upgrade / rl_restart / rl_run_end，rl_markers_ok= 1）",
+      "command": "python -c \"import subprocess,os,re; env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); out=r.stdout+r.stderr; keys=['rl_room_clear','rl_levelup','rl_skill_choices','rl_buff_pick','rl_merchant_buy','rl_weapon_upgrade','rl_restart','rl_run_end']; hit=[k for k in keys if re.search(k+r'= ',out)]; print('rl_markers= %d'%len(hit)); print('rl_markers_ok= %d'%int(len(hit)==len(keys)))\"",
+      "expect": {
+        "key": "rl_markers_ok",
+        "op": "==",
+        "value": 1
+      },
+      "type": "契约",
+      "layer": "L4",
+      "rev": "9a31796"
+    },
+    {
+      "id": "AC-I4",
+      "group": "G-IMPL",
+      "description": "无头 autoplay 跑完一局：Godot 无头模式 --autoplay 正常退出且输出含 autoplay run_end（run_end= 1）",
+      "command": "python -c \"import glob,re,subprocess; g=glob.glob(r'D:\\dingwenhao\\Godot_v4.8*\\Godot_v4.8*\\*_console.exe'); r=subprocess.run([g[0],'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=600) if g else None; out=((r.stdout or '')+(r.stderr or '')) if r else ''; print('godot_exit= %d'%(r.returncode if r else -1)); print('run_end= %d'%int('autoplay run_end' in out))\"",
+      "expect": {
+        "key": "run_end",
+        "op": "==",
+        "value": 1
+      },
+      "type": "正常",
+      "layer": "L5",
+      "rev": "d30a0e6"
+    },
+    {
+      "id": "AC-I5",
+      "group": "G-IMPL",
+      "description": "契约：dotnet build client\\Client.csproj 编译 0 错（build_exit= 0）",
+      "command": "python -c \"import subprocess; r=subprocess.run('dotnet build client/Client.csproj',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace'); out=(r.stdout or '')+(r.stderr or ''); print('build_exit= %d'%r.returncode); print('build_errors= %d'%len([l for l in out.splitlines() if ' error ' in l.lower()]))\"",
+      "expect": {
+        "key": "build_exit",
+        "op": "==",
+        "value": 0
+      },
+      "type": "契约",
+      "layer": "L4",
+      "rev": "410d072"
+    },
+    {
+      "id": "AC-I6",
+      "group": "G-IMPL",
+      "description": "契约：autoplay 输出含 5 个新玩法字段 rooms_cleared= / level_ups= / skills_picked= / buffs_picked= / merchant_buys=（rl_autoplay_fields= 5）",
+      "command": "python -c \"import glob,re,subprocess; g=glob.glob(r'D:\\dingwenhao\\Godot_v4.8*\\Godot_v4.8*\\*_console.exe'); r=subprocess.run([g[0],'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=600) if g else None; out=((r.stdout or '')+(r.stderr or '')) if r else ''; keys=['rooms_cleared=','level_ups=','skills_picked=','buffs_picked=','merchant_buys=']; print('rl_autoplay_fields= %d'%sum(1 for k in keys if k in out))\"",
+      "expect": {
+        "key": "rl_autoplay_fields",
+        "op": "==",
+        "value": 5
+      },
+      "type": "契约",
+      "layer": "L5",
+      "rev": "aa716c5"
     },
     {
       "id": "AC-M0-1",
@@ -129,7 +353,23 @@
   ],
   "retired": [],
   "allowed_commands": [
+    "python -c \"import os; p='art/ART.md'; t=open(p,encoding='utf-8').read() if os.path.exists(p) else ''; print('art_exists= %d'%int(os.path.exists(p))); print('realistic= %d'%int(('写实' in t) or ('realistic' in t.lower()))); print('topdown= %d'%int(('俯视' in t) or ('top-down' in t.lower())))\"",
+    "python -c \"import os; p='docs/design/roguelike-assets.md'; t=open(p,encoding='utf-8').read() if os.path.exists(p) else ''; print('assets_doc= %d'%int(os.path.exists(p))); print('has_skill= %d'%int('skill_' in t)); print('has_buff= %d'%int('buff_' in t)); print('has_merchant= %d'%int('merchant' in t)); print('has_weapon= %d'%int('weapon_' in t))\"",
+    "python -c \"import glob,os; png=glob.glob('client/Art/Sprites/*.png'); miss=[p for p in png if not os.path.exists(p+'.import')]; print('png_files= %d'%len(png)); print('missing_import= %d'%len(miss))\"",
+    "python -c \"import os; p='docs/design/roguelike-assets.md'; t=open(p,encoding='utf-8').read() if os.path.exists(p) else ''; print('enemy_a= %d'%int('enemy_a' in t)); print('enemy_b= %d'%int('enemy_b' in t)); print('enemy_c= %d'%int('enemy_c' in t)); print('enemy_listed= %d'%int(all(k in t for k in ['enemy_a','enemy_b','enemy_c'])))\"",
+    "python -c \"import os; fs=['client/Art/Sprites/enemy_a_hit_01.png','client/Art/Sprites/enemy_b_hit_01.png','client/Art/Sprites/enemy_c_hit_01.png']; print('enemy_pngs= %d'%sum(1 for f in fs if os.path.exists(f))); print('enemy_imports_ok= %d'%sum(1 for f in fs if os.path.exists(f) and os.path.exists(f+'.import')))\"",
+    "python -c \"import os; doc='docs/design/roguelike-core.md'; print('doc_exists= %d'%int(os.path.exists(doc))); text=open(doc,encoding='utf-8').read() if os.path.exists(doc) else ''; print('draft_ok= %d'%int(('草稿' in text) and ('0.1.0' in text))); need=[['核心循环'],['房间'],['升级'],['技能'],['buff','增益'],['商人'],['武器'],['待确认']]; print('missing_topics= %d'%sum(1 for alt in need if not any(a in text for a in alt)))\"",
+    "python -c \"import json,jsonschema,os; d='shared/data/roguelike.json'; s='shared/data/roguelike.schema.json'; print('cfg_exists= %d'%int(os.path.exists(d))); print('schema_exists= %d'%int(os.path.exists(s))); errs=len(list(jsonschema.Draft202012Validator(json.load(open(s,encoding='utf-8'))).iter_errors(json.load(open(d,encoding='utf-8'))))) if (os.path.exists(d) and os.path.exists(s)) else -1; print('schema_errors= %d'%errs)\"",
+    "python -c \"import os; doc='docs/design/roguelike-core.md'; text=open(doc,encoding='utf-8').read() if os.path.exists(doc) else ''; need=['状态：','负责人：','范围：','关联配置：','版本：','需求摘要','玩法规则','数值与配置','素材清单','验收与不做','待确认']; print('missing_fields= %d'%sum(1 for n in need if n not in text))\"",
+    "python -c \"import glob,re; pat=re.compile(r'Godot|Node2D|func main\\(|CREATE TABLE'); print('forbidden_hits= %d'%sum(1 for p in glob.glob('docs/design/*.md') for line in open(p,encoding='utf-8',errors='replace') if pat.search(line)))\"",
+    "python -c \"import os; doc='docs/design/roguelike-core.md'; text=open(doc,encoding='utf-8').read() if os.path.exists(doc) else ''; print('reviewed= %d'%int('已评审' in text)); print('v020= %d'%int('0.2.0' in text))\"",
     "python -c \"print('global_ver= 1')\"",
+    "python -c \"import subprocess,os,re; env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); out=r.stdout+r.stderr; m=re.search(r'Failed:\\s+(\\d+),\\s+Passed:\\s+(\\d+)',out); print('failed= %d'%(int(m.group(1)) if m else -1)); print('passed= %d'%(int(m.group(2)) if m else -1))\"",
+    "python -c \"import glob,re,os; files=[f for f in glob.glob('client/Core/**/*.cs',recursive=True) if os.sep+'obj'+os.sep not in f]; text='\\n'.join(open(f,encoding='utf-8',errors='replace').read() for f in files); print('godot_hits= %d'%len(re.findall(r'Godot',text))); print('nondet_hits= %d'%len(re.findall(r'DateTime\\.UtcNow|new Random\\(',text)))\"",
+    "python -c \"import subprocess,os,re; env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); out=r.stdout+r.stderr; keys=['rl_room_clear','rl_levelup','rl_skill_choices','rl_buff_pick','rl_merchant_buy','rl_weapon_upgrade','rl_restart','rl_run_end']; hit=[k for k in keys if re.search(k+r'= ',out)]; print('rl_markers= %d'%len(hit)); print('rl_markers_ok= %d'%int(len(hit)==len(keys)))\"",
+    "python -c \"import glob,re,subprocess; g=glob.glob(r'D:\\dingwenhao\\Godot_v4.8*\\Godot_v4.8*\\*_console.exe'); r=subprocess.run([g[0],'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=600) if g else None; out=((r.stdout or '')+(r.stderr or '')) if r else ''; print('godot_exit= %d'%(r.returncode if r else -1)); print('run_end= %d'%int('autoplay run_end' in out))\"",
+    "python -c \"import subprocess; r=subprocess.run('dotnet build client/Client.csproj',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace'); out=(r.stdout or '')+(r.stderr or ''); print('build_exit= %d'%r.returncode); print('build_errors= %d'%len([l for l in out.splitlines() if ' error ' in l.lower()]))\"",
+    "python -c \"import glob,re,subprocess; g=glob.glob(r'D:\\dingwenhao\\Godot_v4.8*\\Godot_v4.8*\\*_console.exe'); r=subprocess.run([g[0],'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=600) if g else None; out=((r.stdout or '')+(r.stderr or '')) if r else ''; keys=['rooms_cleared=','level_ups=','skills_picked=','buffs_picked=','merchant_buys=']; print('rl_autoplay_fields= %d'%sum(1 for k in keys if k in out))\"",
     "python -c \"import glob,os,re,subprocess; g=glob.glob(r'D:\\dingwenhao\\Godot_v4.8*\\Godot_v4.8*\\*_console.exe'); r=subprocess.run([g[0],'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace') if g else None; out=r.stdout if r else ''; m=re.search(r'run_end duration_ms= (\\d+)',out); res=re.search(r'result= (\\w+)',out); lines=[l for l in open('client/Logs/run.log',encoding='utf-8') if 'run_end' in l] if os.path.exists('client/Logs/run.log') else []; print('godot_exit= %d'%(r.returncode if r else -1)); print('run_end_lines= %d'%len(lines)); print('autoplay_line_found= %d'%int(m is not None)); print('autoplay_duration_ms= %s'%(m.group(1) if m else '999999999')); print('autoplay_result= %s'%(res.group(1) if res else 'none'))\"",
     "python -c \"import os,re,subprocess; env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj --filter FullyQualifiedName~Combat',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); o=r.stdout+r.stderr; m=re.search(r'Failed:\\s+(\\d+), Passed:\\s+(\\d+)',o); a=re.search(r'enemy_hurt_hp= (\\d+)',o); b=re.search(r'hp_from_config= (\\w+)',o); print('test_exit= %d'%r.returncode); print('failed= %s'%(m.group(1) if m else 'unparsed')); print('passed= %s'%(m.group(2) if m else 'unparsed')); print('enemy_hurt_hp= %s'%(a.group(1) if a else 'missing')); print('hp_from_config= %s'%(b.group(1) if b else 'missing'))\"",
     "python -c \"import glob,os,re,subprocess; cs=[p.replace(os.sep,'/') for p in glob.glob('client/Core/**/*.cs',recursive=True)]; cs=[p for p in cs if '/obj/' not in p and '/bin/' not in p]; print('godot_hits_in_core= %d'%sum(1 for p in cs for line in open(p,encoding='utf-8',errors='replace') if 'Godot' in line)); env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); o=r.stdout+r.stderr; m=re.search(r'Failed:\\s+(\\d+), Passed:\\s+(\\d+)',o); print('test_exit= %d'%r.returncode); print('failed= %s'%(m.group(1) if m else 'unparsed')); print('passed= %s'%(m.group(2) if m else 'unparsed'))\"",

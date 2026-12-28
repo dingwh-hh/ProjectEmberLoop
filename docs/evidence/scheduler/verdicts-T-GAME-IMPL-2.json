@@ -1,0 +1,85 @@
+[
+  {
+    "ac_id": "AC-I4",
+    "result": "pass",
+    "executed_by_task": "T-GAME-IMPL-2",
+    "owner_group": "G-IMPL",
+    "ac_rev": "d30a0e6",
+    "run_id": "T-GAME-IMPL-2",
+    "build_head": "d54209d",
+    "ran_at": "2026-12-28T22:58:59+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-I4-T-GAME-IMPL-2.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import glob,re,subprocess; g=glob.glob(r'D:\\dingwenhao\\Godot_v4.8*\\Godot_v4.8*\\*_console.exe'); r=subprocess.run([g[0],'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=600) if g else None; out=((r.stdout or '')+(r.stderr or '')) if r else ''; print('godot_exit= %d'%(r.returncode if r else -1)); print('run_end= %d'%int('autoplay run_end' in out))\"",
+    "expect": {
+      "key": "run_end",
+      "op": "==",
+      "value": 1
+    },
+    "exit_code": 0,
+    "observed": {
+      "godot_exit": 0,
+      "run_end": 1
+    },
+    "build": {
+      "head": "d54209d",
+      "dirty": true
+    },
+    "duration_ms": 758
+  },
+  {
+    "ac_id": "AC-I5",
+    "result": "pass",
+    "executed_by_task": "T-GAME-IMPL-2",
+    "owner_group": "G-IMPL",
+    "ac_rev": "410d072",
+    "run_id": "T-GAME-IMPL-2",
+    "build_head": "d54209d",
+    "ran_at": "2026-12-28T22:58:59+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-I5-T-GAME-IMPL-2.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import subprocess; r=subprocess.run('dotnet build client/Client.csproj',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace'); out=(r.stdout or '')+(r.stderr or ''); print('build_exit= %d'%r.returncode); print('build_errors= %d'%len([l for l in out.splitlines() if ' error ' in l.lower()]))\"",
+    "expect": {
+      "key": "build_exit",
+      "op": "==",
+      "value": 0
+    },
+    "exit_code": 0,
+    "observed": {
+      "build_exit": 0,
+      "build_errors": 0
+    },
+    "build": {
+      "head": "d54209d",
+      "dirty": true
+    },
+    "duration_ms": 1151
+  },
+  {
+    "ac_id": "AC-I6",
+    "result": "pass",
+    "executed_by_task": "T-GAME-IMPL-2",
+    "owner_group": "G-IMPL",
+    "ac_rev": "aa716c5",
+    "run_id": "T-GAME-IMPL-2",
+    "build_head": "d54209d",
+    "ran_at": "2026-12-28T22:58:59+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-I6-T-GAME-IMPL-2.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import glob,re,subprocess; g=glob.glob(r'D:\\dingwenhao\\Godot_v4.8*\\Godot_v4.8*\\*_console.exe'); r=subprocess.run([g[0],'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=600) if g else None; out=((r.stdout or '')+(r.stderr or '')) if r else ''; keys=['rooms_cleared=','level_ups=','skills_picked=','buffs_picked=','merchant_buys=']; print('rl_autoplay_fields= %d'%sum(1 for k in keys if k in out))\"",
+    "expect": {
+      "key": "rl_autoplay_fields",
+      "op": "==",
+      "value": 5
+    },
+    "exit_code": 0,
+    "observed": {
+      "rl_autoplay_fields": 5
+    },
+    "build": {
+      "head": "d54209d",
+      "dirty": true
+    },
+    "duration_ms": 720
+  }
+]

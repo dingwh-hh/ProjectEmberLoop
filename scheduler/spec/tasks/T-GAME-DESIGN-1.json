@@ -1,0 +1,25 @@
+{
+  "id": "T-GAME-DESIGN-1",
+  "type": "doc",
+  "goal": "为 ProjectEmberLoop 新玩法（俯视角肉鸽 2D 射击）写设计文档 docs/design/roguelike-core.md 与配置表 shared/data/roguelike.json + roguelike.schema.json",
+  "inputs": [
+    "docs/research/refs-capybara-slotbound.md",
+    "docs/design/enemy-hurt.md",
+    "docs/design/combat-loop.md",
+    "shared/data/combat.json"
+  ],
+  "depends_on": [],
+  "ac_refs": ["AC-R1", "AC-R2", "AC-R3", "AC-R4"],
+  "budget": {
+    "max_steps": 30,
+    "max_tokens": 200000,
+    "max_minutes": 40,
+    "max_retries": 1
+  },
+  "assignee": {
+    "agent": "scheduler-worker",
+    "model": "amr/deepseek-v4.1-flash#max",
+    "variant": "max"
+  },
+  "status": "pending"
+}

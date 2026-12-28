@@ -1,0 +1,24 @@
+AC: AC-A2
+result: pass
+run_id: T-GAME-ART-1
+ac_rev: a1ac3c3
+executed_by_task: T-GAME-ART-1
+owner_group: G-ART
+ran_at: 2026-12-28T22:46:20+08:00
+build: head=d54209d dirty=true
+command: python -c "import os; p='docs/design/roguelike-assets.md'; t=open(p,encoding='utf-8').read() if os.path.exists(p) else ''; print('assets_doc= %d'%int(os.path.exists(p))); print('has_skill= %d'%int('skill_' in t)); print('has_buff= %d'%int('buff_' in t)); print('has_merchant= %d'%int('merchant' in t)); print('has_weapon= %d'%int('weapon_' in t))"
+expect: {"key": "assets_doc", "op": "==", "value": 1}
+check: assets_doc: got=1 == want=1 -> OK
+exit_code: 0
+duration_ms: 1414
+observed: {"assets_doc": 1, "has_skill": 1, "has_buff": 1, "has_merchant": 1, "has_weapon": 1}
+
+--- stdout ---
+assets_doc= 1
+has_skill= 1
+has_buff= 1
+has_merchant= 1
+has_weapon= 1
+
+--- stderr ---
+

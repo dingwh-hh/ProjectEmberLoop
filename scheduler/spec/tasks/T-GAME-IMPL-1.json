@@ -1,0 +1,29 @@
+{
+  "id": "T-GAME-IMPL-1",
+  "type": "feature",
+  "goal": "按设计文档在 client/Core 实现肉鸽核心玩法并补测试",
+  "inputs": [
+    "docs/design/roguelike-core.md",
+    "shared/data/roguelike.json"
+  ],
+  "depends_on": [
+    "T-GAME-DESIGN-2"
+  ],
+  "ac_refs": [
+    "AC-I1",
+    "AC-I2",
+    "AC-I3"
+  ],
+  "budget": {
+    "max_steps": 60,
+    "max_tokens": 300000,
+    "max_minutes": 90,
+    "max_retries": 1
+  },
+  "assignee": {
+    "agent": "scheduler-worker",
+    "model": "amr/deepseek-v4.1-flash#max",
+    "variant": "max"
+  },
+  "status": "pending"
+}

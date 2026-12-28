@@ -1,0 +1,114 @@
+[
+  {
+    "ac_id": "AC-R1",
+    "result": "pass",
+    "executed_by_task": "T-GAME-DESIGN-1",
+    "owner_group": "G-DESIGN",
+    "ac_rev": "0c8a4e8",
+    "run_id": "T-GAME-DESIGN-1",
+    "build_head": "d54209d",
+    "ran_at": "2026-12-28T22:17:17+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-R1-T-GAME-DESIGN-1.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import os; doc='docs/design/roguelike-core.md'; print('doc_exists= %d'%int(os.path.exists(doc))); text=open(doc,encoding='utf-8').read() if os.path.exists(doc) else ''; print('draft_ok= %d'%int(('草稿' in text) and ('0.1.0' in text))); need=[['核心循环'],['房间'],['升级'],['技能'],['buff','增益'],['商人'],['武器'],['待确认']]; print('missing_topics= %d'%sum(1 for alt in need if not any(a in text for a in alt)))\"",
+    "expect": {
+      "key": "missing_topics",
+      "op": "==",
+      "value": 0
+    },
+    "exit_code": 0,
+    "observed": {
+      "doc_exists": 1,
+      "draft_ok": 1,
+      "missing_topics": 0
+    },
+    "build": {
+      "head": "d54209d",
+      "dirty": true
+    },
+    "duration_ms": 473
+  },
+  {
+    "ac_id": "AC-R2",
+    "result": "pass",
+    "executed_by_task": "T-GAME-DESIGN-1",
+    "owner_group": "G-DESIGN",
+    "ac_rev": "e8d8140",
+    "run_id": "T-GAME-DESIGN-1",
+    "build_head": "d54209d",
+    "ran_at": "2026-12-28T22:17:17+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-R2-T-GAME-DESIGN-1.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import json,jsonschema,os; d='shared/data/roguelike.json'; s='shared/data/roguelike.schema.json'; print('cfg_exists= %d'%int(os.path.exists(d))); print('schema_exists= %d'%int(os.path.exists(s))); errs=len(list(jsonschema.Draft202012Validator(json.load(open(s,encoding='utf-8'))).iter_errors(json.load(open(d,encoding='utf-8'))))) if (os.path.exists(d) and os.path.exists(s)) else -1; print('schema_errors= %d'%errs)\"",
+    "expect": {
+      "key": "schema_errors",
+      "op": "==",
+      "value": 0
+    },
+    "exit_code": 0,
+    "observed": {
+      "cfg_exists": 1,
+      "schema_exists": 1,
+      "schema_errors": 0
+    },
+    "build": {
+      "head": "d54209d",
+      "dirty": true
+    },
+    "duration_ms": 1441
+  },
+  {
+    "ac_id": "AC-R3",
+    "result": "pass",
+    "executed_by_task": "T-GAME-DESIGN-1",
+    "owner_group": "G-DESIGN",
+    "ac_rev": "4d54cde",
+    "run_id": "T-GAME-DESIGN-1",
+    "build_head": "d54209d",
+    "ran_at": "2026-12-28T22:17:17+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-R3-T-GAME-DESIGN-1.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import os; doc='docs/design/roguelike-core.md'; text=open(doc,encoding='utf-8').read() if os.path.exists(doc) else ''; need=['状态：','负责人：','范围：','关联配置：','版本：','需求摘要','玩法规则','数值与配置','素材清单','验收与不做','待确认']; print('missing_fields= %d'%sum(1 for n in need if n not in text))\"",
+    "expect": {
+      "key": "missing_fields",
+      "op": "==",
+      "value": 0
+    },
+    "exit_code": 0,
+    "observed": {
+      "missing_fields": 0
+    },
+    "build": {
+      "head": "d54209d",
+      "dirty": true
+    },
+    "duration_ms": 381
+  },
+  {
+    "ac_id": "AC-R4",
+    "result": "pass",
+    "executed_by_task": "T-GAME-DESIGN-1",
+    "owner_group": "G-DESIGN",
+    "ac_rev": "aa4d913",
+    "run_id": "T-GAME-DESIGN-1",
+    "build_head": "d54209d",
+    "ran_at": "2026-12-28T22:17:17+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-R4-T-GAME-DESIGN-1.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import glob,re; pat=re.compile(r'Godot|Node2D|func main\\(|CREATE TABLE'); print('forbidden_hits= %d'%sum(1 for p in glob.glob('docs/design/*.md') for line in open(p,encoding='utf-8',errors='replace') if pat.search(line)))\"",
+    "expect": {
+      "key": "forbidden_hits",
+      "op": "==",
+      "value": 0
+    },
+    "exit_code": 0,
+    "observed": {
+      "forbidden_hits": 0
+    },
+    "build": {
+      "head": "d54209d",
+      "dirty": true
+    },
+    "duration_ms": 377
+  }
+]

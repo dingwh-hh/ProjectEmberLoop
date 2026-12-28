@@ -1,0 +1,60 @@
+[
+  {
+    "ac_id": "AC-A4",
+    "result": "pass",
+    "executed_by_task": "T-GAME-ART-2",
+    "owner_group": "G-ART",
+    "ac_rev": "572a583",
+    "run_id": "T-GAME-ART-2",
+    "build_head": "d54209d",
+    "ran_at": "2026-12-28T23:16:59+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-A4-T-GAME-ART-2.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import os; p='docs/design/roguelike-assets.md'; t=open(p,encoding='utf-8').read() if os.path.exists(p) else ''; print('enemy_a= %d'%int('enemy_a' in t)); print('enemy_b= %d'%int('enemy_b' in t)); print('enemy_c= %d'%int('enemy_c' in t)); print('enemy_listed= %d'%int(all(k in t for k in ['enemy_a','enemy_b','enemy_c'])))\"",
+    "expect": {
+      "key": "enemy_listed",
+      "op": "==",
+      "value": 1
+    },
+    "exit_code": 0,
+    "observed": {
+      "enemy_a": 1,
+      "enemy_b": 1,
+      "enemy_c": 1,
+      "enemy_listed": 1
+    },
+    "build": {
+      "head": "d54209d",
+      "dirty": true
+    },
+    "duration_ms": 414
+  },
+  {
+    "ac_id": "AC-A5",
+    "result": "pass",
+    "executed_by_task": "T-GAME-ART-2",
+    "owner_group": "G-ART",
+    "ac_rev": "d75aad1",
+    "run_id": "T-GAME-ART-2",
+    "build_head": "d54209d",
+    "ran_at": "2026-12-28T23:16:59+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-A5-T-GAME-ART-2.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import os; fs=['client/Art/Sprites/enemy_a_hit_01.png','client/Art/Sprites/enemy_b_hit_01.png','client/Art/Sprites/enemy_c_hit_01.png']; print('enemy_pngs= %d'%sum(1 for f in fs if os.path.exists(f))); print('enemy_imports_ok= %d'%sum(1 for f in fs if os.path.exists(f) and os.path.exists(f+'.import')))\"",
+    "expect": {
+      "key": "enemy_pngs",
+      "op": "==",
+      "value": 3
+    },
+    "exit_code": 0,
+    "observed": {
+      "enemy_pngs": 3,
+      "enemy_imports_ok": 3
+    },
+    "build": {
+      "head": "d54209d",
+      "dirty": true
+    },
+    "duration_ms": 415
+  }
+]

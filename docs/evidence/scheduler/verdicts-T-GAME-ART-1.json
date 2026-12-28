@@ -1,0 +1,90 @@
+[
+  {
+    "ac_id": "AC-A1",
+    "result": "pass",
+    "executed_by_task": "T-GAME-ART-1",
+    "owner_group": "G-ART",
+    "ac_rev": "41bc352",
+    "run_id": "T-GAME-ART-1",
+    "build_head": "d54209d",
+    "ran_at": "2026-12-28T22:46:20+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-A1-T-GAME-ART-1.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import os; p='art/ART.md'; t=open(p,encoding='utf-8').read() if os.path.exists(p) else ''; print('art_exists= %d'%int(os.path.exists(p))); print('realistic= %d'%int(('写实' in t) or ('realistic' in t.lower()))); print('topdown= %d'%int(('俯视' in t) or ('top-down' in t.lower())))\"",
+    "expect": {
+      "key": "realistic",
+      "op": "==",
+      "value": 1
+    },
+    "exit_code": 0,
+    "observed": {
+      "art_exists": 1,
+      "realistic": 1,
+      "topdown": 1
+    },
+    "build": {
+      "head": "d54209d",
+      "dirty": true
+    },
+    "duration_ms": 495
+  },
+  {
+    "ac_id": "AC-A2",
+    "result": "pass",
+    "executed_by_task": "T-GAME-ART-1",
+    "owner_group": "G-ART",
+    "ac_rev": "a1ac3c3",
+    "run_id": "T-GAME-ART-1",
+    "build_head": "d54209d",
+    "ran_at": "2026-12-28T22:46:20+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-A2-T-GAME-ART-1.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import os; p='docs/design/roguelike-assets.md'; t=open(p,encoding='utf-8').read() if os.path.exists(p) else ''; print('assets_doc= %d'%int(os.path.exists(p))); print('has_skill= %d'%int('skill_' in t)); print('has_buff= %d'%int('buff_' in t)); print('has_merchant= %d'%int('merchant' in t)); print('has_weapon= %d'%int('weapon_' in t))\"",
+    "expect": {
+      "key": "assets_doc",
+      "op": "==",
+      "value": 1
+    },
+    "exit_code": 0,
+    "observed": {
+      "assets_doc": 1,
+      "has_skill": 1,
+      "has_buff": 1,
+      "has_merchant": 1,
+      "has_weapon": 1
+    },
+    "build": {
+      "head": "d54209d",
+      "dirty": true
+    },
+    "duration_ms": 1414
+  },
+  {
+    "ac_id": "AC-A3",
+    "result": "pass",
+    "executed_by_task": "T-GAME-ART-1",
+    "owner_group": "G-ART",
+    "ac_rev": "70d74d9",
+    "run_id": "T-GAME-ART-1",
+    "build_head": "d54209d",
+    "ran_at": "2026-12-28T22:46:20+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-A3-T-GAME-ART-1.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import glob,os; png=glob.glob('client/Art/Sprites/*.png'); miss=[p for p in png if not os.path.exists(p+'.import')]; print('png_files= %d'%len(png)); print('missing_import= %d'%len(miss))\"",
+    "expect": {
+      "key": "missing_import",
+      "op": "==",
+      "value": 0
+    },
+    "exit_code": 0,
+    "observed": {
+      "png_files": 19,
+      "missing_import": 0
+    },
+    "build": {
+      "head": "d54209d",
+      "dirty": true
+    },
+    "duration_ms": 437
+  }
+]

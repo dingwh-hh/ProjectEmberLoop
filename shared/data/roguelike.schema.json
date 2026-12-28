@@ -1,0 +1,488 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ProjectEmberLoop roguelike config",
+  "description": "肉鸽核心玩法配置（Chapter / 房间 / 技能 / buff / 商人 / 武器 / 敌人奖励 / 局内规则）唯一契约；改字段或约束须递增 version 并同步 docs/design/roguelike-core.md。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "run", "enemyRewards", "chapters", "rooms", "skills", "buffs", "merchant", "weapons"],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "配置版本，改 schema 字段时递增"
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["startingWeaponId", "startingGold", "maxLevel", "levelUpBaseXp", "levelUpXpStep", "levelUpChoiceCount", "buffPickupRadius", "doorRadius"],
+      "properties": {
+        "startingWeaponId": {
+          "type": "string",
+          "pattern": "^weapon\\.[a-z0-9_]+$",
+          "description": "起始武器 id（须在 weapons[].id 中）"
+        },
+        "startingGold": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999,
+          "description": "初始金币"
+        },
+        "maxLevel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99,
+          "description": "玩家等级上限"
+        },
+        "levelUpBaseXp": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9999,
+          "description": "1→2 级所需经验"
+        },
+        "levelUpXpStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999,
+          "description": "每级经验增量（阈值 = base + (L-1) * step）"
+        },
+        "levelUpChoiceCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "每次升级技能选项数（固定三选一 = 3）"
+        },
+        "buffPickupRadius": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999,
+          "description": "buff 拾取半径（逻辑单位，1 单位 = 1 px）"
+        },
+        "doorRadius": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999,
+          "description": "出口触发半径（逻辑单位，1 单位 = 1 px）"
+        }
+      }
+    },
+    "enemyRewards": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "xp", "gold"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^enemy\\.[a-c]$",
+            "description": "敌人 id（对应 combat.json 的 enemies[].id）"
+          },
+          "xp": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9999,
+            "description": "击杀经验"
+          },
+          "gold": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9999,
+            "description": "击杀金币"
+          }
+        }
+      }
+    },
+    "chapters": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "roomIds"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^chapter\\.[a-z0-9_]+$",
+            "description": "章节 id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "章节显示名"
+          },
+          "roomIds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "pattern": "^room\\.[a-z0-9_]+$"
+            },
+            "description": "章节关卡序列（引用 rooms[].id，长度即该章关卡数）"
+          }
+        }
+      }
+    },
+    "rooms": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 99,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "type", "enemyPool", "enemyCount", "spawnIntervalMs", "enemyHpPercent", "enemyDamagePercent", "enemySpeedPercent", "exit", "buffPoints"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^room\\.[a-z0-9_]+$",
+            "description": "房间 id"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["battle", "elite", "shop"],
+            "description": "房间类型"
+          },
+          "enemyPool": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 3,
+            "items": {
+              "type": "string",
+              "pattern": "^enemy\\.[a-c]$"
+            },
+            "description": "敌人池（battle/elite 至少 1 项，shop 必须为空）"
+          },
+          "enemyCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99,
+            "description": "本房间敌人总数（battle/elite 至少 1，shop 必须为 0）"
+          },
+          "spawnIntervalMs": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 60000,
+            "description": "刷怪间隔（毫秒）"
+          },
+          "enemyHpPercent": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 1000,
+            "description": "敌人生命倍率（%，100 = 基础）"
+          },
+          "enemyDamagePercent": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 1000,
+            "description": "敌人伤害倍率（%，100 = 基础）"
+          },
+          "enemySpeedPercent": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 300,
+            "description": "敌人速度倍率（%，100 = 基础）"
+          },
+          "exit": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["x", "y"],
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9999,
+                "description": "出口坐标 x（逻辑单位，1 单位 = 1 px）"
+              },
+              "y": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9999,
+                "description": "出口坐标 y（逻辑单位，1 单位 = 1 px）"
+              }
+            }
+          },
+          "buffPoints": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["buffId", "x", "y"],
+              "properties": {
+                "buffId": {
+                  "type": "string",
+                  "pattern": "^buff\\.[a-z0-9_]+$",
+                  "description": "buff id（须在 buffs[].id 中）"
+                },
+                "x": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9999,
+                  "description": "点位坐标 x（逻辑单位，1 单位 = 1 px）"
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9999,
+                  "description": "点位坐标 y（逻辑单位，1 单位 = 1 px）"
+                }
+              }
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": { "type": { "const": "shop" } },
+              "required": ["type"]
+            },
+            "then": {
+              "properties": {
+                "enemyCount": { "const": 0 },
+                "enemyPool": { "maxItems": 0 }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": { "type": { "enum": ["battle", "elite"] } },
+              "required": ["type"]
+            },
+            "then": {
+              "properties": {
+                "enemyCount": { "minimum": 1 },
+                "enemyPool": { "minItems": 1 }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "skills": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "family", "effect", "value", "maxStacks", "description"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^skill\\.[a-z0-9_]+$",
+            "description": "技能 id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30,
+            "description": "技能显示名"
+          },
+          "family": {
+            "type": "string",
+            "enum": ["firepower", "pierce", "survival", "mobility", "economy"],
+            "description": "系别"
+          },
+          "effect": {
+            "type": "string",
+            "enum": ["damagePercent", "fireRatePercent", "pierce", "projectileCount", "maxHp", "armor", "lifeOnKill", "moveSpeedPercent", "xpGainPercent", "goldGainPercent"],
+            "description": "效果类型（语义见 roguelike-core.md 4.4 表）"
+          },
+          "value": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999,
+            "description": "每层效果数值"
+          },
+          "maxStacks": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99,
+            "description": "层数上限"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "技能描述"
+          }
+        }
+      }
+    },
+    "buffs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "effect", "value", "maxStacks", "description"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^buff\\.[a-z0-9_]+$",
+            "description": "buff id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30,
+            "description": "buff 显示名"
+          },
+          "effect": {
+            "type": "string",
+            "enum": ["maxHp", "armor", "moveSpeedPercent"],
+            "description": "效果类型"
+          },
+          "value": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999,
+            "description": "每层数值"
+          },
+          "maxStacks": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99,
+            "description": "层数上限"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "描述"
+          }
+        }
+      }
+    },
+    "merchant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "interactRadius", "stock"],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999,
+          "description": "商人固定坐标 x（逻辑单位，1 单位 = 1 px）"
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999,
+          "description": "商人固定坐标 y（逻辑单位，1 单位 = 1 px）"
+        },
+        "interactRadius": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999,
+          "description": "商人交互半径（逻辑单位，1 单位 = 1 px）"
+        },
+        "stock": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "pattern": "^weapon\\.[a-z0-9_]+$"
+          },
+          "description": "商人货架（武器 id 列表，须在 weapons[].id 中）"
+        }
+      }
+    },
+    "weapons": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "price", "levels", "upgradeCosts"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^weapon\\.[a-z0-9_]+$",
+            "description": "武器 id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30,
+            "description": "武器显示名"
+          },
+          "price": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99999,
+            "description": "购买价格（金币）"
+          },
+          "levels": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["damage", "cooldownMs", "bulletSpeed", "knockback", "pellets", "spreadDeg"],
+              "properties": {
+                "damage": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 999,
+                  "description": "单发伤害"
+                },
+                "cooldownMs": {
+                  "type": "integer",
+                  "minimum": 50,
+                  "maximum": 5000,
+                  "description": "开火冷却（毫秒）"
+                },
+                "bulletSpeed": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9999,
+                  "description": "子弹速度（逻辑单位/秒，1 单位 = 1 px）"
+                },
+                "knockback": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 999,
+                  "description": "命中击退幅度（逻辑单位，1 单位 = 1 px）"
+                },
+                "pellets": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9,
+                  "description": "每发弹丸数"
+                },
+                "spreadDeg": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 180,
+                  "description": "总散布角（度，0 = 无散布）"
+                }
+              }
+            },
+            "description": "等级表：等级 1 为初始属性，逐级对应升级"
+          },
+          "upgradeCosts": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 19,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 99999
+            },
+            "description": "升级费用表（upgradeCosts[0] 为 1→2 级费用；长度须 = levels 长度 - 1）"
+          }
+        }
+      }
+    }
+  }
+}

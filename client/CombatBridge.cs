@@ -3,14 +3,14 @@ using System.IO;
 using System.Text;
 using Core.Combat;
 using Core.Config;
+using Core.Roguelike;
 using Godot;
 
 /// <summary>
-/// Godot-facing adapter around Core's <see cref="CombatLoop"/> (docs/design/combat-loop.md,
-/// docs/design/enemy-hurt.md). Presentation (main.gd) never re-implements combat rules: it only
-/// forwards player input, reads state for drawing, and asks this bridge to write the single
-/// <c>run_end duration_ms= &lt;ms&gt;</c> line to client/Logs/run.log once per run.
-/// All tunables come from shared/data/combat.json via <see cref="CombatConfig.Load"/>.
+/// Godot-facing adapter around Core's <see cref="RoguelikeRun"/> (docs/design/roguelike-core.md).
+/// Presentation (main.gd) never re-implements the rules: it forwards player input, reads state for
+/// drawing, and asks this bridge to run the headless autoplay smoke run.
+/// All tunables come from shared/data/roguelike.json and shared/data/combat.json.
 /// </summary>
 [GlobalClass]
 public partial class CombatBridge : RefCounted
@@ -18,49 +18,87 @@ public partial class CombatBridge : RefCounted
     public const int DefaultSeed = 20261228;
     private const float MinDistance = 1e-4f;
     private const int MaxAutoplayTicks = 10_000_000;
+    private const float WallMargin = 70f;
 
-    private CombatLoop? _loop;
+    private RoguelikeConfig? _rogueConfig;
+    private RoguelikeRun? _run;
     private int _mapWidth;
     private int _mapHeight;
     private int _contactRadius;
-    private int _killTarget;
     private bool _logWritten;
 
-    /// <summary>Loads combat.json (relative to the Godot project) and starts a run with <see cref="DefaultSeed"/>.</summary>
+    // Presentation-side counters driven by Core events.
+    private int _roomsCleared;
+    private int _levelUps;
+    private int _skillsPicked;
+    private int _buffsPicked;
+    private int _merchantBuys;
+
+    // Buff point bookkeeping: Core exposes only RemainingBuffPoints, so the bridge tracks which
+    // ground points are still on the floor for drawing and for autoplay routing.
+    private readonly List<string> _buffPointIds = new();
+    private readonly List<float> _buffPointX = new();
+    private readonly List<float> _buffPointY = new();
+    private readonly List<bool> _buffPointPicked = new();
+    private int _buffPointUnpicked;
+
+    // Current room key (chapter:room) and per-room autoplay flags.
+    private string _roomKey = string.Empty;
+    private bool _autoplayMerchantDone;
+
+    // ---------- init / step ----------
+
+    /// <summary>Loads the configs (relative to the Godot project) and starts a run with <see cref="DefaultSeed"/>.</summary>
     public void Init() => InitWithSeed(DefaultSeed);
 
-    /// <summary>Loads combat.json and starts a run with an explicit seed (same seed reproduces the run).</summary>
+    /// <summary>Loads the configs and starts a run with an explicit seed (same seed reproduces the run).</summary>
     public void InitWithSeed(int seed)
     {
         string clientDir = ProjectSettings.GlobalizePath("res://");
-        string configPath = Path.GetFullPath(Path.Combine(clientDir, "..", "shared", "data", "combat.json"));
-        CombatConfig cfg = CombatConfig.Load(configPath);
-        _loop = new CombatLoop(cfg, seed);
-        _mapWidth = cfg.Map.Width;
-        _mapHeight = cfg.Map.Height;
-        _contactRadius = cfg.Player.ContactRadius;
-        _killTarget = cfg.Run.KillTarget;
-        _logWritten = false;
+        string dataDir = Path.GetFullPath(Path.Combine(clientDir, "..", "shared", "data"));
+        CombatConfig combat = CombatConfig.Load(Path.Combine(dataDir, "combat.json"));
+        RoguelikeConfig rogue = RoguelikeConfig.Load(Path.Combine(dataDir, "roguelike.json"));
+        _rogueConfig = rogue;
+        _run = new RoguelikeRun(rogue, combat, seed);
+        _mapWidth = combat.Map.Width;
+        _mapHeight = combat.Map.Height;
+        _contactRadius = combat.Player.ContactRadius;
+        ResetPresentationState();
+        _roomKey = string.Empty;
+        SyncRoomState();
+        DrainEvents(); // clears the initial RoomEntered event
     }
 
     /// <summary>Advances one 20 ms tick with a manual move input (unit vector components, -1..1).</summary>
-    public void Step(float moveX, float moveY) => RequireLoop().Step(moveX, moveY);
+    public void Step(float moveX, float moveY)
+    {
+        RoguelikeRun run = RequireRun();
+        run.Step(moveX, moveY);
+        SyncRoomState();
+        DrainEvents();
+    }
 
-    public bool IsFinished() => RequireLoop().IsFinished;
+    // ---------- run state ----------
 
-    public long ElapsedMs() => RequireLoop().ElapsedMs;
+    public bool IsFinished() => RequireRun().IsFinished;
 
-    public int Kills() => RequireLoop().Kills;
+    public bool IsPaused() => RequireRun().IsPaused;
 
-    public string RunResultName() => RequireLoop().Result.ToString();
+    public string OutcomeName() => RequireRun().Outcome.ToString();
 
-    public float PlayerX() => RequireLoop().Player.X;
+    public string RunResultName() => OutcomeName();
 
-    public float PlayerY() => RequireLoop().Player.Y;
+    public long ElapsedMs() => RequireRun().ElapsedMs;
 
-    public int PlayerHp() => RequireLoop().Player.Hp;
+    public int Kills() => RequireRun().Kills;
 
-    public int PlayerMaxHp() => RequireLoop().Player.MaxHp;
+    public float PlayerX() => RequireRun().Player.X;
+
+    public float PlayerY() => RequireRun().Player.Y;
+
+    public int PlayerHp() => RequireRun().Player.Hp;
+
+    public int PlayerMaxHp() => RequireRun().Player.MaxHp;
 
     public int MapWidth() => _mapWidth;
 
@@ -68,54 +106,330 @@ public partial class CombatBridge : RefCounted
 
     public int ContactRadius() => _contactRadius;
 
-    public int KillTarget() => _killTarget;
+    public int Level() => RequireRun().Level;
 
-    public int EnemyCount() => RequireLoop().Enemies.Count;
+    public int Xp() => RequireRun().Xp;
 
-    public string EnemyId(int index) => RequireLoop().Enemies[index].Id;
+    public int XpToNextLevel() => RequireRun().XpToNextLevel;
 
-    public float EnemyX(int index) => RequireLoop().Enemies[index].X;
+    public int Gold() => RequireRun().Gold;
 
-    public float EnemyY(int index) => RequireLoop().Enemies[index].Y;
+    public int ChapterIndex() => RequireRun().ChapterIndex;
 
-    public int EnemyHp(int index) => RequireLoop().Enemies[index].Hp;
+    public int RoomIndex() => RequireRun().RoomIndex;
 
-    public int EnemyMaxHp(int index) => RequireLoop().Enemies[index].MaxHp;
+    public string ChapterName()
+    {
+        RoguelikeRun run = RequireRun();
+        return _rogueConfig is null ? string.Empty : _rogueConfig.Chapters[run.ChapterIndex].Name;
+    }
 
-    public bool EnemyFlashing(int index) => RequireLoop().Enemies[index].HitFlashRemainingMs > 0f;
+    public string RoomId() => RequireRun().CurrentRoomId;
 
-    public int BulletCount() => RequireLoop().Bullets.Count;
+    public string RoomType() => RequireRun().CurrentRoom.Type;
 
-    public float BulletX(int index) => RequireLoop().Bullets[index].X;
+    public bool RoomCleared() => RequireRun().RoomCleared;
 
-    public float BulletY(int index) => RequireLoop().Bullets[index].Y;
+    public bool DoorOpen() => RequireRun().DoorOpen;
+
+    public bool MerchantOpen() => RequireRun().MerchantOpen;
+
+    public int ExitX() => RequireRun().CurrentRoom.Exit.X;
+
+    public int ExitY() => RequireRun().CurrentRoom.Exit.Y;
+
+    public int DoorRadius() => _rogueConfig is null ? 0 : _rogueConfig.Run.DoorRadius;
+
+    public int MerchantX() => _rogueConfig is null ? 0 : _rogueConfig.Merchant.X;
+
+    public int MerchantY() => _rogueConfig is null ? 0 : _rogueConfig.Merchant.Y;
+
+    public int MerchantInteractRadius() => _rogueConfig is null ? 0 : _rogueConfig.Merchant.InteractRadius;
+
+    /// <summary>True when the player stands inside the merchant interact radius of a shop room.</summary>
+    public bool PlayerCanOpenMerchant()
+    {
+        RoguelikeRun run = RequireRun();
+        if (run.IsFinished || run.CurrentRoom.Type != "shop" || _rogueConfig is null)
+        {
+            return false;
+        }
+
+        float dx = run.Player.X - _rogueConfig.Merchant.X;
+        float dy = run.Player.Y - _rogueConfig.Merchant.Y;
+        return dx * dx + dy * dy <= (float)_rogueConfig.Merchant.InteractRadius * _rogueConfig.Merchant.InteractRadius;
+    }
+
+    public int RoomsCleared() => _roomsCleared;
+
+    public int LevelUps() => _levelUps;
+
+    public int SkillsPicked() => _skillsPicked;
+
+    public int BuffsPicked() => _buffsPicked;
+
+    public int MerchantBuys() => _merchantBuys;
+
+    // ---------- weapon / merchant ----------
+
+    public string CurrentWeaponId() => RequireRun().CurrentWeaponId;
+
+    public string CurrentWeaponName() => RequireRun().CurrentWeapon.Name;
+
+    public int WeaponLevel() => RequireRun().WeaponLevel;
+
+    public int WeaponMaxLevel() => RequireRun().CurrentWeapon.Levels.Count;
+
+    public string WeaponIcon() => WeaponIconPath(RequireRun().CurrentWeaponId);
+
+    /// <summary>Gold needed for the next upgrade (RG-13), or -1 when the current weapon is max level.</summary>
+    public int UpgradeCost()
+    {
+        RoguelikeRun run = RequireRun();
+        RoguelikeWeaponConfig weapon = run.CurrentWeapon;
+        if (run.WeaponLevel >= weapon.Levels.Count)
+        {
+            return -1;
+        }
+
+        int costIndex = run.WeaponLevel - 1;
+        return costIndex >= 0 && costIndex < weapon.UpgradeCosts.Count ? weapon.UpgradeCosts[costIndex] : -1;
+    }
+
+    public int StockCount() => _rogueConfig is null ? 0 : _rogueConfig.Merchant.Stock.Count;
+
+    public string StockId(int index)
+    {
+        if (_rogueConfig is null || index < 0 || index >= _rogueConfig.Merchant.Stock.Count)
+        {
+            return string.Empty;
+        }
+
+        return _rogueConfig.Merchant.Stock[index];
+    }
+
+    public string StockName(int index) => FindWeapon(StockId(index))?.Name ?? string.Empty;
+
+    public int StockPrice(int index) => FindWeapon(StockId(index))?.Price ?? 0;
+
+    public bool StockOwned(int index) => string.Equals(StockId(index), RequireRun().CurrentWeaponId, StringComparison.Ordinal);
+
+    public string StockIcon(int index) => WeaponIconPath(StockId(index));
+
+    public bool OpenShop()
+    {
+        bool opened = RequireRun().OpenMerchant();
+        if (opened)
+        {
+            DrainEvents();
+        }
+
+        return opened;
+    }
+
+    public void CloseShop() => RequireRun().CloseMerchant();
+
+    public bool BuyStock(int index)
+    {
+        string weaponId = StockId(index);
+        if (string.IsNullOrEmpty(weaponId))
+        {
+            return false;
+        }
+
+        bool bought = RequireRun().BuyWeapon(weaponId);
+        if (bought)
+        {
+            DrainEvents();
+        }
+
+        return bought;
+    }
+
+    public bool UpgradeWeapon()
+    {
+        bool upgraded = RequireRun().UpgradeCurrentWeapon();
+        if (upgraded)
+        {
+            DrainEvents();
+        }
+
+        return upgraded;
+    }
+
+    // ---------- skill choice ----------
+
+    public int ChoiceCount() => RequireRun().CurrentChoice?.SkillIds.Count ?? 0;
+
+    public int ChoiceLevel() => RequireRun().CurrentChoice?.Level ?? 0;
+
+    public string ChoiceSkillId(int index) => ChoiceIdAt(index);
+
+    public string ChoiceSkillName(int index)
+    {
+        RoguelikeSkillConfig? skill = FindSkill(ChoiceIdAt(index));
+        return skill?.Name ?? string.Empty;
+    }
+
+    public string ChoiceSkillDesc(int index) => FindSkill(ChoiceIdAt(index))?.Description ?? string.Empty;
+
+    public string ChoiceSkillFamily(int index) => FindSkill(ChoiceIdAt(index))?.Family ?? string.Empty;
+
+    public string ChoiceSkillIcon(int index) => SkillIconPath(ChoiceIdAt(index));
+
+    public int ChoiceSkillStacks(int index) => RequireRun().GetSkillStacks(ChoiceIdAt(index));
+
+    public int ChoiceSkillMaxStacks(int index) => FindSkill(ChoiceIdAt(index))?.MaxStacks ?? 0;
+
+    public bool PickChoice(int index)
+    {
+        RoguelikeRun run = RequireRun();
+        PendingSkillChoice? choice = run.CurrentChoice;
+        if (choice is null || index < 0 || index >= choice.SkillIds.Count)
+        {
+            return false;
+        }
+
+        bool picked = run.ChooseSkill(choice.SkillIds[index]);
+        if (picked)
+        {
+            DrainEvents();
+        }
+
+        return picked;
+    }
+
+    // ---------- buff points ----------
+
+    public int BuffPointCount() => _buffPointPicked.Count;
+
+    public string BuffPointId(int index) => index >= 0 && index < _buffPointIds.Count ? _buffPointIds[index] : string.Empty;
+
+    public float BuffPointX(int index) => index >= 0 && index < _buffPointX.Count ? _buffPointX[index] : 0f;
+
+    public float BuffPointY(int index) => index >= 0 && index < _buffPointY.Count ? _buffPointY[index] : 0f;
+
+    public bool BuffPointPicked(int index) => index >= 0 && index < _buffPointPicked.Count && _buffPointPicked[index];
+
+    public string BuffPointIcon(int index) => BuffIconPath(BuffPointId(index));
+
+    // ---------- owned skills / buffs (HUD) ----------
+
+    public int OwnedSkillCount() => CountOwnedSkills();
+
+    public string OwnedSkillName(int displayIndex)
+    {
+        RoguelikeSkillConfig? skill = OwnedSkillAt(displayIndex);
+        return skill?.Name ?? string.Empty;
+    }
+
+    public int OwnedSkillStacks(int displayIndex)
+    {
+        RoguelikeSkillConfig? skill = OwnedSkillAt(displayIndex);
+        return skill is null ? 0 : RequireRun().GetSkillStacks(skill.Id);
+    }
+
+    public string OwnedSkillIcon(int displayIndex)
+    {
+        RoguelikeSkillConfig? skill = OwnedSkillAt(displayIndex);
+        return skill is null ? string.Empty : SkillIconPath(skill.Id);
+    }
+
+    public int OwnedBuffCount() => CountOwnedBuffs();
+
+    public string OwnedBuffName(int displayIndex)
+    {
+        RoguelikeBuffConfig? buff = OwnedBuffAt(displayIndex);
+        return buff?.Name ?? string.Empty;
+    }
+
+    public int OwnedBuffStacks(int displayIndex)
+    {
+        RoguelikeBuffConfig? buff = OwnedBuffAt(displayIndex);
+        return buff is null ? 0 : RequireRun().GetBuffStacks(buff.Id);
+    }
+
+    public string OwnedBuffIcon(int displayIndex)
+    {
+        RoguelikeBuffConfig? buff = OwnedBuffAt(displayIndex);
+        return buff is null ? string.Empty : BuffIconPath(buff.Id);
+    }
+
+    // ---------- enemies / bullets ----------
+
+    public int EnemyCount() => RequireRun().Enemies.Count;
+
+    public string EnemyId(int index) => RequireRun().Enemies[index].Id;
+
+    public float EnemyX(int index) => RequireRun().Enemies[index].X;
+
+    public float EnemyY(int index) => RequireRun().Enemies[index].Y;
+
+    public int EnemyHp(int index) => RequireRun().Enemies[index].Hp;
+
+    public int EnemyMaxHp(int index) => RequireRun().Enemies[index].MaxHp;
+
+    public bool EnemyFlashing(int index) => RequireRun().Enemies[index].HitFlashRemainingMs > 0f;
+
+    public int BulletCount() => RequireRun().Bullets.Count;
+
+    public float BulletX(int index) => RequireRun().Bullets[index].X;
+
+    public float BulletY(int index) => RequireRun().Bullets[index].Y;
+
+    // ---------- restart ----------
+
+    /// <summary>RG-16: resets the whole run after a win or a loss; returns false while still running.</summary>
+    public bool RestartRun()
+    {
+        RoguelikeRun run = RequireRun();
+        if (!run.Restart())
+        {
+            return false;
+        }
+
+        ResetPresentationState();
+        _roomKey = string.Empty;
+        SyncRoomState();
+        DrainEvents();
+        return true;
+    }
+
+    // ---------- run log / headless autoplay ----------
 
     /// <summary>
-    /// Headless autoplay (combat-loop.md §2.2 step 3): advances the whole run synchronously,
-    /// moving away from the nearest alive enemy along the opposite direction (no move when no enemy
-    /// is alive), then writes the run_end log line. Returns the log line plus result/kills summary.
+    /// Headless autoplay smoke run: clears every room, picks the first offered skill on each level-up,
+    /// collects ground buff points, visits the merchant to upgrade / buy weapons, and stops when the run
+    /// ends (Won or Lost). Returns the summary lines printed by main.gd.
     /// </summary>
     public string RunAutoplayToEnd()
     {
-        CombatLoop loop = RequireLoop();
+        RoguelikeRun run = RequireRun();
         int guard = 0;
-        while (!loop.IsFinished && guard++ < MaxAutoplayTicks)
+        while (!run.IsFinished && guard++ < MaxAutoplayTicks)
         {
-            (float moveX, float moveY) = ComputeAutoplayMove(loop);
-            loop.Step(moveX, moveY);
+            AutoplayTick(run);
         }
 
-        string line = WriteRunLog();
-        return line
-            + " result= " + loop.Result.ToString()
-            + " kills= " + loop.Kills.ToString(CultureInfo.InvariantCulture);
+        WriteRunLog();
+        var inv = CultureInfo.InvariantCulture;
+        string outcome = run.Outcome.ToString();
+        string summary = "autoplay run_end result= " + outcome
+            + " rooms_cleared= " + _roomsCleared.ToString(inv)
+            + " level_ups= " + _levelUps.ToString(inv)
+            + " skills_picked= " + _skillsPicked.ToString(inv)
+            + " buffs_picked= " + _buffsPicked.ToString(inv)
+            + " merchant_buys= " + _merchantBuys.ToString(inv);
+        // AC-M0-1 compatibility: keep the legacy `run_end duration_ms= <ms>` token on stdout and in run.log.
+        string legacy = "autoplay run_end duration_ms= " + run.ElapsedMs.ToString(inv) + " result= " + outcome;
+        return legacy + "\n" + summary;
     }
 
     /// <summary>Appends <c>run_end duration_ms= &lt;ms&gt;</c> to client/Logs/run.log once per run and returns the line.</summary>
     public string WriteRunLog()
     {
-        CombatLoop loop = RequireLoop();
-        string line = "run_end duration_ms= " + loop.ElapsedMs.ToString(CultureInfo.InvariantCulture);
+        RoguelikeRun run = RequireRun();
+        string line = "run_end duration_ms= " + run.ElapsedMs.ToString(CultureInfo.InvariantCulture);
         if (!_logWritten)
         {
             string clientDir = ProjectSettings.GlobalizePath("res://");
@@ -129,42 +443,495 @@ public partial class CombatBridge : RefCounted
         return line;
     }
 
-    private static (float MoveX, float MoveY) ComputeAutoplayMove(CombatLoop loop)
+    // ---------- autoplay policy ----------
+
+    private void AutoplayTick(RoguelikeRun run)
     {
-        PlayerState player = loop.Player;
-        EnemyState? nearest = null;
+        if (run.CurrentChoice is not null)
+        {
+            PickChoice(0);
+            return;
+        }
+
+        RoguelikeRoomConfig room = run.CurrentRoom;
+
+        // Shop room: walk to the merchant once, do the trades, then leave through the exit.
+        if (room.Type == "shop" && !_autoplayMerchantDone)
+        {
+            if (_rogueConfig is null)
+            {
+                _autoplayMerchantDone = true;
+                return;
+            }
+
+            if (!run.OpenMerchant())
+            {
+                if (!MoveTowardAndStep(run, _rogueConfig.Merchant.X, _rogueConfig.Merchant.Y))
+                {
+                    _autoplayMerchantDone = true; // standing on the merchant but interaction refused
+                }
+
+                return;
+            }
+
+            DrainEvents();
+            AutoplayMerchantTrades(run);
+            return;
+        }
+
+        // Battle / elite room not yet cleared: kite away from the enemies while the weapon auto-fires.
+        if (room.Type != "shop" && !run.DoorOpen)
+        {
+            (float moveX, float moveY) = ComputeCombatMove(run);
+            run.Step(moveX, moveY);
+            SyncRoomState();
+            DrainEvents();
+            return;
+        }
+
+        // Room cleared (or shop after trading): collect remaining buff points, then head to the exit.
+        int buffIndex = NearestUnpickedBuffPoint(run.Player.X, run.Player.Y);
+        if (buffIndex >= 0)
+        {
+            MoveTowardAndStep(run, _buffPointX[buffIndex], _buffPointY[buffIndex]);
+            return;
+        }
+
+        MoveTowardAndStep(run, room.Exit.X, room.Exit.Y);
+    }
+
+    /// <summary>Returns false when the target is already reached (caller stops steering toward it).</summary>
+    private bool MoveTowardAndStep(RoguelikeRun run, float targetX, float targetY)
+    {
+        float dx = targetX - run.Player.X;
+        float dy = targetY - run.Player.Y;
+        float dist = MathF.Sqrt(dx * dx + dy * dy);
+        if (dist <= MinDistance)
+        {
+            run.Step(0f, 0f);
+            SyncRoomState();
+            DrainEvents();
+            return false;
+        }
+
+        run.Step(dx / dist, dy / dist);
+        SyncRoomState();
+        DrainEvents();
+        return true;
+    }
+
+    private void AutoplayMerchantTrades(RoguelikeRun run)
+    {
+        int guard = 0;
+        bool acted = true;
+        while (acted && guard++ < 64)
+        {
+            acted = false;
+            if (run.UpgradeCurrentWeapon())
+            {
+                DrainEvents();
+                acted = true;
+                continue;
+            }
+
+            if (_rogueConfig is null)
+            {
+                break;
+            }
+
+            foreach (string weaponId in _rogueConfig.Merchant.Stock)
+            {
+                if (string.Equals(weaponId, run.CurrentWeaponId, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                if (run.BuyWeapon(weaponId))
+                {
+                    DrainEvents();
+                    acted = true;
+                    break;
+                }
+            }
+        }
+
+        run.CloseMerchant();
+        _autoplayMerchantDone = true;
+    }
+
+    private int NearestUnpickedBuffPoint(float x, float y)
+    {
+        int best = -1;
         float bestSquared = float.MaxValue;
-        foreach (EnemyState enemy in loop.Enemies)
+        for (int i = 0; i < _buffPointPicked.Count; i++)
+        {
+            if (_buffPointPicked[i])
+            {
+                continue;
+            }
+
+            float dx = _buffPointX[i] - x;
+            float dy = _buffPointY[i] - y;
+            float squared = dx * dx + dy * dy;
+            if (squared < bestSquared)
+            {
+                bestSquared = squared;
+                best = i;
+            }
+        }
+
+        return best;
+    }
+
+    private (float MoveX, float MoveY) ComputeCombatMove(RoguelikeRun run)
+    {
+        PlayerState player = run.Player;
+        float vx = 0f;
+        float vy = 0f;
+        bool anyEnemy = false;
+        foreach (EnemyState enemy in run.Enemies)
         {
             if (enemy.IsDead)
             {
                 continue;
             }
 
-            float dx = enemy.X - player.X;
-            float dy = enemy.Y - player.Y;
-            float squared = dx * dx + dy * dy;
-            if (squared < bestSquared)
+            float dx = player.X - enemy.X;
+            float dy = player.Y - enemy.Y;
+            float dist = MathF.Sqrt(dx * dx + dy * dy);
+            if (dist <= MinDistance)
             {
-                bestSquared = squared;
-                nearest = enemy;
+                continue;
+            }
+
+            float weight = 1f / MathF.Max(dist, 1f);
+            vx += dx / dist * weight;
+            vy += dy / dist * weight;
+            anyEnemy = true;
+        }
+
+        if (!anyEnemy)
+        {
+            // Waiting for the next spawn: drift back to the room center.
+            float cx = _mapWidth * 0.5f - player.X;
+            float cy = _mapHeight * 0.5f - player.Y;
+            float cd = MathF.Sqrt(cx * cx + cy * cy);
+            return cd > 8f ? (cx / cd, cy / cd) : (0f, 0f);
+        }
+
+        // Soft wall avoidance so the kite slides along the border instead of pinning into a corner.
+        if (player.X < WallMargin)
+        {
+            vx += (WallMargin - player.X) / WallMargin;
+        }
+        else if (player.X > _mapWidth - WallMargin)
+        {
+            vx -= (player.X - (_mapWidth - WallMargin)) / WallMargin;
+        }
+
+        if (player.Y < WallMargin)
+        {
+            vy += (WallMargin - player.Y) / WallMargin;
+        }
+        else if (player.Y > _mapHeight - WallMargin)
+        {
+            vy -= (player.Y - (_mapHeight - WallMargin)) / WallMargin;
+        }
+
+        float length = MathF.Sqrt(vx * vx + vy * vy);
+        return length > MinDistance ? (vx / length, vy / length) : (0f, 0f);
+    }
+
+    // ---------- state sync / events ----------
+
+    private void ResetPresentationState()
+    {
+        _roomsCleared = 0;
+        _levelUps = 0;
+        _skillsPicked = 0;
+        _buffsPicked = 0;
+        _merchantBuys = 0;
+        _logWritten = false;
+        _autoplayMerchantDone = false;
+        _buffPointUnpicked = 0;
+    }
+
+    private void SyncRoomState()
+    {
+        RoguelikeRun run = RequireRun();
+        string key = run.ChapterIndex.ToString(CultureInfo.InvariantCulture)
+            + ":" + run.RoomIndex.ToString(CultureInfo.InvariantCulture);
+        if (!string.Equals(key, _roomKey, StringComparison.Ordinal))
+        {
+            _roomKey = key;
+            _autoplayMerchantDone = false;
+            _buffPointIds.Clear();
+            _buffPointX.Clear();
+            _buffPointY.Clear();
+            _buffPointPicked.Clear();
+            foreach (RoguelikeBuffPointConfig point in run.CurrentRoom.BuffPoints)
+            {
+                _buffPointIds.Add(point.BuffId);
+                _buffPointX.Add(point.X);
+                _buffPointY.Add(point.Y);
+                _buffPointPicked.Add(false);
+            }
+
+            _buffPointUnpicked = _buffPointPicked.Count;
+        }
+
+        ReconcileBuffPoints(run);
+    }
+
+    /// <summary>
+    /// Core only exposes RemainingBuffPoints; when it drops, the nearest still-unpicked point to the
+    /// player is the one that was just consumed (pickup requires distance &lt;= buffPickupRadius).
+    /// </summary>
+    private void ReconcileBuffPoints(RoguelikeRun run)
+    {
+        int remaining = run.RemainingBuffPoints;
+        while (_buffPointUnpicked > remaining)
+        {
+            int best = NearestUnpickedBuffPoint(run.Player.X, run.Player.Y);
+            if (best < 0)
+            {
+                break;
+            }
+
+            _buffPointPicked[best] = true;
+            _buffPointUnpicked--;
+        }
+    }
+
+    private void DrainEvents()
+    {
+        RoguelikeRun run = RequireRun();
+        foreach (RoguelikeEvent ev in run.DrainEvents())
+        {
+            switch (ev)
+            {
+                case RoomEnteredEvent:
+                    break;
+                case RoomClearedEvent:
+                    _roomsCleared++;
+                    break;
+                case LevelUpEvent:
+                    _levelUps++;
+                    break;
+                case SkillChosenEvent:
+                    _skillsPicked++;
+                    break;
+                case BuffPickedEvent picked when picked.Applied:
+                    _buffsPicked++;
+                    break;
+                case WeaponBoughtEvent:
+                case WeaponUpgradedEvent:
+                    _merchantBuys++;
+                    break;
+            }
+        }
+    }
+
+    // ---------- lookups / helpers ----------
+
+    private RoguelikeWeaponConfig? FindWeapon(string weaponId)
+    {
+        if (_rogueConfig is null || string.IsNullOrEmpty(weaponId))
+        {
+            return null;
+        }
+
+        foreach (RoguelikeWeaponConfig weapon in _rogueConfig.Weapons)
+        {
+            if (string.Equals(weapon.Id, weaponId, StringComparison.Ordinal))
+            {
+                return weapon;
             }
         }
 
-        if (nearest is null)
-        {
-            return (0f, 0f);
-        }
-
-        float distance = MathF.Sqrt(bestSquared);
-        if (distance <= MinDistance)
-        {
-            return (0f, 0f);
-        }
-
-        return ((player.X - nearest.X) / distance, (player.Y - nearest.Y) / distance);
+        return null;
     }
 
-    private CombatLoop RequireLoop() =>
-        _loop ?? throw new InvalidOperationException("CombatBridge.InitWithSeed must be called before use");
+    private RoguelikeSkillConfig? FindSkill(string skillId)
+    {
+        if (_rogueConfig is null || string.IsNullOrEmpty(skillId))
+        {
+            return null;
+        }
+
+        foreach (RoguelikeSkillConfig skill in _rogueConfig.Skills)
+        {
+            if (string.Equals(skill.Id, skillId, StringComparison.Ordinal))
+            {
+                return skill;
+            }
+        }
+
+        return null;
+    }
+
+    private RoguelikeBuffConfig? FindBuff(string buffId)
+    {
+        if (_rogueConfig is null || string.IsNullOrEmpty(buffId))
+        {
+            return null;
+        }
+
+        foreach (RoguelikeBuffConfig buff in _rogueConfig.Buffs)
+        {
+            if (string.Equals(buff.Id, buffId, StringComparison.Ordinal))
+            {
+                return buff;
+            }
+        }
+
+        return null;
+    }
+
+    private string ChoiceIdAt(int index)
+    {
+        PendingSkillChoice? choice = RequireRun().CurrentChoice;
+        if (choice is null || index < 0 || index >= choice.SkillIds.Count)
+        {
+            return string.Empty;
+        }
+
+        return choice.SkillIds[index];
+    }
+
+    private int CountOwnedSkills()
+    {
+        int count = 0;
+        if (_rogueConfig is null)
+        {
+            return 0;
+        }
+
+        foreach (RoguelikeSkillConfig skill in _rogueConfig.Skills)
+        {
+            if (RequireRun().GetSkillStacks(skill.Id) > 0)
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    private RoguelikeSkillConfig? OwnedSkillAt(int displayIndex)
+    {
+        if (_rogueConfig is null || displayIndex < 0)
+        {
+            return null;
+        }
+
+        int seen = 0;
+        foreach (RoguelikeSkillConfig skill in _rogueConfig.Skills)
+        {
+            if (RequireRun().GetSkillStacks(skill.Id) > 0)
+            {
+                if (seen == displayIndex)
+                {
+                    return skill;
+                }
+
+                seen++;
+            }
+        }
+
+        return null;
+    }
+
+    private int CountOwnedBuffs()
+    {
+        int count = 0;
+        if (_rogueConfig is null)
+        {
+            return 0;
+        }
+
+        foreach (RoguelikeBuffConfig buff in _rogueConfig.Buffs)
+        {
+            if (RequireRun().GetBuffStacks(buff.Id) > 0)
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    private RoguelikeBuffConfig? OwnedBuffAt(int displayIndex)
+    {
+        if (_rogueConfig is null || displayIndex < 0)
+        {
+            return null;
+        }
+
+        int seen = 0;
+        foreach (RoguelikeBuffConfig buff in _rogueConfig.Buffs)
+        {
+            if (RequireRun().GetBuffStacks(buff.Id) > 0)
+            {
+                if (seen == displayIndex)
+                {
+                    return buff;
+                }
+
+                seen++;
+            }
+        }
+
+        return null;
+    }
+
+    private string SkillIconPath(string skillId)
+    {
+        RoguelikeSkillConfig? skill = FindSkill(skillId);
+        return skill is null ? string.Empty : "res://Art/Sprites/skill_" + CamelToSnake(skill.Effect) + ".png";
+    }
+
+    private string BuffIconPath(string buffId)
+    {
+        RoguelikeBuffConfig? buff = FindBuff(buffId);
+        return buff is null ? string.Empty : "res://Art/Sprites/buff_" + CamelToSnake(buff.Effect) + ".png";
+    }
+
+    private static string WeaponIconPath(string weaponId)
+    {
+        if (string.IsNullOrEmpty(weaponId))
+        {
+            return string.Empty;
+        }
+
+        string shortId = weaponId.StartsWith("weapon.", StringComparison.Ordinal) ? weaponId.Substring(7) : weaponId;
+        return "res://Art/Sprites/weapon_" + shortId + ".png";
+    }
+
+    private static string CamelToSnake(string text)
+    {
+        var sb = new StringBuilder(text.Length + 4);
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (char.IsUpper(c))
+            {
+                if (i > 0)
+                {
+                    sb.Append('_');
+                }
+
+                sb.Append(char.ToLowerInvariant(c));
+            }
+            else
+            {
+                sb.Append(c);
+            }
+        }
+
+        return sb.ToString();
+    }
+
+    private RoguelikeRun RequireRun() =>
+        _run ?? throw new InvalidOperationException("CombatBridge.InitWithSeed must be called before use");
 }

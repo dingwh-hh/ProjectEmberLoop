@@ -1,0 +1,30 @@
+{
+  "id": "T-GAME-DESIGN-2",
+  "type": "doc",
+  "goal": "设计文档 roguelike-core.md 评审回填为已评审 0.2.0 + 13 条待确认按用户裁定回填",
+  "inputs": [
+    "docs/design/roguelike-core.md"
+  ],
+  "depends_on": [
+    "T-GAME-DESIGN-1"
+  ],
+  "ac_refs": [
+    "AC-R1",
+    "AC-R2",
+    "AC-R3",
+    "AC-R4",
+    "AC-R5"
+  ],
+  "budget": {
+    "max_steps": 20,
+    "max_tokens": 120000,
+    "max_minutes": 30,
+    "max_retries": 1
+  },
+  "assignee": {
+    "agent": "scheduler-worker",
+    "model": "amr/deepseek-v4.1-flash#max",
+    "variant": "max"
+  },
+  "status": "pending"
+}

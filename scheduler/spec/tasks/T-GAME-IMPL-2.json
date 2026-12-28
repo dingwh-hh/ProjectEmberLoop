@@ -1,0 +1,31 @@
+{
+  "id": "T-GAME-IMPL-2",
+  "type": "feature",
+  "goal": "把新玩法接到 Godot 表现层并跑无头 autoplay 冒烟",
+  "inputs": [
+    "client/Core/Roguelike/RoguelikeRun.cs",
+    "docs/design/roguelike-core.md",
+    "docs/design/roguelike-assets.md"
+  ],
+  "depends_on": [
+    "T-GAME-IMPL-1",
+    "T-GAME-ART-1"
+  ],
+  "ac_refs": [
+    "AC-I4",
+    "AC-I5",
+    "AC-I6"
+  ],
+  "budget": {
+    "max_steps": 40,
+    "max_tokens": 250000,
+    "max_minutes": 90,
+    "max_retries": 1
+  },
+  "assignee": {
+    "agent": "scheduler-worker",
+    "model": "amr/deepseek-v4.1-flash#max",
+    "variant": "max"
+  },
+  "status": "pending"
+}

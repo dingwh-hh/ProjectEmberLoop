@@ -1,0 +1,21 @@
+AC: AC-I1
+result: pass
+run_id: T-GAME-IMPL-1
+ac_rev: 2dce92c
+executed_by_task: T-GAME-IMPL-1
+owner_group: G-IMPL
+ran_at: 2026-12-28T22:45:42+08:00
+build: head=d54209d dirty=true
+command: python -c "import subprocess,os,re; env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); out=r.stdout+r.stderr; m=re.search(r'Failed:\s+(\d+),\s+Passed:\s+(\d+)',out); print('failed= %d'%(int(m.group(1)) if m else -1)); print('passed= %d'%(int(m.group(2)) if m else -1))"
+expect: {"key": "failed", "op": "==", "value": 0}
+check: failed: got=0 == want=0 -> OK
+exit_code: 0
+duration_ms: 2808
+observed: {"failed": 0, "passed": 47}
+
+--- stdout ---
+failed= 0
+passed= 47
+
+--- stderr ---
+

@@ -1,0 +1,328 @@
+{
+  "run_id": "T-GAME-DESIGN-2",
+  "task_id": "T-GAME-DESIGN-2",
+  "session_id": "ses_d42f7aa9cffeYtGtXnYta0vtGh",
+  "plan": {
+    "steps": [
+      {
+        "id": "p1",
+        "tool": "session",
+        "description": "在 4096 调度服务创建 scheduler-worker 会话并投递 T-GAME-DESIGN-2 简报",
+        "depends_on": []
+      },
+      {
+        "id": "p2",
+        "tool": "wait",
+        "description": "等待 scheduler-worker 会话结束（POST /api/experimental/session/<id>/wait）",
+        "depends_on": [
+          "p1"
+        ]
+      },
+      {
+        "id": "p3",
+        "tool": "verify",
+        "description": "执行 AC-R1..AC-R5 判据（scheduler/verify.py）并写 verdicts-T-GAME-DESIGN-2.json",
+        "depends_on": [
+          "p2"
+        ]
+      }
+    ],
+    "depends_on": [
+      "T-GAME-DESIGN-1"
+    ]
+  },
+  "steps": [
+    {
+      "id": "step-01",
+      "tool": "session",
+      "state": "pending",
+      "result": "task= T-GAME-DESIGN-2 type= doc"
+    },
+    {
+      "id": "step-02",
+      "tool": "session",
+      "state": "dispatched",
+      "result": "session created=ses_d42f7aa9cffeYtGtXnYta0vtGh agent= scheduler-worker; prompt accepted"
+    },
+    {
+      "id": "step-03",
+      "tool": "wait",
+      "state": "done",
+      "result": "session idle; messages=12; last assistant finished"
+    },
+    {
+      "id": "step-04",
+      "tool": "verify",
+      "state": "verifying",
+      "result": "verdicts= 5 (AC-R1..AC-R5)"
+    },
+    {
+      "id": "step-05",
+      "tool": "verify",
+      "state": "done",
+      "result": "verdict= pass"
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool": "read",
+      "args": "{\"path\":\"D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\\\\.delegations\\\\T-GAME-DESIGN-2.md\"}",
+      "status": "success",
+      "result": "1: # T-GAME-DESIGN-2 设计文档评审回填（已评审 0.2.0） 2: 3: ## 任务A 设计文档评审回填（scheduler-worker） 4: 5: **目标**：把 `docs/design/roguelike-core.md` 从草稿 0.1.0 回填为「已评审 0.2.0」，并把 13 条待确认按用户裁定回填。 6: 7: **用户裁定（2026-12-28）**：评审通过；Q-1..Q-13 全部按推荐值 —— 初版只做核心玩法（扩展项不做：爆炸/冰冻/召唤/陷阱技能、能量条、事件房、规则改写技能、重抽/保底、Boss 精英行为、局外解锁）；默认做法：俯视 8 向视角、商人只卖武器、换武器直接替换、选技能/逛商店时时间暂停、失败或通关后可重开；数值按 AI 初值（2 章 9 间房、10 技能、3 种 buff、3 把武器）。 8: 9: **改动**（只改 `docs/design/roguelike-core.md`，UTF-8 带 BOM 保留）： 10: 1. `状态：草稿` → `状态：已评审`；`版本：0.1.0` → `版本：0.2.0`。 …"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\\\\Project\\\\ProjectEmberLoop\\\\docs\\\\design\\\\roguelike-core.md\"}",
+      "status": "success",
+      "result": "1: # roguelike-core（肉鸽核心玩法） 2: 3: 状态：草稿 4: 负责人：本人 5: 范围：俯视角 2D 肉鸽射击玩法的核心循环、房间制关卡与 Chapter 结构、经验 / 升级 / 三选一技能、技能池、地面 buff 点、金币与商人（买武器 / 升级武器）、武器、失败与重开；数值均为 AI 初值，可调；不含美术资源、界面与服务端联机 6: 关联配置：shared/data/roguelike.json 7: 关联 proto：无 8: 版本：0.1.0 9: 10: ## 1. 需求摘要 11: 12: | 项 | 内容 | 13: |---|---| 14: | 需求名 | roguelike-core | 15: | 一句话玩法 | 俯视角 2D 射击肉鸽：人类主角进入房间清空僵尸 → 门开启 → 进入下一间；击杀获得经验与金币，经验满则升级并从 3 个技能中选 1 个；地面固定点位提供血量 / 护甲 / 移速 buff；在固定商人处用金币买武器或升级武器；走完全部 Chapter 的房间即通关，生命归零则本局失败并可重开 | 16: | 触发条件 | 开局…"
+    },
+    {
+      "tool": "glob",
+      "args": "{\"pattern\":\"**/*\",\"path\":\"D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\\\\Project\\\\ProjectEmberLoop\\\\docs\"}",
+      "status": "success",
+      "result": "100 files matching **/* docs\\design/ (2 files) roguelike-core.md, enemy-hit.md docs\\evidence\\gate/ (9 files) all-run-20261228-212018.json, gap-audit-m1.json, m1-machine-capability.json, out-of-scope-m1.json, all-run-20261228-204254.json, ... docs\\evidence\\handoff/ (1 file) 2026-12-28 交接 M1已完成→下一里程碑M2.md docs\\evidence\\m1/ (1 file) review.md docs\\evidence\\scheduler/ (86 files) ac-changelog.jsonl, run-T-GAME-DESIGN-1.json, verdicts-T-GAME-DESIGN-1.json, AC-R4-T-GAME-DESIGN-1.txt, AC-R3-T-GAME-DESIG…"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\\\\Project\\\\ProjectEmberLoop\\\\docs\\\\evidence\\\\scheduler\\\\AC-R1-T-GAME-DESIGN-1.txt\"}",
+      "status": "success",
+      "result": "1: AC: AC-R1 2: result: pass 3: run_id: T-GAME-DESIGN-1 4: ac_rev: 0c8a4e8 5: executed_by_task: T-GAME-DESIGN-1 6: owner_group: G-DESIGN 7: ran_at: 2026-12-28T22:17:17+08:00 8: build: head=d54209d dirty=true 9: command: python -c \"import os; doc='docs/design/roguelike-core.md'; print('doc_exists= %d'%int(os.path.exists(doc))); text=open(doc,encoding='utf-8').read() if os.path.exists(doc) else ''; print('draft_ok= %d'%int(('草稿' in text) and ('0.1.0' in text))); need=[['核心循环'],['房间'],['升级'],['技能']…"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\\\\Project\\\\ProjectEmberLoop\\\\docs\\\\evidence\\\\scheduler\\\\verdicts-T-GAME-DESIGN-1.json\"}",
+      "status": "success",
+      "result": "1: [ 2: { 3: \"ac_id\": \"AC-R1\", 4: \"result\": \"pass\", 5: \"executed_by_task\": \"T-GAME-DESIGN-1\", 6: \"owner_group\": \"G-DESIGN\", 7: \"ac_rev\": \"0c8a4e8\", 8: \"run_id\": \"T-GAME-DESIGN-1\", 9: \"build_head\": \"d54209d\", 10: \"ran_at\": \"2026-12-28T22:17:17+08:00\", 11: \"output_ref\": \"docs/evidence/scheduler/AC-R1-T-GAME-DESIGN-1.txt\", 12: \"source\": \"scheduler/spec/ac.manifest.json\", 13: \"command\": \"python -c \\\"import os; doc='docs/design/roguelike-core.md'; print('doc_exists= %d'%int(os.path.exists(doc))); tex…"
+    },
+    {
+      "tool": "glob",
+      "args": "{\"pattern\":\"*.{ps1,py,mjs,js,cmd,bat,sh}\",\"path\":\"D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\\\\Project\\\\ProjectEmberLoop\"}",
+      "status": "success",
+      "result": "11 files matching *.{ps1,py,mjs,js,cmd,bat,sh} scheduler\\spec\\fixtures\\budget-selftest.mjs scheduler\\verify.py scripts\\hash.ps1 scripts\\verify.ps1 scripts\\version-check.py scheduler\\spec\\fixtures\\verify-s9-s12.mjs scheduler\\spec\\fixtures\\prep-asset-final.mjs scheduler\\spec\\fixtures\\prep-segment-handoff.mjs .opencode\\plugins\\scheduler-task-dispatch.js .opencode\\plugins\\scheduler\\watchdog.mjs .opencode\\plugins\\scheduler\\cli.mjs"
+    },
+    {
+      "tool": "glob",
+      "args": "{\"pattern\":\"**/*\",\"path\":\"D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\\\\Project\\\\ProjectEmberLoop\\\\scheduler\"}",
+      "status": "success",
+      "result": "46 files matching **/* scheduler/ (1 file) verify.py scheduler\\spec/ (6 files) ac.manifest.json, run.schema.json, tasks.json, task.schema.json, watchdog.test.json, watchdog.json scheduler\\spec\\ac\\roguelike/ (3 files) design.json, combat.json, .gitkeep scheduler\\spec\\fixtures/ (30 files) ac.manifest-brief.json, ac.manifest-crud.json, ac.manifest-acceptance.json, tasks-ac-requires.json, ac.manifest-requires.json, ... scheduler\\spec\\fixtures\\ac/ (2 files) brief.json, sample.json scheduler\\spec\\fixt…"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\\\\Project\\\\ProjectEmberLoop\\\\scheduler\\\\spec\\\\ac.manifest.json\"}",
+      "status": "success",
+      "result": "1: { 2: \"acs\": [ 3: { 4: \"id\": \"AC-G1\", 5: \"group\": \"G-SAMPLE\", 6: \"description\": \"全局共享库样本 AC-G1：全局版校验命令输出 global_ver 应为 1（被项目同名覆盖前）\", 7: \"command\": \"python -c \\\"print('global_ver= 1')\\\"\", 8: \"expect\": { 9: \"key\": \"global_ver\", 10: \"op\": \"==\", 11: \"value\": 1 12: }, 13: \"type\": \"契约\", 14: \"layer\": \"L4\", 15: \"rev\": \"6e4dd90\" 16: }, 17: { 18: \"id\": \"AC-M0-1\", 19: \"group\": \"G-COMBAT\", 20: \"description\": \"在 Godot 无头模式下用 --autoplay 打完一整局，日志里出现 run_end 且该局时长 duration_ms 小于 300000\", 21: \"command\": \"pytho…"
+    },
+    {
+      "tool": "grep",
+      "args": "{\"pattern\":\"T-GAME-DESIGN\",\"path\":\"D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\\\\Project\\\\ProjectEmberLoop\\\\scheduler\\\\spec\\\\tasks.json\"}",
+      "status": "success",
+      "result": "Found 0 matches in 0 files"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\\\\Project\\\\ProjectEmberLoop\\\\docs\\\\evidence\\\\scheduler\\\\run-T-GAME-DESIGN-1.json\"}",
+      "status": "success",
+      "result": "1: { 2: \"run_id\": \"T-GAME-DESIGN-1\", 3: \"task_id\": \"T-GAME-DESIGN-1\", 4: \"session_id\": \"ses_d4302c3dbffex4P9aMyAAYmCXV\", 5: \"plan\": { 6: \"steps\": [ 7: { 8: \"id\": \"p1\", 9: \"tool\": \"session\", 10: \"description\": \"在 4096 调度服务创建 scheduler-worker 会话并投递 T-GAME-DESIGN-1 简报\", 11: \"depends_on\": [] 12: }, 13: { 14: \"id\": \"p2\", 15: \"tool\": \"wait\", 16: \"description\": \"等待 scheduler-worker 会话结束（POST /api/experimental/session/<id>/wait）\", 17: \"depends_on\": [ 18: \"p1\" 19: ] 20: }, 21: { 22: \"id\": \"p3\", 23: \"tool…"
+    },
+    {
+      "tool": "shell",
+      "args": "{\"command\":\"$env:PYTHONIOENCODING='utf-8'; python -X utf8 -c \\\"\\nfor f in ['docs/design/combat-loop.md','docs/design/enemy-hurt.md']:\\n t=open(f,encoding='utf-8').read()\\n i=t.find('评审记录')\\n print('===',f,'===')\\n print(t[i-20:i+600] if i>=0 else 'no 评审记录 section')\\n print()\\n\\\"\\n$b=[IO.File]::ReadA…",
+      "status": "success",
+      "result": "=== docs/design/combat-loop.md === tactRadius`。 ## 7. 评审记录 | 评审人 | 日期 | 结论 | |---|---|---| | 本人 | 2026-12-28 | 通过（状态：已评审）：玩法与范围已评审；数值仍为 AI 初值，可调 | === docs/design/enemy-hurt.md === 后续新增未决项在此登记。 ## 7. 评审记录 | 评审人 | 日期 | 结论 | |---|---|---| | 本人 | 2026-12-28 | 通过（状态：已评审）：玩法与范围已评审；数值仍为 AI 初值，可调 | bom_core= EFBBBF bytes= 30006 M client/Art/Sprites/enemy_b_hit_01.png.import M client/project.godot M docs/evidence/scheduler/ac-changelog.jsonl M scheduler/spec/ac.manifest.json ?? docs/design/roguelike-cor…"
+    },
+    {
+      "tool": "edit",
+      "args": "{\"path\":\"D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\\\\Project\\\\ProjectEmberLoop\\\\docs\\\\design\\\\roguelike-core.md\",\"edits\":[{\"oldString\":\"状态：草稿\\n负责人：本人\",\"newString\":\"状态：已评审\\n负责人：本人\"},{\"oldString\":\"版本：0.1.0\\n\",\"newString\":\"版本：0.2.0\\n\"},{\"oldString\":\"| # | 待确认项 | 备选方案 | 需谁拍板 |\\n|---|---|---|---|\\n| Q-1 | 俯视角视觉口径（…",
+      "status": "success",
+      "result": "Edited (+18/-18, 4 edits)."
+    },
+    {
+      "tool": "shell",
+      "args": "{\"command\":\"$env:PYTHONIOENCODING='utf-8'\\n$b=[IO.File]::ReadAllBytes('docs\\\\design\\\\roguelike-core.md'); \\\"doc_bom= {0:X2}{1:X2}{2:X2} bytes= {3}\\\" -f $b[0],$b[1],$b[2],$b.Length\\n$m = Get-Content 'scheduler/spec/ac.manifest.json' -Raw -Encoding UTF8 | ConvertFrom-Json\\nforeach ($a in $m.acs) {\\n i…",
+      "status": "success",
+      "result": "doc_bom= EFBBBF bytes= 30392 === AC-R1 === doc_exists= 1 draft_ok= 0 missing_topics= 0 exit_code= 0 === AC-R2 === cfg_exists= 1 schema_exists= 1 schema_errors= 0 exit_code= 0 === AC-R3 === missing_fields= 0 exit_code= 0 === AC-R4 === forbidden_hits= 0 exit_code= 0 === AC-R5 === reviewed= 1 v020= 1 exit_code= 0 === tail === ## 9. 待确认 | # | 待确认项 | 备选方案 | 裁定 | 需谁拍板 | |---|---|---|---|---| | Q-1 | 俯视角视觉口径（现有 `ART.md` 视角未定） | 俯视 8 向 / 3/4 斜俯视；影响后续素材排期（本期美术先不动） | 已裁定：按推荐值 | 本人 | | Q-2 | 是否加入爆炸 / 冰冻 / …"
+    },
+    {
+      "tool": "shell",
+      "args": "{\"command\":\"python -X utf8 -c \\\"t=open('docs/design/roguelike-core.md',encoding='utf-8').read().splitlines(); print('\\\\n'.join(f'{i+1}: {l}' for i,l in enumerate(t[:9])))\\\"\\ngit status --porcelain=v1\",\"workdir\":\"D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\\\\Project\\\\ProjectEmberLoop\",\"description\":\"Check doc he…",
+      "status": "success",
+      "result": "1: # roguelike-core（肉鸽核心玩法） 2: 3: 状态：已评审 4: 负责人：本人 5: 范围：俯视角 2D 肉鸽射击玩法的核心循环、房间制关卡与 Chapter 结构、经验 / 升级 / 三选一技能、技能池、地面 buff 点、金币与商人（买武器 / 升级武器）、武器、失败与重开；数值均为 AI 初值，可调；不含美术资源、界面与服务端联机 6: 关联配置：shared/data/roguelike.json 7: 关联 proto：无 8: 版本：0.2.0 9: M client/Art/Sprites/enemy_b_hit_01.png.import M client/project.godot M docs/evidence/scheduler/ac-changelog.jsonl M scheduler/spec/ac.manifest.json ?? docs/design/roguelike-core.md ?? docs/evidence/scheduler/AC-R1-T-GAME-DESIGN-1.txt ?? docs/evidence/sch…"
+    }
+  ],
+  "verdicts": [
+    {
+      "ac_id": "AC-R1",
+      "result": "pass",
+      "executed_by_task": "T-GAME-DESIGN-2",
+      "owner_group": "G-DESIGN",
+      "ac_rev": "0c8a4e8",
+      "run_id": "T-GAME-DESIGN-2",
+      "build_head": "d54209d",
+      "ran_at": "2026-12-28T22:26:33+08:00",
+      "output_ref": "docs/evidence/scheduler/AC-R1-T-GAME-DESIGN-2.txt",
+      "source": "scheduler/spec/ac.manifest.json",
+      "command": "python -c \"import os; doc='docs/design/roguelike-core.md'; print('doc_exists= %d'%int(os.path.exists(doc))); text=open(doc,encoding='utf-8').read() if os.path.exists(doc) else ''; print('draft_ok= %d'%int(('草稿' in text) and ('0.1.0' in text))); need=[['核心循环'],['房间'],['升级'],['技能'],['buff','增益'],['商人'],['武器'],['待确认']]; print('missing_topics= %d'%sum(1 for alt in need if not any(a in text for a in alt)))\"",
+      "expect": {
+        "key": "missing_topics",
+        "op": "==",
+        "value": 0
+      },
+      "exit_code": 0,
+      "observed": {
+        "doc_exists": 1,
+        "draft_ok": 0,
+        "missing_topics": 0
+      },
+      "build": {
+        "head": "d54209d",
+        "dirty": true
+      },
+      "duration_ms": 1545
+    },
+    {
+      "ac_id": "AC-R2",
+      "result": "pass",
+      "executed_by_task": "T-GAME-DESIGN-2",
+      "owner_group": "G-DESIGN",
+      "ac_rev": "e8d8140",
+      "run_id": "T-GAME-DESIGN-2",
+      "build_head": "d54209d",
+      "ran_at": "2026-12-28T22:26:33+08:00",
+      "output_ref": "docs/evidence/scheduler/AC-R2-T-GAME-DESIGN-2.txt",
+      "source": "scheduler/spec/ac.manifest.json",
+      "command": "python -c \"import json,jsonschema,os; d='shared/data/roguelike.json'; s='shared/data/roguelike.schema.json'; print('cfg_exists= %d'%int(os.path.exists(d))); print('schema_exists= %d'%int(os.path.exists(s))); errs=len(list(jsonschema.Draft202012Validator(json.load(open(s,encoding='utf-8'))).iter_errors(json.load(open(d,encoding='utf-8'))))) if (os.path.exists(d) and os.path.exists(s)) else -1; print('schema_errors= %d'%errs)\"",
+      "expect": {
+        "key": "schema_errors",
+        "op": "==",
+        "value": 0
+      },
+      "exit_code": 0,
+      "observed": {
+        "cfg_exists": 1,
+        "schema_exists": 1,
+        "schema_errors": 0
+      },
+      "build": {
+        "head": "d54209d",
+        "dirty": true
+      },
+      "duration_ms": 421
+    },
+    {
+      "ac_id": "AC-R3",
+      "result": "pass",
+      "executed_by_task": "T-GAME-DESIGN-2",
+      "owner_group": "G-DESIGN",
+      "ac_rev": "4d54cde",
+      "run_id": "T-GAME-DESIGN-2",
+      "build_head": "d54209d",
+      "ran_at": "2026-12-28T22:26:33+08:00",
+      "output_ref": "docs/evidence/scheduler/AC-R3-T-GAME-DESIGN-2.txt",
+      "source": "scheduler/spec/ac.manifest.json",
+      "command": "python -c \"import os; doc='docs/design/roguelike-core.md'; text=open(doc,encoding='utf-8').read() if os.path.exists(doc) else ''; need=['状态：','负责人：','范围：','关联配置：','版本：','需求摘要','玩法规则','数值与配置','素材清单','验收与不做','待确认']; print('missing_fields= %d'%sum(1 for n in need if n not in text))\"",
+      "expect": {
+        "key": "missing_fields",
+        "op": "==",
+        "value": 0
+      },
+      "exit_code": 0,
+      "observed": {
+        "missing_fields": 0
+      },
+      "build": {
+        "head": "d54209d",
+        "dirty": true
+      },
+      "duration_ms": 389
+    },
+    {
+      "ac_id": "AC-R4",
+      "result": "pass",
+      "executed_by_task": "T-GAME-DESIGN-2",
+      "owner_group": "G-DESIGN",
+      "ac_rev": "aa4d913",
+      "run_id": "T-GAME-DESIGN-2",
+      "build_head": "d54209d",
+      "ran_at": "2026-12-28T22:26:33+08:00",
+      "output_ref": "docs/evidence/scheduler/AC-R4-T-GAME-DESIGN-2.txt",
+      "source": "scheduler/spec/ac.manifest.json",
+      "command": "python -c \"import glob,re; pat=re.compile(r'Godot|Node2D|func main\\(|CREATE TABLE'); print('forbidden_hits= %d'%sum(1 for p in glob.glob('docs/design/*.md') for line in open(p,encoding='utf-8',errors='replace') if pat.search(line)))\"",
+      "expect": {
+        "key": "forbidden_hits",
+        "op": "==",
+        "value": 0
+      },
+      "exit_code": 0,
+      "observed": {
+        "forbidden_hits": 0
+      },
+      "build": {
+        "head": "d54209d",
+        "dirty": true
+      },
+      "duration_ms": 372
+    },
+    {
+      "ac_id": "AC-R5",
+      "result": "pass",
+      "executed_by_task": "T-GAME-DESIGN-2",
+      "owner_group": "G-DESIGN",
+      "ac_rev": "22c19b9",
+      "run_id": "T-GAME-DESIGN-2",
+      "build_head": "d54209d",
+      "ran_at": "2026-12-28T22:26:33+08:00",
+      "output_ref": "docs/evidence/scheduler/AC-R5-T-GAME-DESIGN-2.txt",
+      "source": "scheduler/spec/ac.manifest.json",
+      "command": "python -c \"import os; doc='docs/design/roguelike-core.md'; text=open(doc,encoding='utf-8').read() if os.path.exists(doc) else ''; print('reviewed= %d'%int('已评审' in text)); print('v020= %d'%int('0.2.0' in text))\"",
+      "expect": {
+        "key": "reviewed",
+        "op": "==",
+        "value": 1
+      },
+      "exit_code": 0,
+      "observed": {
+        "reviewed": 1,
+        "v020": 1
+      },
+      "build": {
+        "head": "d54209d",
+        "dirty": true
+      },
+      "duration_ms": 366
+    }
+  ],
+  "usage": {
+    "input_tokens": 632317,
+    "output_tokens": 7795,
+    "total_tokens": 640112,
+    "cost_usd": 0
+  },
+  "timings": {
+    "total_ms": 111147,
+    "steps": [
+      {
+        "id": "dispatch-and-wait",
+        "duration_ms": 108054
+      },
+      {
+        "id": "verify",
+        "duration_ms": 3093
+      }
+    ]
+  },
+  "build": {
+    "head": "d54209d",
+    "dirty": true
+  },
+  "escalations": [],
+  "stuck": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "session_id": "ses_d42f7aa9cffeYtGtXnYta0vtGh",
+      "verdict": "pass",
+      "failed_acs": [],
+      "brief_path": ".delegations/T-GAME-DESIGN-2.md"
+    }
+  ]
+}

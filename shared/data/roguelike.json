@@ -1,0 +1,319 @@
+{
+  "version": 1,
+  "run": {
+    "startingWeaponId": "weapon.pistol",
+    "startingGold": 0,
+    "maxLevel": 20,
+    "levelUpBaseXp": 10,
+    "levelUpXpStep": 5,
+    "levelUpChoiceCount": 3,
+    "buffPickupRadius": 24,
+    "doorRadius": 32
+  },
+  "enemyRewards": [
+    { "id": "enemy.a", "xp": 5, "gold": 3 },
+    { "id": "enemy.b", "xp": 8, "gold": 5 },
+    { "id": "enemy.c", "xp": 12, "gold": 8 }
+  ],
+  "chapters": [
+    {
+      "id": "chapter.1",
+      "name": "第一章 · 街区",
+      "roomIds": ["room.c1_r1", "room.c1_r2", "room.c1_shop", "room.c1_elite"]
+    },
+    {
+      "id": "chapter.2",
+      "name": "第二章 · 地铁站",
+      "roomIds": ["room.c2_r1", "room.c2_r2", "room.c2_shop", "room.c2_r3", "room.c2_elite"]
+    }
+  ],
+  "rooms": [
+    {
+      "id": "room.c1_r1",
+      "type": "battle",
+      "enemyPool": ["enemy.a"],
+      "enemyCount": 4,
+      "spawnIntervalMs": 1500,
+      "enemyHpPercent": 100,
+      "enemyDamagePercent": 100,
+      "enemySpeedPercent": 100,
+      "exit": { "x": 900, "y": 270 },
+      "buffPoints": [
+        { "buffId": "buff.hp", "x": 480, "y": 180 }
+      ]
+    },
+    {
+      "id": "room.c1_r2",
+      "type": "battle",
+      "enemyPool": ["enemy.a", "enemy.b"],
+      "enemyCount": 6,
+      "spawnIntervalMs": 1400,
+      "enemyHpPercent": 100,
+      "enemyDamagePercent": 100,
+      "enemySpeedPercent": 100,
+      "exit": { "x": 900, "y": 270 },
+      "buffPoints": [
+        { "buffId": "buff.armor", "x": 200, "y": 420 }
+      ]
+    },
+    {
+      "id": "room.c1_shop",
+      "type": "shop",
+      "enemyPool": [],
+      "enemyCount": 0,
+      "spawnIntervalMs": 1500,
+      "enemyHpPercent": 100,
+      "enemyDamagePercent": 100,
+      "enemySpeedPercent": 100,
+      "exit": { "x": 900, "y": 270 },
+      "buffPoints": []
+    },
+    {
+      "id": "room.c1_elite",
+      "type": "elite",
+      "enemyPool": ["enemy.b", "enemy.c"],
+      "enemyCount": 3,
+      "spawnIntervalMs": 2000,
+      "enemyHpPercent": 150,
+      "enemyDamagePercent": 120,
+      "enemySpeedPercent": 110,
+      "exit": { "x": 900, "y": 270 },
+      "buffPoints": [
+        { "buffId": "buff.hp", "x": 480, "y": 150 }
+      ]
+    },
+    {
+      "id": "room.c2_r1",
+      "type": "battle",
+      "enemyPool": ["enemy.a", "enemy.b"],
+      "enemyCount": 6,
+      "spawnIntervalMs": 1200,
+      "enemyHpPercent": 140,
+      "enemyDamagePercent": 130,
+      "enemySpeedPercent": 110,
+      "exit": { "x": 900, "y": 270 },
+      "buffPoints": [
+        { "buffId": "buff.move_speed", "x": 760, "y": 400 }
+      ]
+    },
+    {
+      "id": "room.c2_r2",
+      "type": "battle",
+      "enemyPool": ["enemy.b", "enemy.c"],
+      "enemyCount": 6,
+      "spawnIntervalMs": 1200,
+      "enemyHpPercent": 150,
+      "enemyDamagePercent": 140,
+      "enemySpeedPercent": 110,
+      "exit": { "x": 900, "y": 270 },
+      "buffPoints": [
+        { "buffId": "buff.armor", "x": 480, "y": 100 },
+        { "buffId": "buff.hp", "x": 480, "y": 440 }
+      ]
+    },
+    {
+      "id": "room.c2_shop",
+      "type": "shop",
+      "enemyPool": [],
+      "enemyCount": 0,
+      "spawnIntervalMs": 1500,
+      "enemyHpPercent": 100,
+      "enemyDamagePercent": 100,
+      "enemySpeedPercent": 100,
+      "exit": { "x": 900, "y": 270 },
+      "buffPoints": []
+    },
+    {
+      "id": "room.c2_r3",
+      "type": "battle",
+      "enemyPool": ["enemy.a", "enemy.c"],
+      "enemyCount": 8,
+      "spawnIntervalMs": 1000,
+      "enemyHpPercent": 160,
+      "enemyDamagePercent": 150,
+      "enemySpeedPercent": 120,
+      "exit": { "x": 900, "y": 270 },
+      "buffPoints": [
+        { "buffId": "buff.move_speed", "x": 100, "y": 270 }
+      ]
+    },
+    {
+      "id": "room.c2_elite",
+      "type": "elite",
+      "enemyPool": ["enemy.c"],
+      "enemyCount": 4,
+      "spawnIntervalMs": 1800,
+      "enemyHpPercent": 200,
+      "enemyDamagePercent": 160,
+      "enemySpeedPercent": 120,
+      "exit": { "x": 900, "y": 270 },
+      "buffPoints": [
+        { "buffId": "buff.hp", "x": 480, "y": 150 },
+        { "buffId": "buff.armor", "x": 480, "y": 390 }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "id": "skill.power_shot",
+      "name": "强化弹药",
+      "family": "firepower",
+      "effect": "damagePercent",
+      "value": 20,
+      "maxStacks": 5,
+      "description": "子弹伤害 +20% / 层"
+    },
+    {
+      "id": "skill.rapid_fire",
+      "name": "快速射击",
+      "family": "firepower",
+      "effect": "fireRatePercent",
+      "value": 15,
+      "maxStacks": 5,
+      "description": "开火频率 +15% / 层"
+    },
+    {
+      "id": "skill.pierce",
+      "name": "穿透弹",
+      "family": "pierce",
+      "effect": "pierce",
+      "value": 1,
+      "maxStacks": 3,
+      "description": "子弹额外穿透 1 个敌人 / 层"
+    },
+    {
+      "id": "skill.multishot",
+      "name": "散射弹幕",
+      "family": "pierce",
+      "effect": "projectileCount",
+      "value": 1,
+      "maxStacks": 2,
+      "description": "每次开火额外发射 1 发弹丸 / 层"
+    },
+    {
+      "id": "skill.vitality",
+      "name": "强健体魄",
+      "family": "survival",
+      "effect": "maxHp",
+      "value": 20,
+      "maxStacks": 5,
+      "description": "最大生命 +20 / 层并回复等量生命"
+    },
+    {
+      "id": "skill.armor_up",
+      "name": "护甲强化",
+      "family": "survival",
+      "effect": "armor",
+      "value": 1,
+      "maxStacks": 5,
+      "description": "护甲 +1 / 层（受击最低 1 点伤害）"
+    },
+    {
+      "id": "skill.vampirism",
+      "name": "嗜血",
+      "family": "survival",
+      "effect": "lifeOnKill",
+      "value": 2,
+      "maxStacks": 5,
+      "description": "每击杀 1 个敌人回复 2 点生命 / 层"
+    },
+    {
+      "id": "skill.fleet_foot",
+      "name": "轻装上阵",
+      "family": "mobility",
+      "effect": "moveSpeedPercent",
+      "value": 10,
+      "maxStacks": 5,
+      "description": "移动速度 +10% / 层"
+    },
+    {
+      "id": "skill.scholar",
+      "name": "学者",
+      "family": "economy",
+      "effect": "xpGainPercent",
+      "value": 15,
+      "maxStacks": 3,
+      "description": "击杀经验 +15% / 层"
+    },
+    {
+      "id": "skill.scavenger",
+      "name": "拾荒者",
+      "family": "economy",
+      "effect": "goldGainPercent",
+      "value": 20,
+      "maxStacks": 3,
+      "description": "击杀金币 +20% / 层"
+    }
+  ],
+  "buffs": [
+    {
+      "id": "buff.hp",
+      "name": "生命增益",
+      "effect": "maxHp",
+      "value": 20,
+      "maxStacks": 5,
+      "description": "最大生命 +20，并回复等量生命"
+    },
+    {
+      "id": "buff.armor",
+      "name": "护甲增益",
+      "effect": "armor",
+      "value": 1,
+      "maxStacks": 5,
+      "description": "护甲 +1（每次受击最少受 1 点伤害）"
+    },
+    {
+      "id": "buff.move_speed",
+      "name": "移速增益",
+      "effect": "moveSpeedPercent",
+      "value": 10,
+      "maxStacks": 3,
+      "description": "移动速度 +10%"
+    }
+  ],
+  "merchant": {
+    "x": 480,
+    "y": 200,
+    "interactRadius": 48,
+    "stock": ["weapon.smg", "weapon.shotgun"]
+  },
+  "weapons": [
+    {
+      "id": "weapon.pistol",
+      "name": "手枪",
+      "price": 0,
+      "levels": [
+        { "damage": 10, "cooldownMs": 400, "bulletSpeed": 400, "knockback": 16, "pellets": 1, "spreadDeg": 0 },
+        { "damage": 14, "cooldownMs": 380, "bulletSpeed": 400, "knockback": 16, "pellets": 1, "spreadDeg": 0 },
+        { "damage": 18, "cooldownMs": 360, "bulletSpeed": 400, "knockback": 16, "pellets": 1, "spreadDeg": 0 },
+        { "damage": 22, "cooldownMs": 340, "bulletSpeed": 400, "knockback": 16, "pellets": 1, "spreadDeg": 0 },
+        { "damage": 26, "cooldownMs": 320, "bulletSpeed": 400, "knockback": 16, "pellets": 1, "spreadDeg": 0 }
+      ],
+      "upgradeCosts": [20, 35, 50, 70]
+    },
+    {
+      "id": "weapon.smg",
+      "name": "冲锋枪",
+      "price": 50,
+      "levels": [
+        { "damage": 5, "cooldownMs": 160, "bulletSpeed": 420, "knockback": 6, "pellets": 1, "spreadDeg": 4 },
+        { "damage": 6, "cooldownMs": 150, "bulletSpeed": 420, "knockback": 6, "pellets": 1, "spreadDeg": 4 },
+        { "damage": 7, "cooldownMs": 140, "bulletSpeed": 420, "knockback": 6, "pellets": 1, "spreadDeg": 4 },
+        { "damage": 8, "cooldownMs": 130, "bulletSpeed": 420, "knockback": 6, "pellets": 1, "spreadDeg": 4 }
+      ],
+      "upgradeCosts": [35, 50, 65]
+    },
+    {
+      "id": "weapon.shotgun",
+      "name": "霰弹枪",
+      "price": 60,
+      "levels": [
+        { "damage": 6, "cooldownMs": 700, "bulletSpeed": 360, "knockback": 10, "pellets": 3, "spreadDeg": 18 },
+        { "damage": 8, "cooldownMs": 650, "bulletSpeed": 360, "knockback": 10, "pellets": 3, "spreadDeg": 18 },
+        { "damage": 10, "cooldownMs": 600, "bulletSpeed": 360, "knockback": 10, "pellets": 3, "spreadDeg": 18 },
+        { "damage": 12, "cooldownMs": 550, "bulletSpeed": 360, "knockback": 10, "pellets": 3, "spreadDeg": 18 }
+      ],
+      "upgradeCosts": [40, 60, 80]
+    }
+  ]
+}

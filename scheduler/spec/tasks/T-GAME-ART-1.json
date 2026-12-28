@@ -1,0 +1,28 @@
+{
+  "id": "T-GAME-ART-1",
+  "type": "doc",
+  "goal": "写实风美术规格 + 素材清单契约 + 首批素材（与程序段并行）",
+  "inputs": [
+    "docs/design/roguelike-core.md",
+    "art/pixel/ART.md",
+    "art-pipeline/README.md"
+  ],
+  "depends_on": [],
+  "ac_refs": [
+    "AC-A1",
+    "AC-A2",
+    "AC-A3"
+  ],
+  "budget": {
+    "max_steps": 40,
+    "max_tokens": 250000,
+    "max_minutes": 90,
+    "max_retries": 1
+  },
+  "assignee": {
+    "agent": "scheduler-worker",
+    "model": "amr/deepseek-v4.1-flash#max",
+    "variant": "max"
+  },
+  "status": "pending"
+}
