@@ -2,7 +2,7 @@ AC: AC-E1
 Type: 正常
 Date: 2026-12-28
 Repo: Project/ProjectEmberLoop
-HEAD: 79c0da5775b900faa2b684344f9f2c0e7f8e0f3a
+HEAD: 79c0da5775b900faa2b684344f9f2c0e7f8e0f3a（command 1–3）；收口提交 869eab28a5b03be452e22f0d4e2dbf63cfb2cb83（command 4 复跑时点）
 Plan: md/游戏自动化-完整方案.md §10 M0 AC-E1 (§7.2 steps 1-9)
 
 --- command 1 (5 artifact paths) ---
@@ -39,7 +39,7 @@ Passed!  - Failed:     0, Passed:    20, Skipped:     0, Total:    20, Duration:
   state_hash= 7DFF4EBD61EE3A7ABEF4688969343E1316264B63B207D9609890FF75D78C327A
 exit_code= 0
 
---- command 4 (git status --porcelain) ---
+--- command 4 (git status --porcelain, 收口提交前 HEAD 79c0da5；历史记录) ---
 git status --porcelain
 --- output ---
  M art/pixel/ART.md
@@ -62,9 +62,17 @@ git status --porcelain
 ?? client/main.tscn
 ?? docs/evidence/art/screen-report-m0.json
 ?? docs/evidence/m0/
+--- note ---
+收口提交前工作区非空（M0 未提交改动）；收口提交 869eab2 后复跑见 command 5。
+
+--- command 5 (git status --porcelain, 收口提交后 HEAD 869eab28a5b03be452e22f0d4e2dbf63cfb2cb83) ---
+git status --porcelain
+--- output ---
+(空输出)
+exit_code= 0
 
 --- verdict ---
-observed: Test-Path True count= 5/5; schema OK; dotnet test Passed! Failed: 0 Passed: 20; git status --porcelain NOT empty (uncommitted M0 work before final commit)
+observed: Test-Path True count= 5/5; schema OK; dotnet test Passed! Failed: 0 Passed: 20; git status --porcelain 空输出（收口提交 869eab28a5b03be452e22f0d4e2dbf63cfb2cb83 后复跑）
 item1-3 verdict= PASS
-item4 git status --porcelain empty: PENDING (待收口提交后补跑并回填)
-verdict= PENDING (items 1-3 PASS; item 4 pending until final commit)
+item4 git status --porcelain empty: PASS（收口提交后复跑为空）
+verdict= PASS

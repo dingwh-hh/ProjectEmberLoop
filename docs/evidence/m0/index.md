@@ -1,7 +1,7 @@
 # M0 验收判据取证索引
 
 - 日期：2026-12-28
-- 仓库：`Project/ProjectEmberLoop`，HEAD `79c0da5775b900faa2b684344f9f2c0e7f8e0f3a`（基线 tag `task/M0-base`）
+- 仓库：`Project/ProjectEmberLoop`，HEAD `79c0da5775b900faa2b684344f9f2c0e7f8e0f3a`（基线 tag `task/M0-base`）；收口提交 `869eab28a5b03be452e22f0d4e2dbf63cfb2cb83`（AC-E1 第 4 项复跑时点）
 - 判据原文：`md/游戏自动化-完整方案.md` §10（AC-M0-1..5、M0 AC-E1/E4/E5/E8）、§2.6（AC-D1..D4）、§4.7（AC-P1）
 - 执行口径：全部命令在仓库根执行；每个 AC 一个 txt（命令 + 实际输出 + 退出码 + 判定 + 还原确认）
 
@@ -14,7 +14,7 @@
 | AC-M0-3 | 失败 | PASS | `AC-M0-3.txt` | 改坏一条断言 → `Failed: 1`、exit 1；还原后 → `Failed: 0`、`Passed!`、exit 0 |
 | AC-M0-4 | 契约 | PASS | `AC-M0-4.txt` | `client\Core` 中 `Godot` 命中 0；`dotnet test` `Passed!`、`Failed: 0` |
 | AC-M0-5 | 边界 | PASS | `AC-M0-5.txt` | stdout 含 `hp_floor= 0`、`hit_after_death= 0`、`killed= True` |
-| AC-E1 | 正常 | PENDING（1 项待补） | `AC-E1.txt` | 5 个产物路径全 `True`；`schema OK`；`Passed! Failed: 0 Passed: 20`；`git status --porcelain` 为空待收口提交后补跑回填 |
+| AC-E1 | 正常 | PASS | `AC-E1.txt` | 5 个产物路径全 `True`；`schema OK`；`Passed! Failed: 0 Passed: 20`；`git status --porcelain` 空输出（收口提交 `869eab2` 后复跑） |
 | AC-E4 | 失败 | PASS | `AC-E4.txt` | 放入 `Enemy Hit.png` 后：命名非法计数 `1`、`png_files= 2 missing_import= 1`；删除后：`0`、`png_files= 1 missing_import= 0`；目录逐文件哈希一致 |
 | AC-E5 | 边界 | PASS | `AC-E5.txt` | `enemies=[]` → `should be non-empty`；`damage=1000` → `greater than the maximum of 999`；还原 → `schema OK` |
 | AC-E8 | 契约 | PASS | `AC-E8.txt` | `json_files= 1 missing_schema= 0`；`docs\design\*.md` 中 `shared/data/` 命中 15（>0） |
@@ -24,7 +24,7 @@
 | AC-D4 | 契约 | PASS | `AC-D4.txt` | 删 `关联配置：` 行 → `missing_fields= 1`；还原 → `0`；写入 `Godot` → `forbidden_hits= 1`；还原 → `0` |
 | AC-P1 | 正常 | PASS | `AC-P1.txt` | `dotnet test` `Passed! Failed: 0 Passed: 20`；`schema OK`；`Godot` 命中 0 |
 
-合计 14 个 txt：PASS 13 条，PENDING 1 条（AC-E1 仅剩 `git status --porcelain` 为空一项，待收口提交后补跑并回填该文件）。
+合计 14 个 txt：PASS 14 条（AC-E1 第 4 项已于收口提交 `869eab2` 后复跑，`git status --porcelain` 空输出）。
 
 ## 破坏性分支还原确认
 
