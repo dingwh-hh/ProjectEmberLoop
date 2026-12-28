@@ -1,0 +1,117 @@
+﻿# combat-loop（一局战斗循环）
+
+状态：已评审
+负责人：本人
+范围：1 角色 / 3 敌人 / 1 地图（960×540，`map.width` × `map.height`）/ 1 武器，单局上限 300000 ms（`run.durationMs`）；不含服务端联机与局外成长
+关联配置：shared/data/combat.json
+关联 proto：无
+版本：0.2.0
+
+## 1. 需求摘要
+
+| 项 | 内容 |
+|---|---|
+| 需求名 | combat-loop |
+| 一句话玩法 | 一局开始后以固定步长 tick（20 ms）推进：玩家手动移动（方向键 / WASD）并自动朝最近存活敌人开火，敌人朝玩家移动并接触扣血；击杀数达 `run.killTarget` 判胜，玩家血量归零判负，到 `run.durationMs` 判超时；结束时向 `client/Logs/run.log` 追加一行 `run_end duration_ms= <数字>`；另有无头 autoplay 模式（不开窗口、不接玩家输入）用于无人值守跑一局 |
+| 触发条件 | 进入一局（开局）；无头 autoplay 模式由命令行入口启动一局 |
+| 输入 | `weapon.damage`、`weapon.cooldownMs`、`weapon.knockback`、`weapon.bulletSpeed`、`enemies[].maxHp`、`enemies[].hitFlashMs`、`enemies[].speed`、`enemies[].contactDamage`、`enemies[].contactCooldownMs`、`player.maxHp`、`player.moveSpeed`、`map.width`、`map.height`、`run.durationMs`、`run.killTarget`、`run.spawnIntervalMs`（均取自 `shared/data/combat.json`） |
+| 输出 | 事件：受击与死亡（见 `docs/design/enemy-hurt.md`）、胜负结果；日志：`client/Logs/run.log` 中的 `run_end duration_ms= <数字>` 行 |
+| 涉及服务端接口 | 无（服务器不跑战斗，按交接文档 §9 第 7 条口径；4 个接口不变） |
+| 不做项 | 见第 5 章 |
+
+## 2. 玩法规则
+
+### 2.1 一局状态
+
+| 状态 | 进入条件 | 行为 | 离开 |
+|---|---|---|---|
+| 进行中 | 开局 | 按固定步长 tick（20 ms）推进战斗逻辑；接受手动移动输入（无头 autoplay 模式除外） | 满足任一结束条件 → 结束 |
+| 结束（胜） | 击杀数 ≥ `run.killTarget` | 停止推进，写日志 | — |
+| 结束（负） | 玩家血量 ≤ 0 | 停止推进，写日志 | — |
+| 结束（超时） | 已进行时间 ≥ `run.durationMs` | 停止推进，写日志 | — |
+
+### 2.2 推进与结算（每个 tick）
+
+1. 时间推进（CL-1）：逻辑以固定步长 tick 推进，步长 20 ms；每个 tick 累加已进行时间 20 ms。
+2. 刷新敌人（CL-3）：开局场上 0 个敌人；每隔 `run.spawnIntervalMs` 生成 1 个敌人；种类按 `enemy.a` → `enemy.b` → `enemy.c` 轮换（循环）；刷新点为地图边缘随机点（地图尺寸 `map.width` × `map.height`）；随机数使用注入的种子，同一局可复现。
+3. 玩家移动（CL-2）：手动移动（方向键 / WASD），速度 `player.moveSpeed`（逻辑单位/秒，1 单位 = 1 px），移动范围限制在地图 `map.width` × `map.height` 内；无头 autoplay 模式不接收玩家输入，改由自动移动策略驱动同一移动入口（策略见待确认）。
+4. 玩家开火（CL-2）：自动瞄准最近存活敌人（手动移动不改变自动开火）；每 `weapon.cooldownMs` 最多发射 1 发；命中敌人按 `docs/design/enemy-hurt.md` 结算（伤害 `weapon.damage`、击退 `weapon.knockback`）；场上无存活敌人时不开火。
+5. 子弹（CL-4）：以 `weapon.bulletSpeed`（逻辑单位/秒，1 单位 = 1 px）飞行；命中首个敌人即消失；飞出地图边界（`map.width` × `map.height`）即消失。
+6. 敌人移动：每个 tick 朝玩家当前位置移动，速度取 `enemies[].speed`（逻辑单位/秒，1 单位 = 1 px）。
+7. 接触伤害（CL-5）：敌人与玩家接触时，玩家生命扣减该敌人的 `enemies[].contactDamage`；同一敌人对玩家的接触伤害冷却 `enemies[].contactCooldownMs`，冷却内不重复结算；玩家生命下限为 0，不出负血。
+8. 结束判定（CL-6）：每次结算后按优先级 负 > 胜 > 超时 判定——玩家血量 ≤ 0 → 负；否则击杀数 ≥ `run.killTarget` → 胜；否则已进行时间 ≥ `run.durationMs` → 超时。
+9. 写日志：结束后不再推进战斗逻辑，向 `client/Logs/run.log` 追加一行 `run_end duration_ms= <数字>`；`<数字>` 为本局实际经过的毫秒数（从开局到结束，20 ms 的整数倍）：胜/负结束时 < `run.durationMs`，超时结束时 = `run.durationMs`。
+
+### 2.3 结束条件与日志
+
+| 结果 | 判定条件 | 日志 |
+|---|---|---|
+| 胜 | 击杀数 ≥ `run.killTarget` | `run_end duration_ms= <数字>` |
+| 负 | 玩家血量 ≤ 0 | 同上 |
+| 超时 | 已进行时间 ≥ `run.durationMs` | 同上 |
+
+日志格式：每次结束只追加 1 行，行内包含 `run_end` 与 `duration_ms= <数字>`（等号后一个空格，数字为本局实际经过的毫秒数）。
+
+## 3. 数值与配置
+
+- 配置唯一来源：`shared/data/combat.json`；约束定义：`shared/data/combat.schema.json`（JSON Schema draft 2020-12）。
+- 本章只写键名与上下限，不重复维护数值；改数值只改 `shared/data/combat.json`，不改本文与代码。
+- 下列键的当前取值均为「AI 初值，可调」，不是最终值；人试玩后直接改 `shared/data/combat.json`。
+
+| 键名 | 含义 | 单位 | 上下限（schema） | 来源 |
+|---|---|---|---|---|
+| `run.durationMs` | 单局时长上限 | 毫秒 | 1000–3600000 | AI 初值，可调 |
+| `run.killTarget` | 单局击杀目标 | 个 | 1–999 | AI 初值，可调 |
+| `run.spawnIntervalMs` | 敌人刷新间隔 | 毫秒 | 100–60000 | AI 初值，可调 |
+| `map.width` | 地图宽度 | px（逻辑单位，1 单位 = 1 px） | 1–9999 | AI 初值，可调 |
+| `map.height` | 地图高度 | px（逻辑单位，1 单位 = 1 px） | 1–9999 | AI 初值，可调 |
+| `weapon.damage` | 单发伤害 | 点 | 1–999 | AI 初值，可调 |
+| `weapon.cooldownMs` | 开火冷却 | 毫秒 | 50–5000 | AI 初值，可调 |
+| `weapon.knockback` | 命中瞬时位移（不衰减） | px（逻辑单位，1 单位 = 1 px） | 0–999 | AI 初值，可调 |
+| `weapon.bulletSpeed` | 子弹速度 | 逻辑单位/秒（1 单位 = 1 px） | 1–9999 | AI 初值，可调 |
+| `player.maxHp` | 玩家最大生命值 | 点 | 1–9999 | AI 初值，可调 |
+| `player.moveSpeed` | 玩家移动速度 | 逻辑单位/秒（1 单位 = 1 px） | 1–999 | AI 初值，可调 |
+| `enemies[].maxHp` | 敌人最大生命值 | 点 | 1–9999 | AI 初值，可调 |
+| `enemies[].hitFlashMs` | 受击闪白时长（0 = 不闪白） | 毫秒 | 0–500 | AI 初值，可调 |
+| `enemies[].speed` | 敌人移动速度 | 逻辑单位/秒（1 单位 = 1 px） | 1–999 | AI 初值，可调 |
+| `enemies[].contactDamage` | 接触伤害 | 点 | 0–999 | AI 初值，可调 |
+| `enemies[].contactCooldownMs` | 同一敌人对玩家接触伤害的冷却 | 毫秒 | 0–60000 | AI 初值，可调 |
+
+## 4. 素材清单
+
+本需求不新增素材：战斗循环消费的素材以 `docs/design/enemy-hurt.md` 的素材清单为准（`enemy_a_hit_01`，角色受击帧，P0）；角色、地图、武器与界面素材待各自需求文档登记后在此引用，命名与视角口径统一按 `ART.md`。
+
+## 5. 验收与不做
+
+### 5.1 验收方式
+
+| 判据 | 执行 | 观察值 |
+|---|---|---|
+| §2.4 ① schema 校验 | 在仓库根执行 §2.4 命令 ① | 输出 `schema OK` |
+| AC-M0-1（正常） | 打完一局后执行 §10 AC-M0-1 的计数命令 | 计数 ≥1；日志含 `run_end` 与 `duration_ms= <数字>` 且该数值 <300000 |
+| AC-M0-2（正常） | `dotnet test client\Core.Tests\Core.Tests.csproj --filter "FullyQualifiedName~Combat"` | 末行 `Passed!`、`Failed: 0`；stdout 含 `enemy_hurt_hp= 20` 与 `hp_from_config= True` |
+| AC-E5（边界） | 按 §10 AC-E5 改坏 `shared/data/combat.json` 后执行 §2.4 ① | 报错含 `should be non-empty` 与 `greater than the maximum of 999`；恢复后输出 `schema OK` |
+| AC-E8（契约） | 按 §10 AC-E8 执行单源真相命令 | `json_files= N`（N≥1）且 `missing_schema= 0`；`docs\design\*.md` 中 `shared/data/` 命中数 >0 |
+
+### 5.2 不做
+
+- 不做服务端联机、登录、上分、排行、加好友（服务端 4 接口属 M2，且服务器不跑战斗）。
+- 不做玩家手动瞄准 / 手动开火（开火为自动瞄准最近存活敌人）；玩家移动为手动（方向键 / WASD）。
+- 不做多武器、多地图、多角色、局外成长与存档。
+- 不做复杂敌人 AI（寻路、远程攻击、技能、Boss）。
+- 不做音效与界面（归音频方案与后续界面需求）。
+
+## 6. 待确认
+
+| # | 待确认项 | 备选方案 | 拍板人 |
+|---|---|---|---|
+| 1 | 无头 autoplay 模式的自动移动策略（CL-2 只定模式，未定策略） | 随机走位 / 远离最近敌人 / 原地不动 | 本人 |
+| 2 | 玩家初始位置与敌人接触判定半径 | 地图中心 / 地图角落；按精灵尺寸 / 固定值 | 本人 |
+
+已拍板并已回填至 2.2 / 3 章：CL-1 tick 20 ms；CL-2 手动移动（方向键 / WASD）+ 自动开火 + 无头 autoplay 模式；CL-3 开局 0 个、每 `run.spawnIntervalMs` 刷 1 个、`enemy.a` → `enemy.b` → `enemy.c` 轮换、地图边缘随机点（注入种子）；CL-4 命中首个敌人即消失、出界消失；CL-5 同一敌人接触伤害冷却 `enemies[].contactCooldownMs`；CL-6 负 > 胜 > 超时；CL-7 逻辑单位/秒（1 单位 = 1 px）；地图 960×540（`map.width` × `map.height`）。
+
+## 7. 评审记录
+
+| 评审人 | 日期 | 结论 |
+|---|---|---|
+| 本人 | 2026-12-28 | 通过（状态：已评审）：玩法与范围已评审；数值仍为 AI 初值，可调 |

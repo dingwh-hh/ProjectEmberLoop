@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ProjectEmberLoop combat config",
+  "description": "战斗配置（敌人 / 武器 / 玩家 / 单局）唯一契约；改字段或约束须递增 version 并同步 docs/design 下的设计文档。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "map", "enemies", "weapon", "player", "run"],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "配置版本，改 schema 字段时递增"
+    },
+    "map": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height"],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9999,
+          "description": "地图宽度（逻辑单位，1 单位 = 1 px）"
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9999,
+          "description": "地图高度（逻辑单位，1 单位 = 1 px）"
+        }
+      }
+    },
+    "enemies": {
+      "type": "array",
+      "minItems": 1,
+      "description": "敌人配置列表（对应 3 种敌人 enemy.a / enemy.b / enemy.c）",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "maxHp", "hitFlashMs", "speed", "contactDamage", "contactCooldownMs"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^enemy\\.[a-c]$",
+            "description": "敌人编号"
+          },
+          "maxHp": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9999,
+            "description": "最大生命值"
+          },
+          "hitFlashMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 500,
+            "description": "受击闪白时长（毫秒）"
+          },
+          "speed": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999,
+            "description": "敌人移动速度"
+          },
+          "contactDamage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999,
+            "description": "接触玩家时的单次伤害"
+          },
+          "contactCooldownMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 60000,
+            "description": "同一敌人对玩家接触伤害的冷却（毫秒）"
+          }
+        }
+      }
+    },
+    "weapon": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["damage", "cooldownMs", "knockback", "bulletSpeed"],
+      "properties": {
+        "damage": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999,
+          "description": "单发伤害"
+        },
+        "cooldownMs": {
+          "type": "integer",
+          "minimum": 50,
+          "maximum": 5000,
+          "description": "开火冷却（毫秒）"
+        },
+        "knockback": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 999,
+          "description": "命中击退幅度"
+        },
+        "bulletSpeed": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9999,
+          "description": "子弹速度"
+        }
+      }
+    },
+    "player": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxHp", "moveSpeed"],
+      "properties": {
+        "maxHp": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9999,
+          "description": "玩家最大生命值"
+        },
+        "moveSpeed": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999,
+          "description": "玩家移动速度"
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["durationMs", "killTarget", "spawnIntervalMs"],
+      "properties": {
+        "durationMs": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 3600000,
+          "description": "单局时长上限（毫秒）"
+        },
+        "killTarget": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999,
+          "description": "单局击杀目标（胜）"
+        },
+        "spawnIntervalMs": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 60000,
+          "description": "敌人刷新间隔（毫秒）"
+        }
+      }
+    }
+  }
+}

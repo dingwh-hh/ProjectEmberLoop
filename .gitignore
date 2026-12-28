@@ -1,0 +1,20 @@
+# Godot 与 .NET 生成物
+client/.godot/
+client/bin/
+client/obj/
+**/bin/
+**/obj/
+
+# 外部工具与运行产物
+art-pipeline/ComfyUI/
+*.out
+test-events.jsonl
+gremlins-*.json
+
+# 禁入项
+*.tmp
+*.bak
+*.log
+*.key
+*.pem
+.env

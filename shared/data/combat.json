@@ -1,0 +1,48 @@
+{
+  "version": 2,
+  "map": {
+    "width": 960,
+    "height": 540
+  },
+  "enemies": [
+    {
+      "id": "enemy.a",
+      "maxHp": 30,
+      "hitFlashMs": 120,
+      "speed": 60,
+      "contactDamage": 5,
+      "contactCooldownMs": 1000
+    },
+    {
+      "id": "enemy.b",
+      "maxHp": 50,
+      "hitFlashMs": 100,
+      "speed": 45,
+      "contactDamage": 8,
+      "contactCooldownMs": 1000
+    },
+    {
+      "id": "enemy.c",
+      "maxHp": 80,
+      "hitFlashMs": 150,
+      "speed": 35,
+      "contactDamage": 12,
+      "contactCooldownMs": 1000
+    }
+  ],
+  "weapon": {
+    "damage": 10,
+    "cooldownMs": 400,
+    "knockback": 16,
+    "bulletSpeed": 400
+  },
+  "player": {
+    "maxHp": 100,
+    "moveSpeed": 150
+  },
+  "run": {
+    "durationMs": 300000,
+    "killTarget": 10,
+    "spawnIntervalMs": 1500
+  }
+}
