@@ -1,0 +1,73 @@
+AC: AC-D3
+Type: 边界
+Date: 2026-12-28
+Repo: Project/ProjectEmberLoop
+HEAD: 79c0da5775b900faa2b684344f9f2c0e7f8e0f3a
+Plan: md/游戏自动化-完整方案.md §2.6 AC-D3
+
+env_note: PYTHONIOENCODING=utf-8 set only so python console output decodes correctly; the command itself is unchanged
+backup: C:\Users\b1229\AppData\Local\Temp\opencode\m0-b8\backup\combat.json.bak
+sha256_before= 4A804C8BD8C16012AF06A623F0AAAFF8A9F7E716D735E46D0AA6EC2A7B2D0DA1
+
+--- edit: add "debug": true inside the "weapon" object ---
+replacements= 1
+  "weapon": {
+    "debug": true,
+    "damage": 10,
+    "cooldownMs": 400,
+    "knockback": 16,
+    "bulletSpeed": 400
+  },
+  "player": {
+
+--- step 1: §2.4 ① schema after weapon.debug=true (expect non-zero + Additional properties are not allowed) ---
+python -c "import json,jsonschema; jsonschema.validate(json.load(open('shared/data/combat.json',encoding='utf-8')), json.load(open('shared/data/combat.schema.json',encoding='utf-8'))); print('schema OK')"
+--- output ---
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "C:\Users\b1229\AppData\Local\Programs\Python\Python312\Lib\site-packages\jsonschema\validators.py", line 1332, in validate
+    raise error
+jsonschema.exceptions.ValidationError: Additional properties are not allowed ('debug' was unexpected)
+
+Failed validating 'additionalProperties' in schema['properties']['weapon']:
+    {'type': 'object',
+     'additionalProperties': False,
+     'required': ['damage', 'cooldownMs', 'knockback', 'bulletSpeed'],
+     'properties': {'damage': {'type': 'integer',
+                               'minimum': 1,
+                               'maximum': 999,
+                               'description': '单发伤害'},
+                    'cooldownMs': {'type': 'integer',
+                                   'minimum': 50,
+                                   'maximum': 5000,
+                                   'description': '开火冷却（毫秒）'},
+                    'knockback': {'type': 'integer',
+                                  'minimum': 0,
+                                  'maximum': 999,
+                                  'description': '命中击退幅度'},
+                    'bulletSpeed': {'type': 'integer',
+                                    'minimum': 1,
+                                    'maximum': 9999,
+                                    'description': '子弹速度'}}}
+
+On instance['weapon']:
+    {'debug': True,
+     'damage': 10,
+     'cooldownMs': 400,
+     'knockback': 16,
+     'bulletSpeed': 400}
+exit_code= 1
+
+--- step 2: restore original bytes, §2.4 ① schema (expect schema OK) ---
+Copy-Item <backup> -> shared\data\combat.json; python -c "import json,jsonschema; jsonschema.validate(json.load(open('shared/data/combat.json',encoding='utf-8')), json.load(open('shared/data/combat.schema.json',encoding='utf-8'))); print('schema OK')"
+--- output ---
+schema OK
+exit_code= 0
+
+--- restore confirmation ---
+sha256_after_restore= 4A804C8BD8C16012AF06A623F0AAAFF8A9F7E716D735E46D0AA6EC2A7B2D0DA1
+restore_sha_match= True
+git_diff_unchanged= True
+--- verdict ---
+observed: weapon.debug exit= 1 has 'Additional properties are not allowed'= True; restored exit= 0 schema OK= True; sha256 match= True
+verdict= PASS

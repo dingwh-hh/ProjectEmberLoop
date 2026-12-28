@@ -1,0 +1,72 @@
+AC: AC-M0-3
+Type: 失败
+Date: 2026-12-28
+Repo: Project/ProjectEmberLoop
+HEAD: 79c0da5775b900faa2b684344f9f2c0e7f8e0f3a
+Plan: md/游戏自动化-完整方案.md §10 AC-M0-3
+
+--- step 1: backup + deliberately break one Core assertion ---
+file: client\Core.Tests\CombatLoopTests.cs (test CombatLoop_AutoFire_HitsEnemy_HpReducedByWeaponDamage)
+backup: C:\Users\b1229\AppData\Local\Temp\opencode\m0-b8\backup\CombatLoopTests.cs.bak
+sha256_before= 1132540A837F8D3A3185FC61B86939F4FD5D5F560FE2FACAE68920C05CDB5543
+sha256_backup= 1132540A837F8D3A3185FC61B86939F4FD5D5F560FE2FACAE68920C05CDB5543
+- Assert.Equal(hpBefore - weaponDamage, hpAfter);
++ Assert.Equal(hpBefore - weaponDamage + 1, hpAfter);
+replacements= 1
+sha256_broken= C59EC5563F661A255D6FE841AF4EB1D0F132A7D0CB4452E2433FCD4B81384F5F
+
+--- step 2: dotnet test with broken assertion (expect Failed >= 1 and non-zero exit) ---
+$env:DOTNET_CLI_UI_LANGUAGE='en'; dotnet test client\Core.Tests\Core.Tests.csproj
+--- output ---
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Core -> D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\client\Core\bin\Debug\net10.0\Core.dll
+  Core.Tests -> D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\client\Core.Tests\bin\Debug\net10.0\Core.Tests.dll
+Test run for D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\client\Core.Tests\bin\Debug\net10.0\Core.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+  Failed Core.Tests.CombatLoopTests.CombatLoop_AutoFire_HitsEnemy_HpReducedByWeaponDamage [1 ms]
+  Error Message:
+   Assert.Equal() Failure: Values differ
+Expected: 21
+Actual:   20
+  Stack Trace:
+     at Core.Tests.CombatLoopTests.CombatLoop_AutoFire_HitsEnemy_HpReducedByWeaponDamage() in D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\client\Core.Tests\CombatLoopTests.cs:line 53
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+Failed!  - Failed:     1, Passed:    19, Skipped:     0, Total:    20, Duration: 63 ms - Core.Tests.dll (net10.0)
+
+[stderr]
+[xUnit.net 00:00:00.15]     Core.Tests.CombatLoopTests.CombatLoop_AutoFire_HitsEnemy_HpReducedByWeaponDamage [FAIL]
+exit_code= 1
+
+--- step 3: restore from byte backup + dotnet test again (expect Failed: 0, Passed!) ---
+Copy-Item <backup> -> client\Core.Tests\CombatLoopTests.cs (mtime refreshed so MSBuild recompiles); $env:DOTNET_CLI_UI_LANGUAGE='en'; dotnet test client\Core.Tests\Core.Tests.csproj
+--- output ---
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Core -> D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\client\Core\bin\Debug\net10.0\Core.dll
+  Core.Tests -> D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\client\Core.Tests\bin\Debug\net10.0\Core.Tests.dll
+Test run for D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\client\Core.Tests\bin\Debug\net10.0\Core.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    20, Skipped:     0, Total:    20, Duration: 58 ms - Core.Tests.dll (net10.0)
+  enemy_hurt_hp= 20
+  hit_after_death= 0
+  hp_floor= 0
+  hp_from_config= True
+  killed= True
+  state_hash= 7DFF4EBD61EE3A7ABEF4688969343E1316264B63B207D9609890FF75D78C327A
+exit_code= 0
+
+--- step 4: restore confirmation ---
+git diff -- client/Core.Tests/CombatLoopTests.cs
+--- output ---
+(empty)
+
+sha256_after_restore= 1132540A837F8D3A3185FC61B86939F4FD5D5F560FE2FACAE68920C05CDB5543
+restore_sha_match= True
+note: file is untracked (git status "??"), so git diff is empty by definition; byte-identical restore is proven by sha256.
+--- verdict ---
+observed: broken run exit= 1, Failed= 1; restored run exit= 0, Failed= 0, Passed!= True; restore sha256 match= True; git diff empty= True
+verdict= PASS

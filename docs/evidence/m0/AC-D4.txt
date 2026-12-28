@@ -1,0 +1,43 @@
+AC: AC-D4
+Type: 契约
+Date: 2026-12-28
+Repo: Project/ProjectEmberLoop
+HEAD: 79c0da5775b900faa2b684344f9f2c0e7f8e0f3a
+Plan: md/游戏自动化-完整方案.md §2.6 AC-D4
+
+backup: C:\Users\b1229\AppData\Local\Temp\opencode\m0-b8\backup\enemy-hurt.md.bak
+sha256_before= F50E7D03FC4AA9A2B8B93180842C07B0006FB786DA765887F2B3F3345EC97523
+
+--- step 1 edit: delete the "关联配置：" line ---
+deleted_lines= 1; line_present_after_edit= False
+
+--- step 1: §2.4 ② field completeness after deleting 关联配置 line (expect missing_fields= 1) ---
+$h = Get-Content docs\design\enemy-hurt.md -Raw; ... ; "missing_fields= $($missing.Count)"
+--- output ---
+missing_fields= 1
+
+--- step 2: restore original bytes, §2.4 ② (expect missing_fields= 0) ---
+Copy-Item <backup> -> docs\design\enemy-hurt.md; §2.4 ② field check
+--- output ---
+missing_fields= 0
+
+--- step 3 edit: append a line containing Godot ---
+last_line= 临时校验行：Godot
+
+--- step 3: §2.4 ③ forbidden items after writing Godot (expect forbidden_hits= 1) ---
+$hits = @(Select-String -Path docs\design\*.md -Pattern 'Godot|Node2D|func main\(|CREATE TABLE'); "forbidden_hits= $($hits.Count)"
+--- output ---
+forbidden_hits= 1
+
+--- step 4: restore original bytes, §2.4 ③ (expect forbidden_hits= 0) ---
+Copy-Item <backup> -> docs\design\enemy-hurt.md; §2.4 ③ forbidden check
+--- output ---
+forbidden_hits= 0
+
+--- restore confirmation ---
+sha256_after_restore= F50E7D03FC4AA9A2B8B93180842C07B0006FB786DA765887F2B3F3345EC97523
+restore_sha_match= True
+git_diff_unchanged= True (pre-existing uncommitted diff vs HEAD preserved byte-for-byte; sha256 identical)
+--- verdict ---
+observed: after delete missing_fields= 'missing_fields= 1' (expect 1); restored 'missing_fields= 0' (expect 0); after Godot forbidden_hits= 'forbidden_hits= 1' (expect 1); restored 'forbidden_hits= 0' (expect 0); sha256 match= True
+verdict= PASS

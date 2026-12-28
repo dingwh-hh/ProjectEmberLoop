@@ -1,0 +1,240 @@
+{
+  "schema": "gap-audit/v1",
+  "audit": "M0 缺漏审计（只读）",
+  "run_id": "gap-audit-m0",
+  "milestone": "M0",
+  "date": "2026-12-28",
+  "executor": "evaluator（未参与 M0 实现的只读执行者）",
+  "repo": "Project/ProjectEmberLoop",
+  "head": "79c0da5775b900faa2b684344f9f2c0e7f8e0f3a",
+  "base_tag": "task/M0-base",
+  "plan_ref": "md/游戏自动化-完整方案.md §4.8.1（行 609-632）",
+  "method": "六类反查（M0 口径）：1 纲领条目无版本覆盖 / 2 验收未达成无承接 / 3 完成记录缺证据 / 4 范围外半成品未登记 / 5 状态与落地不一致 / 6 待确认章无闭合登记",
+  "labels": {
+    "uncovered": "无覆盖",
+    "unproven": "无证据",
+    "unassigned": "无承接",
+    "open": "未闭合"
+  },
+  "uncovered": [
+    {
+      "id": "GA-U-01",
+      "summary": "§1.5 M0 终态「战斗数值全部来自 combat.json」未被 AC/证据完整覆盖：Core 中仍有硬编码战斗数值，且无 AC 断言该约束",
+      "evidence": [
+        "md/游戏自动化-完整方案.md:17（M0 终态）、:64（§1.5 M0 行）",
+        "client/Core/Combat/CombatLoop.cs:19 private const float BulletHitRadiusPx = 12f; 与 :337 命中判定直接使用，未取自 combat.json",
+        "client/Core/Config/CombatSubConfigs.cs:56 public const int DefaultContactRadius = 24; 与 :65 作 ContactRadius 默认值",
+        "shared/data/combat.json 与 shared/data/combat.schema.json 无命中半径字段（schema 顶层键 enemies/map/player/run/version/weapon）",
+        "docs/evidence/handoff/2026-12-28 交接 M0已完成→下一里程碑M1.md:54（16 条 Nit ① BulletHitRadiusPx=12 硬编码 ② DefaultContactRadius=24 重复，未修）"
+      ],
+      "rule": "§4.8.1 第 1 类：纲领条目无版本覆盖（§1.5 M0 条目 vs VERSIONS.json 与证据）",
+      "note": "AC-M0-2 仅以 hp_from_config= True 断言血量来自配置，未覆盖「全部数值来自 combat.json」"
+    },
+    {
+      "id": "GA-U-02",
+      "summary": "§4.7 的 AC-P2 / AC-P3 / AC-P4 无独立里程碑归属与证据索引；§1.5 M2 行又把整个 §4.7 列入 M2 验收引用，与 M0 证据索引取 AC-P1 相冲突",
+      "evidence": [
+        "md/游戏自动化-完整方案.md:578-581（AC-P1..AC-P4，均无 M 前缀）",
+        "md/游戏自动化-完整方案.md:64（M0 行验收引用：仅 §10 AC-M0-1…AC-M0-5）、:65（M1 行：§10 M1 AC + §12.13 AC-S1–AC-S6）、:66（M2 行：§4.7、§12.13）",
+        "docs/evidence/m0/index.md:5（判据原文：...§4.7（AC-P1））",
+        "VERSIONS.json:1（仅里程碑状态与文档/代码版本，无 AC 级登记）"
+      ],
+      "rule": "§4.8.1 第 1 类：纲领条目无版本覆盖",
+      "note": "方案级归属歧义（pre-existing），非 M0 本批引入；AC-P2 依赖 shared/proto 与 buf（M2），AC-P3/P4 依赖收口提交"
+    }
+  ],
+  "unproven": [
+    {
+      "id": "GA-P-01",
+      "summary": "无门禁回执：docs/evidence/gate/ 无任何 <stage>-<run_id>.json 回执；scripts/ 目录不存在（verify.ps1 / hash.ps1 / version-check.py / gate-checks.json / landing-gate.ps1 全无）",
+      "evidence": [
+        "Test-Path docs\\evidence\\gate → False（本审计文件写入前；除本文件外无回执）",
+        "Test-Path scripts → False",
+        "md/游戏自动化-完整方案.md:589（§4.8① 回执字段 {verdict, code_hash, checks, allowlist_diff, out_of_scope}）、:595（§4.8⑦ 出口闸①②要求回执与 out_of_scope= 0）"
+      ],
+      "rule": "§4.8.1 第 3 类：完成记录缺证据（门禁回执）"
+    },
+    {
+      "id": "GA-P-02",
+      "summary": "AC-E1 第 4 项（git status --porcelain 为空）无通过证据：证据文件自标 PENDING，当前 git status --porcelain -uall 为 45 条非空",
+      "evidence": [
+        "docs/evidence/m0/AC-E1.txt:66-70（observed: ...; item4 git status --porcelain empty: PENDING; verdict= PENDING）",
+        "docs/evidence/m0/index.md:17、:27（AC-E1 PENDING，13 PASS / 1 PENDING）",
+        "git status --porcelain -uall → 45 条（7 modified + 38 untracked）"
+      ],
+      "rule": "§4.8.1 第 3 类 + §10 M0 AC-E1"
+    },
+    {
+      "id": "GA-P-03",
+      "summary": "独立审查报告未落盘：16 条 Nit 与 3 条范围外仅见 handoff 文字转述，docs/evidence/ 无审查报告原文（无 file:line 定位）",
+      "evidence": [
+        "docs/evidence/handoff/2026-12-28 交接 M0已完成→下一里程碑M1.md:55「独立审查报告未单独落盘（结论来自 M0-B7 审查子代理返回）」",
+        "docs/evidence/ 递归文件清单无审查报告文件（仅 m0/14 个 AC txt + index.md、art/2 文件、handoff/1 文件）"
+      ],
+      "rule": "§4.8.1 第 3 类 + §10 第 10 条（独立审查须逐项给结论与定位）"
+    },
+    {
+      "id": "GA-P-04",
+      "summary": "docs/evidence/defects.json 不存在（§4.8③ 缺陷台账与 test_ids 无落盘）；scripts/defects-check.ps1 不存在",
+      "evidence": [
+        "Test-Path docs\\evidence\\defects.json → False",
+        "md/游戏自动化-完整方案.md:591（§4.8③ 台账字段与 defects-check）"
+      ],
+      "rule": "§4.8.1 第 3 类（defects.json 的 test_ids）",
+      "note": "M0 若无缺陷修复合账，应落空台账并说明"
+    },
+    {
+      "id": "GA-P-05",
+      "summary": "§4.8.1 实机能力清单三行记录第 2、3 行未落值（占位符 / pending）；承接仅见 handoff ③ 行内注记，未列入 ④ 遗留问题或 ⑦ 待确认",
+      "evidence": [
+        "handoff:48「清理后复检：撰写时点 godot_processes= 0、...；出口闸清理后复检回填 stale_processes= __ residual_files= __」",
+        "handoff:49「快照零改动：pending（开工/收尾快照比对由出口闸执行回填；当前无快照文件可比）」",
+        "md/游戏自动化-完整方案.md:629-632（清理后复检 stale_processes= 0 residual_files= 0；快照零改动 snapshot_diff= 0；缺任一行不算收口）"
+      ],
+      "rule": "§4.8.1 第 3 类 + 实机能力清单三行记录"
+    },
+    {
+      "id": "GA-P-06",
+      "summary": "handoff ① 结论字段未回填：verdict= pending、code_hash= pending（无出口闸结论与哈希证据）",
+      "evidence": [
+        "handoff:9「verdict：pending（出口闸四条 + 人裁定放行由主 Agent 回填；当前证据 13 PASS、1 PENDING）」",
+        "handoff:11「code_hash：pending（收口提交后由主 Agent 独立重算回填）」"
+      ],
+      "rule": "§4.8.1 第 3 类 + §4.8⑤（① 里程碑结论 verdict / 版本 / code_hash）"
+    }
+  ],
+  "unassigned": [],
+  "unassigned_checked": "已检查 5 组未达成项均有承接（无 finding）：① AC-E1 第4项 → handoff:56、:82②；② 16 条 Nit → handoff:54、:82③；③ 05-screen.py 未落地 → handoff:57、:82④；④ ControlNet 视角风险 → handoff:58；⑤ 临时备份目录 → handoff:59。另：实机能力清单 2/3 行 pending 见 unproven GA-P-05。",
+  "open": [
+    {
+      "id": "GA-O-01",
+      "category": 4,
+      "label": "未闭合·未提交改动",
+      "summary": "M0 交付物全部未提交：git status --porcelain -uall 45 条（7 modified + 38 untracked）；HEAD=79c0da5（基线 tag task/M0-base），无收口提交",
+      "evidence": [
+        "git status --porcelain -uall → total=45 modified=7 untracked=38",
+        "修改面：VERSIONS.json、art/pixel/ART.md、client/project.godot、docs/design/combat-loop.md、docs/design/enemy-hurt.md、shared/data/combat.json、shared/data/combat.schema.json",
+        "新增面：client/Core/Combat/（9 文件）、client/Core/Config/（2 文件）、client/Core.Tests/（5 文件）、client/CombatBridge.cs、client/main.gd、client/main.tscn、client/Art/Sprites/enemy_a_hit_01.png(+.import)、docs/evidence/m0/（15 文件）、docs/evidence/handoff/（1 文件）、docs/evidence/art/screen-report-m0.json",
+        "git log --oneline -1 → 79c0da5 chore(m0): 初始化 ProjectEmberLoop 工作区与 M0 前置产物；git tag -l → task/M0-base"
+      ],
+      "rule": "§4.8.1 第 4 类（未提交改动）"
+    },
+    {
+      "id": "GA-O-02",
+      "category": 4,
+      "label": "未闭合·out_of_scope 无登记",
+      "summary": "无 out_of_scope 登记与改动面四源对账：无 gate 回执（allowlist_diff / out_of_scope 字段），无四源对账记录（#source 头行）",
+      "evidence": [
+        "Test-Path docs\\evidence\\gate → False（回执不存在）；Test-Path scripts → False",
+        "md/游戏自动化-完整方案.md:589（§4.8① allowlist_diff、out_of_scope）、:597（§4.8⑨ 四源对账头行与 out_of_scope 清单）"
+      ],
+      "rule": "§4.8.1 第 4 类（out_of_scope 登记）"
+    },
+    {
+      "id": "GA-O-03",
+      "category": 5,
+      "label": "未闭合·状态与落地不一致",
+      "summary": "VERSIONS.json 里程碑状态与 handoff 文件名/标题「M0已完成」不一致：milestones.M0= in_progress；VERSIONS.json 无 §4.8④ 要求的出口裁定结果字段；handoff 在提交+出口闸前产出",
+      "evidence": [
+        "VERSIONS.json:1「milestones: {M0: in_progress, M1: pending, M2: pending}」",
+        "handoff:1（文件名/标题：2026-12-28 交接 M0已完成→下一里程碑M1.md）、:9（verdict pending）、:12（M0 in_progress 待出口裁定回填）、:4（复核：主 Agent，待复核签字）",
+        "md/游戏自动化-完整方案.md:592（§4.8④ VERSIONS.json 登记里程碑状态（M0/M1/M2 与出口裁定结果））、:593（§4.8⑤ handoff 在提交 + 出口闸完成后产出）"
+      ],
+      "rule": "§4.8.1 第 5 类"
+    },
+    {
+      "id": "GA-O-04",
+      "category": 5,
+      "label": "未闭合·版本落地不一致",
+      "summary": "code_version 0.1.0 仅存在于未提交工作区（HEAD 为 0.0.0）；无版本 git tag；client 无 0.1.0 代码常量；无 scripts/version-check.py → versions_ok= True 不成立",
+      "evidence": [
+        "git show HEAD:VERSIONS.json → code_version= 0.0.0；工作区 VERSIONS.json:1 → code_version= 0.1.0（git diff VERSIONS.json 显示 0.0.0→0.1.0）",
+        "git tag -l → task/M0-base（无版本 tag）",
+        "client/** 检索 0.1.0 → 0 命中（仅 client/Core/Config/CombatConfig.cs:7 注释 version 2、client/project.godot:1 config_version=5）",
+        "Test-Path scripts → False（无 version-check.py）"
+      ],
+      "rule": "§4.8.1 第 5 类 + §4.8④ / §4.8⑦③（versions_ok= True）"
+    },
+    {
+      "id": "GA-O-05",
+      "category": 4,
+      "label": "未闭合·临时产物",
+      "summary": "临时产物未清理：仓库外 %TEMP%\\opencode\\m0-b8\\backup\\ 仍存 3 个备份（handoff ④ 记「收口清理」未执行）",
+      "evidence": [
+        "C:\\Users\\b1229\\AppData\\Local\\Temp\\opencode\\m0-b8\\backup\\combat.json.bak 841B；CombatLoopTests.cs.bak 16921B；enemy-hurt.md.bak 6792B（同目录另有 phase*.ps1 / common*.ps1 / proc-*.txt 10 个文件）",
+        "handoff:59「临时备份目录在仓库外 %TEMP%\\opencode\\m0-b8\\backup\\（不入库，收口清理）」",
+        "仓库内 *.tmp/*.bak/*.orig 残留= 0；Godot 进程数= 0；client/Logs/run.log 5 行（*.log 已忽略，handoff:75 已登记）"
+      ],
+      "rule": "§4.8.1 第 4 类（临时产物）"
+    },
+    {
+      "id": "GA-O-06",
+      "category": 6,
+      "label": "未闭合·待确认①",
+      "summary": "handoff ⑦ 待确认①「出口裁定（放行 / 返工 / 终止）待人拍板回填」无裁定记录",
+      "evidence": ["handoff:82 待确认①", "全仓检索「裁定」仅见 handoff:9/12/70/82 的待回填说明，无裁定记录文件"],
+      "rule": "§4.8.1 第 6 类"
+    },
+    {
+      "id": "GA-O-07",
+      "category": 6,
+      "label": "未闭合·待确认②",
+      "summary": "handoff ⑦ 待确认②「code_hash 与 AC-E1 空 git status 项待收口提交回填」无闭合记录",
+      "evidence": ["handoff:82 待确认②", "handoff:11 code_hash= pending；handoff:56 AC-E1 第 4 项待回填"],
+      "rule": "§4.8.1 第 6 类"
+    },
+    {
+      "id": "GA-O-08",
+      "category": 6,
+      "label": "未闭合·待确认③",
+      "summary": "handoff ⑦ 待确认③「16 条 Nit 是否 M1 首轮统一清理」无裁定记录",
+      "evidence": ["handoff:82 待确认③", "handoff:54 16 条 Nit（M1 首轮清理）"],
+      "rule": "§4.8.1 第 6 类"
+    },
+    {
+      "id": "GA-O-09",
+      "category": 6,
+      "label": "未闭合·待确认④",
+      "summary": "handoff ⑦ 待确认④「05-screen.py 与 ControlNet 视角锁定是否进 M1 排期」无裁定记录",
+      "evidence": ["handoff:82 待确认④", "handoff:57、:58"],
+      "rule": "§4.8.1 第 6 类"
+    },
+    {
+      "id": "GA-O-10",
+      "category": 6,
+      "label": "未闭合·待确认⑤",
+      "summary": "handoff ⑦ 待确认⑤「VERSIONS.json 的 M0 出口状态回填」无闭合记录",
+      "evidence": ["handoff:82 待确认⑤", "VERSIONS.json:1 milestones.M0= in_progress"],
+      "rule": "§4.8.1 第 6 类"
+    }
+  ],
+  "counts": {
+    "uncovered_items": 2,
+    "unproven": 6,
+    "unassigned": 0,
+    "open": 10
+  },
+  "criterion_line": "uncovered_items= 2 unproven= 6 unassigned= 0 open= 10 gap_audit= FAIL",
+  "gap_audit": "FAIL",
+  "verdict": "FAIL",
+  "checked_no_finding": [
+    "AC 证据落盘：docs/evidence/m0 有 14 个 AC-*.txt + index.md；index.md:8-25 汇总 13 PASS / 1 PENDING（PENDING 已计入 GA-P-02）",
+    "破坏性分支已还原：combat.json sha256 4A804C8B...D0DA1、enemy-hurt.md F50E7D03...7523、CombatLoopTests.cs 1132540A...5543 与 AC 文件 sha256_before 一致；client/Art/Sprites 仅 .gitkeep、enemy_a_hit_01.png、enemy_a_hit_01.png.import（Enemy Hit.png 不存在）",
+    "schema 复跑：python jsonschema.validate(shared/data/combat.json, shared/data/combat.schema.json) → schema OK；AC-E8 复跑 json_files= 1 missing_schema= 0",
+    "AC-M0-4 守卫复跑：client/Core *.cs 中 Godot 命中 0；DateTime.UtcNow / new Random( 命中 0",
+    "AC-M0-1 日志：client/Logs/run.log 5 行均为 run_end，末行 run_end duration_ms= 26480（<300000）",
+    "M0 不做项：无 server/、shared/proto/、*.go、*.proto（Test-Path 均 False）",
+    "设计文档待确认已闭合：docs/design/enemy-hurt.md:98（原 5 项已拍板回填）、docs/design/combat-loop.md:107（原 2 项已拍板回填）；两文档 §7 评审记录 2026-12-28 通过；art/pixel/ART.md:5 已确认定稿",
+    "待回收开关：无（handoff:74）；--autoplay 为常驻能力（client/main.gd:5,21；handoff:74）",
+    "handoff 形态：docs/evidence/handoff 恰 1 份；82 行（<=120）、8482 字节（<=12000）；七节标题 ①–⑦ 各 1 处（行 7/14/27/51/61/72/77）",
+    "文档版本一致：VERSIONS.json docs 与 md 头部一致（完整方案 v3.34.2 = :1；测试方案 v0.5 = :3；音频方案 v1.4.0 = :3）",
+    "运行态：Godot 进程 0；仓库内 *.tmp/*.bak/*.orig 0（仓库外备份见 GA-O-05）",
+    "run.json：M0 未走调度层（§12.8 属 M1 能力），无 run.json 不构成 M0 缺漏"
+  ],
+  "notes": [
+    "本文件为 §4.8.1 只读缺漏审计产物（唯一写入文件），未修复任何问题、未 git commit。",
+    "判据行按方案 §4.8.1：任一非 0 → gap_audit= FAIL，不得进入出口闸 ⑦；未闭合项写 blocked 交人裁定。",
+    "结论摘要：M0 功能面 13/14 AC PASS（AC-E1 余第 4 项），但收口工件（提交、门禁回执、versions/tag、实机三行取值、待确认裁定、临时产物清理）尚未闭合，故 gap_audit= FAIL。",
+    "范围外提示（未计入计数）：§1.5:65 M1 验收引用写「§12.13 AC-S1–AC-S6」，而 §12.13 实际列 AC-S1–S20（:1629-1648），属 M1 范围。"
+  ]
+}

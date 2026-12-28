@@ -1,0 +1,20 @@
+AC: AC-E8
+Type: 契约
+Date: 2026-12-28
+Repo: Project/ProjectEmberLoop
+HEAD: 79c0da5775b900faa2b684344f9f2c0e7f8e0f3a
+Plan: md/游戏自动化-完整方案.md §10 M0 AC-E8
+
+--- command 1 ---
+$j = @(Get-ChildItem shared\data\*.json | Where-Object { $_.Name -notlike '*.schema.json' }); $m = @($j | Where-Object { -not (Test-Path ($_.FullName -replace '\.json$','.schema.json')) }); "json_files= $($j.Count) missing_schema= $($m.Count)"
+--- output ---
+json_files= 1 missing_schema= 0
+
+--- command 2 ---
+Select-String -Path docs\design\*.md -Pattern 'shared/data/' | Measure-Object | Select-Object -ExpandProperty Count
+--- output ---
+15
+
+--- verdict ---
+observed: json_files= 1 missing_schema= 0; shared_data_mentions= 15
+verdict= PASS

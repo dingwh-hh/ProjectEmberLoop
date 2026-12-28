@@ -1,0 +1,32 @@
+AC: AC-D1
+Type: 正常
+Date: 2026-12-28
+Repo: Project/ProjectEmberLoop
+HEAD: 79c0da5775b900faa2b684344f9f2c0e7f8e0f3a
+Plan: md/游戏自动化-完整方案.md §2.6 AC-D1 (commands per §2.4 ①②③)
+
+--- command 1 (Test-Path) ---
+Test-Path docs\design\enemy-hurt.md
+--- output ---
+True
+
+--- command 2 (§2.4 ① schema) ---
+python -c "import json,jsonschema; jsonschema.validate(json.load(open('shared/data/combat.json',encoding='utf-8')), json.load(open('shared/data/combat.schema.json',encoding='utf-8'))); print('schema OK')"
+--- output ---
+schema OK
+exit_code= 0
+
+--- command 3 (§2.4 ② fields) ---
+$h = Get-Content docs\design\enemy-hurt.md -Raw; $need = 状态：/负责人：/范围：/关联配置：/关联 proto：/版本：/需求摘要/玩法规则/数值与配置/素材清单/验收与不做/待确认; $missing = @($need | Where-Object { $h -notmatch [regex]::Escape($_) }); "missing_fields= $($missing.Count)"
+--- output ---
+missing_fields= 0
+
+--- command 4 (§2.4 ③ forbidden) ---
+$hits = @(Select-String -Path docs\design\*.md -Pattern 'Godot|Node2D|func main\(|CREATE TABLE'); "forbidden_hits= $($hits.Count)"
+--- output ---
+forbidden_hits= 0
+
+--- verdict ---
+observed: Test-Path= True; schema_exit= 0; missing_fields= 0; forbidden_hits= 0
+verdict= PASS
+note: 评审记录见 docs/design/enemy-hurt.md §7 (本人 2026-12-28 已评审)

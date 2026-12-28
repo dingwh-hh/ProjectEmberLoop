@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "map": {
     "width": 960,
     "height": 540
@@ -38,7 +38,8 @@
   },
   "player": {
     "maxHp": 100,
-    "moveSpeed": 150
+    "moveSpeed": 150,
+    "contactRadius": 24
   },
   "run": {
     "durationMs": 300000,

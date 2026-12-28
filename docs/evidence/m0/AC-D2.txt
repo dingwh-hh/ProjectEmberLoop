@@ -1,0 +1,43 @@
+AC: AC-D2
+Type: 失败
+Date: 2026-12-28
+Repo: Project/ProjectEmberLoop
+HEAD: 79c0da5775b900faa2b684344f9f2c0e7f8e0f3a
+Plan: md/游戏自动化-完整方案.md §2.6 AC-D2
+
+env_note: PYTHONIOENCODING=utf-8 set only so python console output decodes correctly; the command itself is unchanged
+backup: C:\Users\b1229\AppData\Local\Temp\opencode\m0-b8\backup\combat.json.bak
+sha256_before= 4A804C8BD8C16012AF06A623F0AAAFF8A9F7E716D735E46D0AA6EC2A7B2D0DA1
+
+--- edit: "damage": 10 -> "damage": "10" ---
+replacements= 1
+
+--- step 1: §2.4 ① schema after damage="10" (expect non-zero + not of type 'integer') ---
+python -c "import json,jsonschema; jsonschema.validate(json.load(open('shared/data/combat.json',encoding='utf-8')), json.load(open('shared/data/combat.schema.json',encoding='utf-8'))); print('schema OK')"
+--- output ---
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "C:\Users\b1229\AppData\Local\Programs\Python\Python312\Lib\site-packages\jsonschema\validators.py", line 1332, in validate
+    raise error
+jsonschema.exceptions.ValidationError: '10' is not of type 'integer'
+
+Failed validating 'type' in schema['properties']['weapon']['properties']['damage']:
+    {'type': 'integer', 'minimum': 1, 'maximum': 999, 'description': '单发伤害'}
+
+On instance['weapon']['damage']:
+    '10'
+exit_code= 1
+
+--- step 2: restore original bytes, §2.4 ① schema (expect schema OK) ---
+Copy-Item <backup> -> shared\data\combat.json; python -c "import json,jsonschema; jsonschema.validate(json.load(open('shared/data/combat.json',encoding='utf-8')), json.load(open('shared/data/combat.schema.json',encoding='utf-8'))); print('schema OK')"
+--- output ---
+schema OK
+exit_code= 0
+
+--- restore confirmation ---
+sha256_after_restore= 4A804C8BD8C16012AF06A623F0AAAFF8A9F7E716D735E46D0AA6EC2A7B2D0DA1
+restore_sha_match= True
+git_diff_unchanged= True
+--- verdict ---
+observed: damage='10' exit= 1 has 'not of type integer'= True; restored exit= 0 schema OK= True; sha256 match= True
+verdict= PASS

@@ -1,0 +1,40 @@
+AC: AC-P1
+Type: 正常
+Date: 2026-12-28
+Repo: Project/ProjectEmberLoop
+HEAD: 79c0da5775b900faa2b684344f9f2c0e7f8e0f3a
+Plan: md/游戏自动化-完整方案.md §4.7 AC-P1
+
+--- command 1 (dotnet test full) ---
+$env:DOTNET_CLI_UI_LANGUAGE='en'; dotnet test client\Core.Tests\Core.Tests.csproj
+--- output ---
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Core -> D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\client\Core\bin\Debug\net10.0\Core.dll
+  Core.Tests -> D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\client\Core.Tests\bin\Debug\net10.0\Core.Tests.dll
+Test run for D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\client\Core.Tests\bin\Debug\net10.0\Core.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    20, Skipped:     0, Total:    20, Duration: 59 ms - Core.Tests.dll (net10.0)
+  enemy_hurt_hp= 20
+  hit_after_death= 0
+  hp_floor= 0
+  hp_from_config= True
+  killed= True
+  state_hash= 7DFF4EBD61EE3A7ABEF4688969343E1316264B63B207D9609890FF75D78C327A
+exit_code= 0
+
+--- command 2 (§2.4 ① schema) ---
+python -c "import json,jsonschema; jsonschema.validate(json.load(open('shared/data/combat.json',encoding='utf-8')), json.load(open('shared/data/combat.schema.json',encoding='utf-8'))); print('schema OK')"
+--- output ---
+schema OK
+exit_code= 0
+
+--- command 3 (Core Godot guard) ---
+Get-ChildItem client\Core -Recurse -Filter *.cs | Select-String -Pattern 'Godot' | Measure-Object | Select-Object -ExpandProperty Count
+--- output ---
+0
+
+--- verdict ---
+observed: Passed= 20 (>0); Failed: 0; schema OK; godot_hits_in_core= 0
+verdict= PASS

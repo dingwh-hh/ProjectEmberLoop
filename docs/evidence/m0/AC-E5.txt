@@ -1,0 +1,120 @@
+AC: AC-E5
+Type: 边界
+Date: 2026-12-28
+Repo: Project/ProjectEmberLoop
+HEAD: 79c0da5775b900faa2b684344f9f2c0e7f8e0f3a
+Plan: md/游戏自动化-完整方案.md §10 M0 AC-E5
+
+env_note: PYTHONIOENCODING=utf-8 set only so python console output decodes correctly; the command itself is unchanged
+backup: C:\Users\b1229\AppData\Local\Temp\opencode\m0-b8\backup\combat.json.bak
+sha256_before= 4A804C8BD8C16012AF06A623F0AAAFF8A9F7E716D735E46D0AA6EC2A7B2D0DA1
+
+--- step 1 edit: "enemies" array -> [] (file excerpt after edit) ---
+{
+  "version": 3,
+  "map": {
+    "width": 960,
+    "height": 540
+  },
+  "enemies": [],
+  "weapon": {
+    "damage": 10,
+    "cooldownMs": 400,
+
+--- step 1: §2.4 ① schema after enemies=[] (expect non-zero + should be non-empty) ---
+python -c "import json,jsonschema; jsonschema.validate(json.load(open('shared/data/combat.json',encoding='utf-8')), json.load(open('shared/data/combat.schema.json',encoding='utf-8'))); print('schema OK')"
+--- output ---
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "C:\Users\b1229\AppData\Local\Programs\Python\Python312\Lib\site-packages\jsonschema\validators.py", line 1332, in validate
+    raise error
+jsonschema.exceptions.ValidationError: [] should be non-empty
+
+Failed validating 'minItems' in schema['properties']['enemies']:
+    {'type': 'array',
+     'minItems': 1,
+     'description': '敌人配置列表（对应 3 种敌人 enemy.a / enemy.b / enemy.c）',
+     'items': {'type': 'object',
+               'additionalProperties': False,
+               'required': ['id',
+                            'maxHp',
+                            'hitFlashMs',
+                            'speed',
+                            'contactDamage',
+                            'contactCooldownMs'],
+               'properties': {'id': {'type': 'string',
+                                     'pattern': '^enemy\\.[a-c]$',
+                                     'description': '敌人编号'},
+                              'maxHp': {'type': 'integer',
+                                        'minimum': 1,
+                                        'maximum': 9999,
+                                        'description': '最大生命值'},
+                              'hitFlashMs': {'type': 'integer',
+                                             'minimum': 0,
+                                             'maximum': 500,
+                                             'description': '受击闪白时长（毫秒）'},
+                              'speed': {'type': 'integer',
+                                        'minimum': 1,
+                                        'maximum': 999,
+                                        'description': '敌人移动速度'},
+                              'contactDamage': {'type': 'integer',
+                                                'minimum': 0,
+                                                'maximum': 999,
+                                                'description': '接触玩家时的单次伤害'},
+                              'contactCooldownMs': {'type': 'integer',
+                                                    'minimum': 0,
+                                                    'maximum': 60000,
+                                                    'description': '同一敌人对玩家接触伤害的冷却（毫秒）'}}}}
+
+On instance['enemies']:
+    []
+exit_code= 1
+
+--- step 2 edit: "enemies" restored to 1 entry (enemy.a, maxHp 30) and "damage": 10 -> 1000 ---
+damage_replacements= 1
+{
+  "version": 3,
+  "map": {
+    "width": 960,
+    "height": 540
+  },
+  "enemies": [
+    {
+      "id": "enemy.a",
+      "maxHp": 30,
+      "hitFlashMs": 120,
+      "speed": 60,
+      "contactDamage": 5,
+      "contactCooldownMs": 1000
+    }
+  ],
+
+--- step 2: §2.4 ① schema after damage=1000 (expect non-zero + greater than the maximum of 999) ---
+python -c "import json,jsonschema; jsonschema.validate(json.load(open('shared/data/combat.json',encoding='utf-8')), json.load(open('shared/data/combat.schema.json',encoding='utf-8'))); print('schema OK')"
+--- output ---
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "C:\Users\b1229\AppData\Local\Programs\Python\Python312\Lib\site-packages\jsonschema\validators.py", line 1332, in validate
+    raise error
+jsonschema.exceptions.ValidationError: 1000 is greater than the maximum of 999
+
+Failed validating 'maximum' in schema['properties']['weapon']['properties']['damage']:
+    {'type': 'integer', 'minimum': 1, 'maximum': 999, 'description': '单发伤害'}
+
+On instance['weapon']['damage']:
+    1000
+exit_code= 1
+
+--- step 3: restore original bytes from backup, §2.4 ① schema (expect schema OK) ---
+Copy-Item <backup> -> shared\data\combat.json; python -c "import json,jsonschema; jsonschema.validate(json.load(open('shared/data/combat.json',encoding='utf-8')), json.load(open('shared/data/combat.schema.json',encoding='utf-8'))); print('schema OK')"
+--- output ---
+schema OK
+exit_code= 0
+
+--- restore confirmation ---
+sha256_after_restore= 4A804C8BD8C16012AF06A623F0AAAFF8A9F7E716D735E46D0AA6EC2A7B2D0DA1
+restore_sha_match= True
+git_diff_unchanged= True (pre-existing uncommitted diff vs HEAD preserved; sha256 identical)
+--- verdict ---
+observed: enemies=[] exit= 1 has 'should be non-empty'= True; damage=1000 exit= 1 has 'greater than the maximum of 999'= True; restored exit= 0 schema OK= True; sha256 match= True
+verdict= PASS

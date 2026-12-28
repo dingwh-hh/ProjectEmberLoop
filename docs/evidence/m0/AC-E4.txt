@@ -1,0 +1,46 @@
+AC: AC-E4
+Type: 失败
+Date: 2026-12-28
+Repo: Project/ProjectEmberLoop
+HEAD: 79c0da5775b900faa2b684344f9f2c0e7f8e0f3a
+Plan: md/游戏自动化-完整方案.md §10 M0 AC-E4 (commands per §6.1 row 美术→程序)
+
+--- setup: copy enemy_a_hit_01.png to "Enemy Hit.png" (illegal name, no .import) ---
+file= client\Art\Sprites\Enemy Hit.png
+import_file_exists= False
+
+--- command 1 (illegal naming count, before restore) ---
+Get-ChildItem client\Art\Sprites\*.png | Where-Object { $_.BaseName -cne $_.BaseName.ToLower() -or $_.BaseName -match '[^a-z0-9_]' } | Measure-Object | Select-Object -ExpandProperty Count
+--- output ---
+1
+
+--- command 2 (png_files / missing_import, before restore) ---
+$png = @(Get-ChildItem client\Art\Sprites\*.png); $noImport = @($png | Where-Object { -not (Test-Path ($_.FullName + '.import')) }); "png_files= $($png.Count) missing_import= $($noImport.Count)"
+--- output ---
+png_files= 2 missing_import= 1
+
+--- command 3 (illegal naming count, after deleting the file) ---
+Get-ChildItem client\Art\Sprites\*.png | Where-Object { $_.BaseName -cne $_.BaseName.ToLower() -or $_.BaseName -match '[^a-z0-9_]' } | Measure-Object | Select-Object -ExpandProperty Count
+--- output ---
+0
+
+--- command 4 (png_files / missing_import, after deleting the file) ---
+$png = @(Get-ChildItem client\Art\Sprites\*.png); $noImport = @($png | Where-Object { -not (Test-Path ($_.FullName + '.import')) }); "png_files= $($png.Count) missing_import= $($noImport.Count)"
+--- output ---
+png_files= 1 missing_import= 0
+
+--- restore confirmation ---
+dir_listing_before:
+  .gitkeep | 0 | E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855
+  enemy_a_hit_01.png | 2299 | 023EEB9228A90D6F9009B4929837DCAE44A89B37CBB73F09F02F30CD68C87CC4
+  enemy_a_hit_01.png.import | 1063 | A57EAEA92B5ABE2A7879F768C0C8BAAD9D553966B18C62F1A25E07D255D42C34
+dir_listing_after:
+  .gitkeep | 0 | E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855
+  enemy_a_hit_01.png | 2299 | 023EEB9228A90D6F9009B4929837DCAE44A89B37CBB73F09F02F30CD68C87CC4
+  enemy_a_hit_01.png.import | 1063 | A57EAEA92B5ABE2A7879F768C0C8BAAD9D553966B18C62F1A25E07D255D42C34
+dir_restored_identical= True
+illegal_file_exists_after= False
+git_status_sprites= ?? client/Art/Sprites/enemy_a_hit_01.png; ?? client/Art/Sprites/enemy_a_hit_01.png.import
+--- verdict ---
+observed: before naming_illegal= 1, 'png_files= 2 missing_import= 1'; after delete naming_illegal= 0, 'png_files= 1 missing_import= 0'; dir_restored_identical= True; illegal_file_exists_after= False
+verdict= PASS

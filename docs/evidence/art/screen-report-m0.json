@@ -1,0 +1,886 @@
+{
+  "asset": "enemy_a_hit_01",
+  "date": "2026-12-28",
+  "pipeline": {
+    "workflow": "art-pipeline/workflows/txt2img-sdxl-v2.json",
+    "pose_image": "art-pipeline/ComfyUI/input/pose-topdown-768.png",
+    "seeds": [
+      1001,
+      1002,
+      1003,
+      1004,
+      1005,
+      1006,
+      1007,
+      1008,
+      1009,
+      1010,
+      1011,
+      1012,
+      1013,
+      1014,
+      1015,
+      1016,
+      1017,
+      1018,
+      1019,
+      1020
+    ],
+    "bg_removal_cmd": "python art-pipeline/scripts/04-remove-bg.py art-pipeline/ComfyUI/output --out-dir art-pipeline/ComfyUI/output/transparent --shadow",
+    "normalize": "keep main 8-connected component -> fill holes -> bbox crop -> snap to ART.md 16-color palette -> BOX downscale to max 60px -> center in 64x64 -> 1px outline color 01 -> snap to palette",
+    "palette_source": "art/pixel/ART.md §1.1",
+    "canvas": [
+      64,
+      64
+    ]
+  },
+  "candidates_total": 20,
+  "candidates_raw_pass": 0,
+  "candidates_normalized_pass": 7,
+  "candidates": [
+    {
+      "name": "enemy_a_hit_01_s1001_00001_transparent.png",
+      "seed": 1001,
+      "pass": false,
+      "verdict": "raw_fail",
+      "fail_reasons": [
+        "raw_edges_alpha_zero",
+        "raw_bbox_margin_ge_2px",
+        "raw_coverage_5_70",
+        "raw_outline_ge_30"
+      ],
+      "metrics": {
+        "blobs": 1,
+        "margins_px": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "coverage_pct": 100.0,
+        "colors_used": 15,
+        "palette_within_pct": 97.3,
+        "outline_dark_ratio_pct": 0.0,
+        "main_component_ratio": 1.0,
+        "center_offset_norm": 0.0,
+        "score": 0.7405
+      }
+    },
+    {
+      "name": "enemy_a_hit_01_s1002_00001_transparent.png",
+      "seed": 1002,
+      "pass": false,
+      "verdict": "raw_fail",
+      "fail_reasons": [
+        "raw_edges_alpha_zero",
+        "raw_bbox_margin_ge_2px",
+        "raw_coverage_5_70",
+        "raw_outline_ge_30"
+      ],
+      "metrics": {
+        "blobs": 1,
+        "margins_px": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "coverage_pct": 100.0,
+        "colors_used": 14,
+        "palette_within_pct": 98.6,
+        "outline_dark_ratio_pct": 0.0,
+        "main_component_ratio": 1.0,
+        "center_offset_norm": 0.0,
+        "score": 0.745
+      }
+    },
+    {
+      "name": "enemy_a_hit_01_s1003_00001_transparent.png",
+      "seed": 1003,
+      "pass": false,
+      "verdict": "raw_fail",
+      "fail_reasons": [
+        "raw_edges_alpha_zero",
+        "raw_blobs_eq_1",
+        "raw_bbox_margin_ge_2px",
+        "raw_outline_ge_30"
+      ],
+      "metrics": {
+        "blobs": 280,
+        "margins_px": [
+          0,
+          7,
+          15,
+          0
+        ],
+        "coverage_pct": 55.0,
+        "colors_used": 15,
+        "palette_within_pct": 99.0,
+        "outline_dark_ratio_pct": 22.3,
+        "main_component_ratio": 0.417,
+        "center_offset_norm": 0.014,
+        "score": 0.6829
+      },
+      "normalized_64": {
+        "width": 64,
+        "height": 64,
+        "edges_alpha_zero": true,
+        "alpha_binary": true,
+        "blobs": 1,
+        "margins": [
+          3,
+          2,
+          3,
+          2
+        ],
+        "coverage": 66.5,
+        "colors": 12,
+        "colors_used": [
+          "01",
+          "02",
+          "03",
+          "04",
+          "05",
+          "07",
+          "08",
+          "09",
+          "10",
+          "11",
+          "13",
+          "14"
+        ],
+        "outline_ratio": 95.5,
+        "pass": true
+      }
+    },
+    {
+      "name": "enemy_a_hit_01_s1004_00001_transparent.png",
+      "seed": 1004,
+      "pass": false,
+      "verdict": "raw_fail",
+      "fail_reasons": [
+        "raw_edges_alpha_zero",
+        "raw_bbox_margin_ge_2px",
+        "raw_coverage_5_70",
+        "raw_outline_ge_30"
+      ],
+      "metrics": {
+        "blobs": 1,
+        "margins_px": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "coverage_pct": 100.0,
+        "colors_used": 15,
+        "palette_within_pct": 98.1,
+        "outline_dark_ratio_pct": 0.0,
+        "main_component_ratio": 1.0,
+        "center_offset_norm": 0.0,
+        "score": 0.7432
+      }
+    },
+    {
+      "name": "enemy_a_hit_01_s1005_00001_transparent.png",
+      "seed": 1005,
+      "pass": false,
+      "verdict": "raw_fail",
+      "fail_reasons": [
+        "raw_edges_alpha_zero",
+        "raw_bbox_margin_ge_2px",
+        "raw_coverage_5_70",
+        "raw_outline_ge_30"
+      ],
+      "metrics": {
+        "blobs": 1,
+        "margins_px": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "coverage_pct": 100.0,
+        "colors_used": 15,
+        "palette_within_pct": 98.0,
+        "outline_dark_ratio_pct": 0.0,
+        "main_component_ratio": 1.0,
+        "center_offset_norm": 0.0,
+        "score": 0.7431
+      }
+    },
+    {
+      "name": "enemy_a_hit_01_s1006_00001_transparent.png",
+      "seed": 1006,
+      "pass": false,
+      "verdict": "raw_fail",
+      "fail_reasons": [
+        "raw_edges_alpha_zero",
+        "raw_bbox_margin_ge_2px",
+        "raw_coverage_5_70",
+        "raw_outline_ge_30"
+      ],
+      "metrics": {
+        "blobs": 1,
+        "margins_px": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "coverage_pct": 100.0,
+        "colors_used": 15,
+        "palette_within_pct": 12.1,
+        "outline_dark_ratio_pct": 0.0,
+        "main_component_ratio": 1.0,
+        "center_offset_norm": 0.0,
+        "score": 0.4425
+      }
+    },
+    {
+      "name": "enemy_a_hit_01_s1007_00001_transparent.png",
+      "seed": 1007,
+      "pass": false,
+      "verdict": "raw_fail",
+      "fail_reasons": [
+        "raw_edges_alpha_zero",
+        "raw_bbox_margin_ge_2px",
+        "raw_coverage_5_70",
+        "raw_outline_ge_30"
+      ],
+      "metrics": {
+        "blobs": 1,
+        "margins_px": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "coverage_pct": 100.0,
+        "colors_used": 13,
+        "palette_within_pct": 99.8,
+        "outline_dark_ratio_pct": 0.0,
+        "main_component_ratio": 1.0,
+        "center_offset_norm": 0.0,
+        "score": 0.7491
+      }
+    },
+    {
+      "name": "enemy_a_hit_01_s1008_00001_transparent.png",
+      "seed": 1008,
+      "pass": false,
+      "verdict": "raw_fail",
+      "fail_reasons": [
+        "raw_edges_alpha_zero",
+        "raw_bbox_margin_ge_2px",
+        "raw_coverage_5_70",
+        "raw_outline_ge_30"
+      ],
+      "metrics": {
+        "blobs": 1,
+        "margins_px": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "coverage_pct": 100.0,
+        "colors_used": 15,
+        "palette_within_pct": 99.9,
+        "outline_dark_ratio_pct": 0.0,
+        "main_component_ratio": 1.0,
+        "center_offset_norm": 0.0,
+        "score": 0.7496
+      }
+    },
+    {
+      "name": "enemy_a_hit_01_s1009_00001_transparent.png",
+      "seed": 1009,
+      "pass": false,
+      "verdict": "raw_fail",
+      "fail_reasons": [
+        "raw_edges_alpha_zero",
+        "raw_blobs_eq_1",
+        "raw_bbox_margin_ge_2px"
+      ],
+      "metrics": {
+        "blobs": 65,
+        "margins_px": [
+          0,
+          31,
+          112,
+          0
+        ],
+        "coverage_pct": 33.9,
+        "colors_used": 15,
+        "palette_within_pct": 91.5,
+        "outline_dark_ratio_pct": 33.5,
+        "main_component_ratio": 0.998,
+        "center_offset_norm": 0.093,
+        "score": 0.7849
+      },
+      "normalized_64": {
+        "width": 64,
+        "height": 64,
+        "edges_alpha_zero": true,
+        "alpha_binary": true,
+        "blobs": 1,
+        "margins": [
+          10,
+          2,
+          10,
+          2
+        ],
+        "coverage": 39.0,
+        "colors": 11,
+        "colors_used": [
+          "01",
+          "02",
+          "03",
+          "04",
+          "05",
+          "06",
+          "07",
+          "08",
+          "09",
+          "10",
+          "11"
+        ],
+        "outline_ratio": 97.9,
+        "pass": true
+      }
+    },
+    {
+      "name": "enemy_a_hit_01_s1010_00001_transparent.png",
+      "seed": 1010,
+      "pass": false,
+      "verdict": "raw_fail",
+      "fail_reasons": [
+        "raw_edges_alpha_zero",
+        "raw_bbox_margin_ge_2px",
+        "raw_coverage_5_70",
+        "raw_outline_ge_30"
+      ],
+      "metrics": {
+        "blobs": 1,
+        "margins_px": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "coverage_pct": 100.0,
+        "colors_used": 15,
+        "palette_within_pct": 99.8,
+        "outline_dark_ratio_pct": 0.0,
+        "main_component_ratio": 1.0,
+        "center_offset_norm": 0.0,
+        "score": 0.7492
+      }
+    },
+    {
+      "name": "enemy_a_hit_01_s1011_00001_transparent.png",
+      "seed": 1011,
+      "pass": false,
+      "verdict": "raw_fail",
+      "fail_reasons": [
+        "raw_edges_alpha_zero",
+        "raw_bbox_margin_ge_2px",
+        "raw_coverage_5_70",
+        "raw_outline_ge_30"
+      ],
+      "metrics": {
+        "blobs": 1,
+        "margins_px": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "coverage_pct": 100.0,
+        "colors_used": 16,
+        "palette_within_pct": 99.0,
+        "outline_dark_ratio_pct": 0.0,
+        "main_component_ratio": 1.0,
+        "center_offset_norm": 0.0,
+        "score": 0.7464
+      }
+    },
+    {
+      "name": "enemy_a_hit_01_s1012_00001_transparent.png",
+      "seed": 1012,
+      "pass": false,
+      "verdict": "raw_fail",
+      "fail_reasons": [
+        "raw_edges_alpha_zero",
+        "raw_blobs_eq_1",
+        "raw_bbox_margin_ge_2px"
+      ],
+      "metrics": {
+        "blobs": 37,
+        "margins_px": [
+          0,
+          0,
+          174,
+          0
+        ],
+        "coverage_pct": 20.2,
+        "colors_used": 16,
+        "palette_within_pct": 92.9,
+        "outline_dark_ratio_pct": 33.9,
+        "main_component_ratio": 0.999,
+        "center_offset_norm": 0.113,
+        "score": 0.7871
+      },
+      "normalized_64": {
+        "width": 64,
+        "height": 64,
+        "edges_alpha_zero": true,
+        "alpha_binary": true,
+        "blobs": 1,
+        "margins": [
+          6,
+          2,
+          7,
+          2
+        ],
+        "coverage": 44.5,
+        "colors": 13,
+        "colors_used": [
+          "01",
+          "02",
+          "03",
+          "04",
+          "05",
+          "06",
+          "07",
+          "08",
+          "09",
+          "10",
+          "11",
+          "13",
+          "14"
+        ],
+        "outline_ratio": 95.2,
+        "pass": true
+      }
+    },
+    {
+      "name": "enemy_a_hit_01_s1013_00001_transparent.png",
+      "seed": 1013,
+      "pass": false,
+      "verdict": "raw_fail",
+      "fail_reasons": [
+        "raw_edges_alpha_zero",
+        "raw_blobs_eq_1",
+        "raw_bbox_margin_ge_2px"
+      ],
+      "metrics": {
+        "blobs": 25,
+        "margins_px": [
+          0,
+          79,
+          79,
+          0
+        ],
+        "coverage_pct": 30.6,
+        "colors_used": 15,
+        "palette_within_pct": 99.5,
+        "outline_dark_ratio_pct": 40.8,
+        "main_component_ratio": 0.382,
+        "center_offset_norm": 0.103,
+        "score": 0.7058
+      },
+      "normalized_64": {
+        "width": 64,
+        "height": 64,
+        "edges_alpha_zero": true,
+        "alpha_binary": true,
+        "blobs": 1,
+        "margins": [
+          18,
+          2,
+          19,
+          2
+        ],
+        "coverage": 21.9,
+        "colors": 11,
+        "colors_used": [
+          "01",
+          "02",
+          "03",
+          "04",
+          "05",
+          "07",
+          "08",
+          "10",
+          "11",
+          "12",
+          "13"
+        ],
+        "outline_ratio": 94.8,
+        "pass": true
+      }
+    },
+    {
+      "name": "enemy_a_hit_01_s1014_00001_transparent.png",
+      "seed": 1014,
+      "pass": false,
+      "verdict": "raw_fail",
+      "fail_reasons": [
+        "raw_edges_alpha_zero",
+        "raw_bbox_margin_ge_2px",
+        "raw_coverage_5_70",
+        "raw_outline_ge_30"
+      ],
+      "metrics": {
+        "blobs": 1,
+        "margins_px": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "coverage_pct": 100.0,
+        "colors_used": 14,
+        "palette_within_pct": 39.3,
+        "outline_dark_ratio_pct": 0.0,
+        "main_component_ratio": 1.0,
+        "center_offset_norm": 0.0,
+        "score": 0.5376
+      }
+    },
+    {
+      "name": "enemy_a_hit_01_s1015_00001_transparent.png",
+      "seed": 1015,
+      "pass": false,
+      "verdict": "raw_fail",
+      "fail_reasons": [
+        "raw_edges_alpha_zero",
+        "raw_blobs_eq_1",
+        "raw_bbox_margin_ge_2px",
+        "raw_outline_ge_30"
+      ],
+      "metrics": {
+        "blobs": 45,
+        "margins_px": [
+          0,
+          71,
+          271,
+          0
+        ],
+        "coverage_pct": 16.7,
+        "colors_used": 15,
+        "palette_within_pct": 94.3,
+        "outline_dark_ratio_pct": 26.0,
+        "main_component_ratio": 0.998,
+        "center_offset_norm": 0.223,
+        "score": 0.75
+      },
+      "normalized_64": {
+        "width": 64,
+        "height": 64,
+        "edges_alpha_zero": true,
+        "alpha_binary": true,
+        "blobs": 1,
+        "margins": [
+          20,
+          2,
+          20,
+          2
+        ],
+        "coverage": 25.1,
+        "colors": 11,
+        "colors_used": [
+          "01",
+          "02",
+          "03",
+          "04",
+          "05",
+          "06",
+          "07",
+          "08",
+          "09",
+          "10",
+          "11"
+        ],
+        "outline_ratio": 92.0,
+        "pass": true
+      }
+    },
+    {
+      "name": "enemy_a_hit_01_s1016_00001_transparent.png",
+      "seed": 1016,
+      "pass": false,
+      "verdict": "raw_fail",
+      "fail_reasons": [
+        "raw_edges_alpha_zero",
+        "raw_blobs_eq_1",
+        "raw_bbox_margin_ge_2px",
+        "raw_outline_ge_30"
+      ],
+      "metrics": {
+        "blobs": 5,
+        "margins_px": [
+          0,
+          0,
+          199,
+          0
+        ],
+        "coverage_pct": 13.8,
+        "colors_used": 16,
+        "palette_within_pct": 99.1,
+        "outline_dark_ratio_pct": 25.8,
+        "main_component_ratio": 1.0,
+        "center_offset_norm": 0.13,
+        "score": 0.7855
+      },
+      "normalized_64": {
+        "width": 64,
+        "height": 64,
+        "edges_alpha_zero": true,
+        "alpha_binary": true,
+        "blobs": 1,
+        "margins": [
+          2,
+          9,
+          2,
+          10
+        ],
+        "coverage": 56.1,
+        "colors": 14,
+        "colors_used": [
+          "01",
+          "02",
+          "03",
+          "04",
+          "05",
+          "06",
+          "07",
+          "08",
+          "09",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14"
+        ],
+        "outline_ratio": 97.5,
+        "pass": true
+      }
+    },
+    {
+      "name": "enemy_a_hit_01_s1017_00001_transparent.png",
+      "seed": 1017,
+      "pass": false,
+      "verdict": "raw_fail",
+      "fail_reasons": [
+        "raw_edges_alpha_zero",
+        "raw_bbox_margin_ge_2px",
+        "raw_coverage_5_70",
+        "raw_outline_ge_30"
+      ],
+      "metrics": {
+        "blobs": 1,
+        "margins_px": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "coverage_pct": 100.0,
+        "colors_used": 15,
+        "palette_within_pct": 99.6,
+        "outline_dark_ratio_pct": 0.0,
+        "main_component_ratio": 1.0,
+        "center_offset_norm": 0.0,
+        "score": 0.7485
+      }
+    },
+    {
+      "name": "enemy_a_hit_01_s1018_00001_transparent.png",
+      "seed": 1018,
+      "pass": false,
+      "verdict": "raw_fail",
+      "fail_reasons": [
+        "raw_edges_alpha_zero",
+        "raw_bbox_margin_ge_2px",
+        "raw_coverage_5_70",
+        "raw_outline_ge_30"
+      ],
+      "metrics": {
+        "blobs": 1,
+        "margins_px": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "coverage_pct": 100.0,
+        "colors_used": 15,
+        "palette_within_pct": 98.8,
+        "outline_dark_ratio_pct": 0.0,
+        "main_component_ratio": 1.0,
+        "center_offset_norm": 0.0,
+        "score": 0.7458
+      }
+    },
+    {
+      "name": "enemy_a_hit_01_s1019_00001_transparent.png",
+      "seed": 1019,
+      "pass": false,
+      "verdict": "raw_fail",
+      "fail_reasons": [
+        "raw_edges_alpha_zero",
+        "raw_blobs_eq_1",
+        "raw_bbox_margin_ge_2px"
+      ],
+      "metrics": {
+        "blobs": 4,
+        "margins_px": [
+          0,
+          31,
+          184,
+          0
+        ],
+        "coverage_pct": 40.1,
+        "colors_used": 15,
+        "palette_within_pct": 98.3,
+        "outline_dark_ratio_pct": 56.7,
+        "main_component_ratio": 1.0,
+        "center_offset_norm": 0.14,
+        "score": 0.8578
+      },
+      "normalized_64": {
+        "width": 64,
+        "height": 64,
+        "edges_alpha_zero": true,
+        "alpha_binary": true,
+        "blobs": 1,
+        "margins": [
+          14,
+          2,
+          15,
+          2
+        ],
+        "coverage": 42.6,
+        "colors": 11,
+        "colors_used": [
+          "01",
+          "02",
+          "03",
+          "04",
+          "05",
+          "07",
+          "08",
+          "09",
+          "10",
+          "11",
+          "13"
+        ],
+        "outline_ratio": 77.5,
+        "pass": true
+      }
+    },
+    {
+      "name": "enemy_a_hit_01_s1020_00001_transparent.png",
+      "seed": 1020,
+      "pass": false,
+      "verdict": "raw_fail",
+      "fail_reasons": [
+        "raw_edges_alpha_zero",
+        "raw_bbox_margin_ge_2px",
+        "raw_coverage_5_70",
+        "raw_outline_ge_30"
+      ],
+      "metrics": {
+        "blobs": 1,
+        "margins_px": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "coverage_pct": 100.0,
+        "colors_used": 15,
+        "palette_within_pct": 99.8,
+        "outline_dark_ratio_pct": 0.0,
+        "main_component_ratio": 1.0,
+        "center_offset_norm": 0.0,
+        "score": 0.7492
+      }
+    }
+  ],
+  "selection": {
+    "method": "hard-gate raw screen -> composite score (0.35*palette_within + 0.25*outline + 0.20*main_component + 0.20*centering) -> visual review",
+    "selected_file": "enemy_a_hit_01_s1009_00001.png",
+    "selected_seed": 1009,
+    "selected_raw_transparent": "enemy_a_hit_01_s1009_00001_transparent.png",
+    "selected_normalized": {
+      "width": 64,
+      "height": 64,
+      "edges_alpha_zero": true,
+      "alpha_binary": true,
+      "blobs": 1,
+      "margins": [
+        10,
+        2,
+        10,
+        2
+      ],
+      "coverage": 39.0,
+      "colors": 11,
+      "colors_used": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11"
+      ],
+      "outline_ratio": 97.9,
+      "pass": true
+    },
+    "score_top5": [
+      {
+        "seed": 1019,
+        "score": 0.8578
+      },
+      {
+        "seed": 1012,
+        "score": 0.7871
+      },
+      {
+        "seed": 1016,
+        "score": 0.7855
+      },
+      {
+        "seed": 1009,
+        "score": 0.7849
+      },
+      {
+        "seed": 1015,
+        "score": 0.75
+      }
+    ],
+    "visual_review_notes": [
+      "seed 1019 (score #1): 两个角色上下叠压（巨型人形+前景持枪小角色），非单一角色精灵，淘汰",
+      "seed 1016 (score #3): 角色被椭圆边框/凹坑环绕，含场景道具（违反负向词 frame/props 要求），淘汰",
+      "seed 1012 (score #2): 背包与身形粘连、面部糊，成品辨识度低于 1009，淘汰",
+      "seed 1009: 单一角色全身居中、持枪、轮廓清晰、深色描边、无多余道具，入选"
+    ]
+  },
+  "packed": [
+    {
+      "file": "client/Art/Sprites/enemy_a_hit_01.png",
+      "source": "enemy_a_hit_01_s1009_00001_transparent.png",
+      "seed": 1009
+    }
+  ],
+  "summary_line": "candidates= 20 raw_pass= 0 normalized_pass= 7 packed= 1 selected_seed= 1009 human_reviews= 0"
+}

@@ -1,0 +1,13 @@
+<Project>
+  <!-- Prints the marker lines emitted by Core.Tests (bin/.../markers/*.txt) after the test run.
+       Needed because `dotnet test` does not show output of passing tests by default. -->
+  <Target Name="PrintCombatTestMarkers" AfterTargets="VSTest">
+    <ItemGroup>
+      <CombatMarkerFile Include="$(OutDir)markers\*.txt" />
+    </ItemGroup>
+    <ReadLinesFromFile File="%(CombatMarkerFile.Identity)" Condition="'@(CombatMarkerFile)' != ''">
+      <Output TaskParameter="Lines" ItemName="CombatMarkerLine" />
+    </ReadLinesFromFile>
+    <Message Importance="high" Text="%(CombatMarkerLine.Identity)" Condition="'@(CombatMarkerLine)' != ''" />
+  </Target>
+</Project>

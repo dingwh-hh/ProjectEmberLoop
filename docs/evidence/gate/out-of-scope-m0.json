@@ -1,0 +1,335 @@
+{
+    "schema":  "out-of-scope/v1",
+    "run_id":  "m0-closeout",
+    "milestone":  "M0",
+    "date":  "2026-12-28",
+    "repo":  "Project/ProjectEmberLoop",
+    "head":  "79c0da5775b900faa2b684344f9f2c0e7f8e0f3a",
+    "base_ref":  "task/M0-base",
+    "base_commit_time":  "2026-12-28 14:48:08 +0800",
+    "plan_ref":  "md/游戏自动化-完整方案.md §4.8 ⑨（四源对账头行与 out_of_scope 清单）",
+    "method":  "四源对账：每源一行 #source \u003cname\u003e \u003cok|skipped\u003e \u003ccommand\u003e；路径统一归一化（小写 + 反斜杠转正斜杠 + 去 VCS 状态前缀）后与 M0 允许清单（B1–B11 简报允许面）精确比对；不在允许清单内的路径列入 out_of_scope。",
+    "source_headers":  [
+                           "#source git ok git -c core.quotepath=false status --porcelain -uall",
+                           "#source ignored ok git status --porcelain --ignored",
+                           "#source mtime ok Get-ChildItem -Recurse -File -Force | Where-Object { $_.LastWriteTime -gt 2026-12-28 14:48:08 }",
+                           "#source non-vcs-assets ok Get-ChildItem art-pipeline\\ComfyUI\\output -Recurse -File | Where-Object { $_.LastWriteTime -gt 2026-12-28 14:48:08 }"
+                       ],
+    "sources":  {
+                    "git":  {
+                                "name":  "git",
+                                "status":  "ok",
+                                "command":  "git -c core.quotepath=false status --porcelain -uall",
+                                "entry_count":  50,
+                                "untracked_or_modified":  50,
+                                "unmatched":  [
+
+                                              ]
+                            },
+                    "ignored":  {
+                                    "name":  "ignored",
+                                    "status":  "ok",
+                                    "command":  "git status --porcelain --ignored",
+                                    "entries":  [
+                                                    "client/.godot/",
+                                                    "client/core.tests/bin/",
+                                                    "client/core.tests/obj/",
+                                                    "client/core/bin/",
+                                                    "client/core/obj/",
+                                                    "client/logs/"
+                                                ],
+                                    "note":  "工程生成物与日志（.gitignore 忽略）：client/.godot/、client/Core/bin/、client/Core/obj/、client/Core.Tests/bin/、client/Core.Tests/obj/、client/Logs/（run.log）；非交付面，允许清单已登记",
+                                    "unmatched":  [
+
+                                                  ]
+                                },
+                    "mtime":  {
+                                  "name":  "mtime",
+                                  "status":  "ok",
+                                  "command":  "Get-ChildItem -Recurse -File -Force | Where-Object { $_.LastWriteTime -gt 2026-12-28 14:48:08 }（排除 .git/、bin/、obj/、.godot/）",
+                                  "file_count":  51,
+                                  "note":  "与 git 面 50 条 + client/Logs/run.log 一致；无其他 mtime 晚于 base 的文件",
+                                  "unmatched":  [
+
+                                                ]
+                              },
+                    "non_vcs_assets":  {
+                                           "name":  "non-vcs-assets",
+                                           "status":  "ok",
+                                           "command":  "Get-ChildItem art-pipeline\\ComfyUI\\output -Recurse -File（工作区根）| Where-Object { $_.LastWriteTime -gt 2026-12-28 14:48:08 }",
+                                           "items":  {
+                                                         "art-pipeline/ComfyUI/output (root)":  20,
+                                                         "art-pipeline/ComfyUI/output/transparent":  30,
+                                                         "art-pipeline/ComfyUI/output (other)":  0
+                                                     },
+                                           "note":  "M0-B5 允许面 art-pipeline/ComfyUI/output/**；工作区其他目录（除 .delegations/ 调度工件，不入库、不计改动面）无 mtime\u003ebase 文件；%TEMP%\\opencode\\m0-b8\\backup 已删除（GA-O-05 闭合）",
+                                           "unmatched":  [
+
+                                                         ]
+                                       }
+                },
+    "allowlist":  {
+                      "description":  "M0 允许清单（来源：M0-B1..B11 简报 + §4.8 ⑨ 允许面），按归一化路径匹配；matched 为当前 git 面 50 条逐条归属",
+                      "rules":  [
+                                    {
+                                        "by":  "b1",
+                                        "pattern":  "^(\\.gitignore|versions\\.json|test-profile\\.json|client/project\\.godot|client/client\\.csproj|client/nuget\\.config|client/core/core\\.csproj|client/core/\\.gdignore|client/core\\.tests/core\\.tests\\.csproj|client/core\\.tests/\\.gdignore|art/pixel/art\\.md)$"
+                                    },
+                                    {
+                                        "by":  "b2/b3",
+                                        "pattern":  "^(docs/design/(enemy-hurt|combat-loop)\\.md|shared/data/combat\\.(json|schema\\.json))$"
+                                    },
+                                    {
+                                        "by":  "b2",
+                                        "pattern":  "^docs/evidence/art/controlnet-research\\.md$"
+                                    },
+                                    {
+                                        "by":  "b5",
+                                        "pattern":  "^docs/evidence/art/screen-report-m0\\.json$"
+                                    },
+                                    {
+                                        "by":  "b4-impl",
+                                        "pattern":  "^client/core/(config|combat)/[^/]+\\.cs$"
+                                    },
+                                    {
+                                        "by":  "b4-test",
+                                        "pattern":  "^client/core\\.tests/[^/]+\\.(cs|targets)$"
+                                    },
+                                    {
+                                        "by":  "b5",
+                                        "pattern":  "^client/art/sprites/enemy_a_hit_01\\.png(\\.import)?$"
+                                    },
+                                    {
+                                        "by":  "b6",
+                                        "pattern":  "^client/(main\\.tscn|main\\.gd|combatbridge\\.cs)$"
+                                    },
+                                    {
+                                        "by":  "b8",
+                                        "pattern":  "^docs/evidence/m0/(ac-[a-z0-9-]+\\.txt|index\\.md)$"
+                                    },
+                                    {
+                                        "by":  "b9",
+                                        "pattern":  "^docs/evidence/handoff/[^/]+\\.md$"
+                                    },
+                                    {
+                                        "by":  "b10",
+                                        "pattern":  "^docs/evidence/gate/gap-audit-m0\\.json$"
+                                    },
+                                    {
+                                        "by":  "b11",
+                                        "pattern":  "^(docs/evidence/m0/review\\.md|docs/evidence/defects\\.json|docs/evidence/gate/(out-of-scope-m0|m0-machine-capability)\\.json)$"
+                                    },
+                                    {
+                                        "by":  "ignored-registered",
+                                        "pattern":  "^client/(logs/run\\.log|\\.godot/|core/bin/|core/obj/|core\\.tests/bin/|core\\.tests/obj/)"
+                                    }
+                                ],
+                      "matched":  [
+                                      {
+                                          "path":  "versions.json",
+                                          "by":  "b1"
+                                      },
+                                      {
+                                          "path":  "art/pixel/art.md",
+                                          "by":  "b1"
+                                      },
+                                      {
+                                          "path":  "client/project.godot",
+                                          "by":  "b1"
+                                      },
+                                      {
+                                          "path":  "docs/design/combat-loop.md",
+                                          "by":  "b2/b3"
+                                      },
+                                      {
+                                          "path":  "docs/design/enemy-hurt.md",
+                                          "by":  "b2/b3"
+                                      },
+                                      {
+                                          "path":  "shared/data/combat.json",
+                                          "by":  "b2/b3"
+                                      },
+                                      {
+                                          "path":  "shared/data/combat.schema.json",
+                                          "by":  "b2/b3"
+                                      },
+                                      {
+                                          "path":  "client/art/sprites/enemy_a_hit_01.png",
+                                          "by":  "b5"
+                                      },
+                                      {
+                                          "path":  "client/art/sprites/enemy_a_hit_01.png.import",
+                                          "by":  "b5"
+                                      },
+                                      {
+                                          "path":  "client/combatbridge.cs",
+                                          "by":  "b6"
+                                      },
+                                      {
+                                          "path":  "client/core.tests/combatconfigtests.cs",
+                                          "by":  "b4-test"
+                                      },
+                                      {
+                                          "path":  "client/core.tests/combatenemyhurttests.cs",
+                                          "by":  "b4-test"
+                                      },
+                                      {
+                                          "path":  "client/core.tests/combatlooptests.cs",
+                                          "by":  "b4-test"
+                                      },
+                                      {
+                                          "path":  "client/core.tests/directory.build.targets",
+                                          "by":  "b4-test"
+                                      },
+                                      {
+                                          "path":  "client/core.tests/testsupport.cs",
+                                          "by":  "b4-test"
+                                      },
+                                      {
+                                          "path":  "client/core/combat/bulletstate.cs",
+                                          "by":  "b4-impl"
+                                      },
+                                      {
+                                          "path":  "client/core/combat/combatevents.cs",
+                                          "by":  "b4-impl"
+                                      },
+                                      {
+                                          "path":  "client/core/combat/combatloop.cs",
+                                          "by":  "b4-impl"
+                                      },
+                                      {
+                                          "path":  "client/core/combat/deterministicrng.cs",
+                                          "by":  "b4-impl"
+                                      },
+                                      {
+                                          "path":  "client/core/combat/enemyhurt.cs",
+                                          "by":  "b4-impl"
+                                      },
+                                      {
+                                          "path":  "client/core/combat/enemystate.cs",
+                                          "by":  "b4-impl"
+                                      },
+                                      {
+                                          "path":  "client/core/combat/hurtresult.cs",
+                                          "by":  "b4-impl"
+                                      },
+                                      {
+                                          "path":  "client/core/combat/playerstate.cs",
+                                          "by":  "b4-impl"
+                                      },
+                                      {
+                                          "path":  "client/core/combat/runresult.cs",
+                                          "by":  "b4-impl"
+                                      },
+                                      {
+                                          "path":  "client/core/config/combatconfig.cs",
+                                          "by":  "b4-impl"
+                                      },
+                                      {
+                                          "path":  "client/core/config/combatsubconfigs.cs",
+                                          "by":  "b4-impl"
+                                      },
+                                      {
+                                          "path":  "client/main.gd",
+                                          "by":  "b6"
+                                      },
+                                      {
+                                          "path":  "client/main.tscn",
+                                          "by":  "b6"
+                                      },
+                                      {
+                                          "path":  "docs/evidence/art/screen-report-m0.json",
+                                          "by":  "b5"
+                                      },
+                                      {
+                                          "path":  "docs/evidence/defects.json",
+                                          "by":  "b11"
+                                      },
+                                      {
+                                          "path":  "docs/evidence/gate/gap-audit-m0.json",
+                                          "by":  "b10"
+                                      },
+                                      {
+                                          "path":  "docs/evidence/gate/m0-machine-capability.json",
+                                          "by":  "b11"
+                                      },
+                                      {
+                                          "path":  "docs/evidence/gate/out-of-scope-m0.json",
+                                          "by":  "b11"
+                                      },
+                                      {
+                                          "path":  "docs/evidence/handoff/2026-12-28 交接 m0已完成→下一里程碑m1.md",
+                                          "by":  "b9"
+                                      },
+                                      {
+                                          "path":  "docs/evidence/m0/ac-d1.txt",
+                                          "by":  "b8"
+                                      },
+                                      {
+                                          "path":  "docs/evidence/m0/ac-d2.txt",
+                                          "by":  "b8"
+                                      },
+                                      {
+                                          "path":  "docs/evidence/m0/ac-d3.txt",
+                                          "by":  "b8"
+                                      },
+                                      {
+                                          "path":  "docs/evidence/m0/ac-d4.txt",
+                                          "by":  "b8"
+                                      },
+                                      {
+                                          "path":  "docs/evidence/m0/ac-e1.txt",
+                                          "by":  "b8"
+                                      },
+                                      {
+                                          "path":  "docs/evidence/m0/ac-e4.txt",
+                                          "by":  "b8"
+                                      },
+                                      {
+                                          "path":  "docs/evidence/m0/ac-e5.txt",
+                                          "by":  "b8"
+                                      },
+                                      {
+                                          "path":  "docs/evidence/m0/ac-e8.txt",
+                                          "by":  "b8"
+                                      },
+                                      {
+                                          "path":  "docs/evidence/m0/ac-m0-1.txt",
+                                          "by":  "b8"
+                                      },
+                                      {
+                                          "path":  "docs/evidence/m0/ac-m0-2.txt",
+                                          "by":  "b8"
+                                      },
+                                      {
+                                          "path":  "docs/evidence/m0/ac-m0-3.txt",
+                                          "by":  "b8"
+                                      },
+                                      {
+                                          "path":  "docs/evidence/m0/ac-m0-4.txt",
+                                          "by":  "b8"
+                                      },
+                                      {
+                                          "path":  "docs/evidence/m0/ac-m0-5.txt",
+                                          "by":  "b8"
+                                      },
+                                      {
+                                          "path":  "docs/evidence/m0/ac-p1.txt",
+                                          "by":  "b8"
+                                      },
+                                      {
+                                          "path":  "docs/evidence/m0/index.md",
+                                          "by":  "b8"
+                                      },
+                                      {
+                                          "path":  "docs/evidence/m0/review.md",
+                                          "by":  "b11"
+                                      }
+                                  ]
+                  },
+    "out_of_scope":  [
+
+                     ],
+    "out_of_scope_count":  0,
+    "criterion_line":  "out_of_scope= 0"
+}

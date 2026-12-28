@@ -14,7 +14,7 @@
 | 需求名 | combat-loop |
 | 一句话玩法 | 一局开始后以固定步长 tick（20 ms）推进：玩家手动移动（方向键 / WASD）并自动朝最近存活敌人开火，敌人朝玩家移动并接触扣血；击杀数达 `run.killTarget` 判胜，玩家血量归零判负，到 `run.durationMs` 判超时；结束时向 `client/Logs/run.log` 追加一行 `run_end duration_ms= <数字>`；另有无头 autoplay 模式（不开窗口、不接玩家输入）用于无人值守跑一局 |
 | 触发条件 | 进入一局（开局）；无头 autoplay 模式由命令行入口启动一局 |
-| 输入 | `weapon.damage`、`weapon.cooldownMs`、`weapon.knockback`、`weapon.bulletSpeed`、`enemies[].maxHp`、`enemies[].hitFlashMs`、`enemies[].speed`、`enemies[].contactDamage`、`enemies[].contactCooldownMs`、`player.maxHp`、`player.moveSpeed`、`map.width`、`map.height`、`run.durationMs`、`run.killTarget`、`run.spawnIntervalMs`（均取自 `shared/data/combat.json`） |
+| 输入 | `weapon.damage`、`weapon.cooldownMs`、`weapon.knockback`、`weapon.bulletSpeed`、`enemies[].maxHp`、`enemies[].hitFlashMs`、`enemies[].speed`、`enemies[].contactDamage`、`enemies[].contactCooldownMs`、`player.maxHp`、`player.moveSpeed`、`player.contactRadius`、`map.width`、`map.height`、`run.durationMs`、`run.killTarget`、`run.spawnIntervalMs`（均取自 `shared/data/combat.json`） |
 | 输出 | 事件：受击与死亡（见 `docs/design/enemy-hurt.md`）、胜负结果；日志：`client/Logs/run.log` 中的 `run_end duration_ms= <数字>` 行 |
 | 涉及服务端接口 | 无（服务器不跑战斗，按交接文档 §9 第 7 条口径；4 个接口不变） |
 | 不做项 | 见第 5 章 |
@@ -34,11 +34,11 @@
 
 1. 时间推进（CL-1）：逻辑以固定步长 tick 推进，步长 20 ms；每个 tick 累加已进行时间 20 ms。
 2. 刷新敌人（CL-3）：开局场上 0 个敌人；每隔 `run.spawnIntervalMs` 生成 1 个敌人；种类按 `enemy.a` → `enemy.b` → `enemy.c` 轮换（循环）；刷新点为地图边缘随机点（地图尺寸 `map.width` × `map.height`）；随机数使用注入的种子，同一局可复现。
-3. 玩家移动（CL-2）：手动移动（方向键 / WASD），速度 `player.moveSpeed`（逻辑单位/秒，1 单位 = 1 px），移动范围限制在地图 `map.width` × `map.height` 内；无头 autoplay 模式不接收玩家输入，改由自动移动策略驱动同一移动入口（策略见待确认）。
+3. 玩家移动（CL-2）：开局时玩家位于地图中心（`map.width` / 2、`map.height` / 2）；手动移动（方向键 / WASD），速度 `player.moveSpeed`（逻辑单位/秒，1 单位 = 1 px），移动范围限制在地图 `map.width` × `map.height` 内；无头 autoplay 模式不接收玩家输入，改由自动移动策略驱动同一移动入口——远离最近存活敌人（沿与最近存活敌人相反的方向移动；场上无存活敌人时不移动）。
 4. 玩家开火（CL-2）：自动瞄准最近存活敌人（手动移动不改变自动开火）；每 `weapon.cooldownMs` 最多发射 1 发；命中敌人按 `docs/design/enemy-hurt.md` 结算（伤害 `weapon.damage`、击退 `weapon.knockback`）；场上无存活敌人时不开火。
 5. 子弹（CL-4）：以 `weapon.bulletSpeed`（逻辑单位/秒，1 单位 = 1 px）飞行；命中首个敌人即消失；飞出地图边界（`map.width` × `map.height`）即消失。
 6. 敌人移动：每个 tick 朝玩家当前位置移动，速度取 `enemies[].speed`（逻辑单位/秒，1 单位 = 1 px）。
-7. 接触伤害（CL-5）：敌人与玩家接触时，玩家生命扣减该敌人的 `enemies[].contactDamage`；同一敌人对玩家的接触伤害冷却 `enemies[].contactCooldownMs`，冷却内不重复结算；玩家生命下限为 0，不出负血。
+7. 接触伤害（CL-5）：敌人与玩家的距离 ≤ `player.contactRadius`（逻辑单位，1 单位 = 1 px）即视为接触；接触时玩家生命扣减该敌人的 `enemies[].contactDamage`；同一敌人对玩家的接触伤害冷却 `enemies[].contactCooldownMs`，冷却内不重复结算；玩家生命下限为 0，不出负血。
 8. 结束判定（CL-6）：每次结算后按优先级 负 > 胜 > 超时 判定——玩家血量 ≤ 0 → 负；否则击杀数 ≥ `run.killTarget` → 胜；否则已进行时间 ≥ `run.durationMs` → 超时。
 9. 写日志：结束后不再推进战斗逻辑，向 `client/Logs/run.log` 追加一行 `run_end duration_ms= <数字>`；`<数字>` 为本局实际经过的毫秒数（从开局到结束，20 ms 的整数倍）：胜/负结束时 < `run.durationMs`，超时结束时 = `run.durationMs`。
 
@@ -71,6 +71,7 @@
 | `weapon.bulletSpeed` | 子弹速度 | 逻辑单位/秒（1 单位 = 1 px） | 1–9999 | AI 初值，可调 |
 | `player.maxHp` | 玩家最大生命值 | 点 | 1–9999 | AI 初值，可调 |
 | `player.moveSpeed` | 玩家移动速度 | 逻辑单位/秒（1 单位 = 1 px） | 1–999 | AI 初值，可调 |
+| `player.contactRadius` | 玩家接触判定半径 | px（逻辑单位，1 单位 = 1 px） | 1–999 | AI 初值，可调 |
 | `enemies[].maxHp` | 敌人最大生命值 | 点 | 1–9999 | AI 初值，可调 |
 | `enemies[].hitFlashMs` | 受击闪白时长（0 = 不闪白） | 毫秒 | 0–500 | AI 初值，可调 |
 | `enemies[].speed` | 敌人移动速度 | 逻辑单位/秒（1 单位 = 1 px） | 1–999 | AI 初值，可调 |
@@ -103,12 +104,9 @@
 
 ## 6. 待确认
 
-| # | 待确认项 | 备选方案 | 拍板人 |
-|---|---|---|---|
-| 1 | 无头 autoplay 模式的自动移动策略（CL-2 只定模式，未定策略） | 随机走位 / 远离最近敌人 / 原地不动 | 本人 |
-| 2 | 玩家初始位置与敌人接触判定半径 | 地图中心 / 地图角落；按精灵尺寸 / 固定值 | 本人 |
+本期无未决事项：原 2 项已由本人于 2026-12-28 拍板并回填至 2.2 / 3 章（无头 autoplay 自动移动策略 = 远离最近存活敌人；玩家初始位置 = 地图中心、接触判定半径 = `player.contactRadius`）。后续新增未决项在此登记。
 
-已拍板并已回填至 2.2 / 3 章：CL-1 tick 20 ms；CL-2 手动移动（方向键 / WASD）+ 自动开火 + 无头 autoplay 模式；CL-3 开局 0 个、每 `run.spawnIntervalMs` 刷 1 个、`enemy.a` → `enemy.b` → `enemy.c` 轮换、地图边缘随机点（注入种子）；CL-4 命中首个敌人即消失、出界消失；CL-5 同一敌人接触伤害冷却 `enemies[].contactCooldownMs`；CL-6 负 > 胜 > 超时；CL-7 逻辑单位/秒（1 单位 = 1 px）；地图 960×540（`map.width` × `map.height`）。
+已拍板并已回填至 2.2 / 3 章：CL-1 tick 20 ms；CL-2 手动移动（方向键 / WASD）+ 自动开火 + 无头 autoplay 模式；CL-3 开局 0 个、每 `run.spawnIntervalMs` 刷 1 个、`enemy.a` → `enemy.b` → `enemy.c` 轮换、地图边缘随机点（注入种子）；CL-4 命中首个敌人即消失、出界消失；CL-5 同一敌人接触伤害冷却 `enemies[].contactCooldownMs`；CL-6 负 > 胜 > 超时；CL-7 逻辑单位/秒（1 单位 = 1 px）；地图 960×540（`map.width` × `map.height`）；补充拍板：无头 autoplay 自动移动策略 = 远离最近存活敌人、玩家初始位置 = 地图中心、接触判定半径 = `player.contactRadius`。
 
 ## 7. 评审记录
 

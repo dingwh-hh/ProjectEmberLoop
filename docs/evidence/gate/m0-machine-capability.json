@@ -1,0 +1,718 @@
+{
+  "schema": "machine-capability/v1",
+  "run_id": "m0-closeout",
+  "milestone": "M0",
+  "date": "2026-12-28",
+  "repo": "Project/ProjectEmberLoop",
+  "plan_ref": "md/游戏自动化-完整方案.md §4.8.1（实机能力清单三行记录）",
+  "stale_processes": 0,
+  "stale_processes_detail": {
+    "godot": 0,
+    "comfyui": 0,
+    "command": "Get-Process | Where-Object { $_.ProcessName -match 'godot|comfy' } ; Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'godot|comfy' -or $_.CommandLine -match 'ComfyUI|Godot_v4' } → count= 0",
+    "matched": []
+  },
+  "residual_files": 0,
+  "residual_files_detail": {
+    "scope": "Project/ProjectEmberLoop（排除 .git/、*/bin/、*/obj/、.godot/）",
+    "patterns": [
+      "*.tmp",
+      "*.bak",
+      "*.orig"
+    ],
+    "command": "Get-ChildItem -Recurse -File -Force | Where-Object { $_.Name -match '\\.(tmp|bak|orig)$' } → count= 0",
+    "matched": []
+  },
+  "snapshot_diff": 0,
+  "snapshot": {
+    "scope": "Project/ProjectEmberLoop 工作树内全部文件，排除 .git/、client/.godot/、*/bin/、*/obj/（构建产物）与本次收口补证的 4 个证据文件（docs/evidence/m0/review.md、docs/evidence/defects.json、docs/evidence/gate/out-of-scope-m0.json、docs/evidence/gate/m0-machine-capability.json）",
+    "method": "收口前快照 = 写入 4 个补证文件之前采集（本文件生成时点之前的工作树）；当前快照 = 写入补证文件之后采集；比对 = 文件清单 + 逐文件 sha256 全等（清单按路径排序，另给 manifest_sha256 = sha256(按路径排序的 path|sha256 以 LF 连接的串)）；snapshot_diff = 新增 + 删除 + 变更条数；本次补证的 4 个证据文件不计入快照范围（其中 3 个在 closeout_outputs 列出清单与哈希，本文件自身因自引用不计哈希）。",
+    "before": {
+      "captured_at": "2026-12-28 16:42:35",
+      "file_count": 64,
+      "manifest_sha256": "10ec6a56bb513b6ef8bae451b3ca6e9c77be0b9d9b35788c2f45ad782368cd6a",
+      "files": [
+        {
+          "path": ".gitignore",
+          "sha256": "0b363fe94faf71dd2ba89fa7869fc4221f6ee6d6db62a37c29c56d7235a23ff1",
+          "bytes": 223
+        },
+        {
+          "path": "art/pixel/ART.md",
+          "sha256": "8e001bd0de827ee9fac0cc1a49a056fb33dd700080345fb7995ada5c6bb4b49a",
+          "bytes": 3057
+        },
+        {
+          "path": "audio/chiptune/.gitkeep",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "client/Art/Sprites/.gitkeep",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "client/Art/Sprites/enemy_a_hit_01.png",
+          "sha256": "023eeb9228a90d6f9009b4929837dcae44a89b37cbb73f09f02f30cd68c87cc4",
+          "bytes": 2299
+        },
+        {
+          "path": "client/Art/Sprites/enemy_a_hit_01.png.import",
+          "sha256": "a57eaea92b5abe2a7879f768c0c8baad9d553966b18c62f1a25e07d255d42c34",
+          "bytes": 1063
+        },
+        {
+          "path": "client/Audio/.gitkeep",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "client/Client.csproj",
+          "sha256": "3015500638d0c22bbba4d79429dcdfdec4da2c06d0a4e00939819e13958ece24",
+          "bytes": 487
+        },
+        {
+          "path": "client/CombatBridge.cs",
+          "sha256": "940f0ffdcb2d2d497b645ddab9073a60bbef714db3750abc47482d088b8601b7",
+          "bytes": 6072
+        },
+        {
+          "path": "client/Core.Tests/.gdignore",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "client/Core.Tests/CombatConfigTests.cs",
+          "sha256": "d9ee3a1bb617ab98db073882ae59221c6679dcf25126410e21d502d3e3838613",
+          "bytes": 1177
+        },
+        {
+          "path": "client/Core.Tests/CombatEnemyHurtTests.cs",
+          "sha256": "f5729e37ab5c0ebcbab7d1bc4214087cf5e766b2a331cbab3c51d64e13d1caaa",
+          "bytes": 3150
+        },
+        {
+          "path": "client/Core.Tests/CombatLoopTests.cs",
+          "sha256": "1132540a837f8d3a3185fc61b86939f4fd5d5f560fe2facae68920c05cdb5543",
+          "bytes": 16921
+        },
+        {
+          "path": "client/Core.Tests/Core.Tests.csproj",
+          "sha256": "b1b3a78ef746365fd264263aae2d774e29eb6a3abeeea39783de684fffb0b3e6",
+          "bytes": 534
+        },
+        {
+          "path": "client/Core.Tests/Directory.Build.targets",
+          "sha256": "5d98dc16f29cb96142ed4457cd52a4147b7d972d1e76da7d1b0a32b6fbf9b286",
+          "bytes": 678
+        },
+        {
+          "path": "client/Core.Tests/TestSupport.cs",
+          "sha256": "08dc0a7f8d2ea86957fb136b0fcc3832af6a90fc52686f104643f13dcb1a3267",
+          "bytes": 3439
+        },
+        {
+          "path": "client/Core/.gdignore",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "client/Core/Combat/BulletState.cs",
+          "sha256": "8aebae900ef2489405d68ebeba0e3d3121fade1eb88da5945a7a54eb9835dad7",
+          "bytes": 338
+        },
+        {
+          "path": "client/Core/Combat/CombatEvents.cs",
+          "sha256": "a43cfae50458020420060943a6ec1214f5bf8f0905644c68d8232ea8f549eac1",
+          "bytes": 439
+        },
+        {
+          "path": "client/Core/Combat/CombatLoop.cs",
+          "sha256": "79460fd463ac8dabdaa8d06a420098cfad3070edd3eb752ab6de42deead92dfc",
+          "bytes": 13496
+        },
+        {
+          "path": "client/Core/Combat/DeterministicRng.cs",
+          "sha256": "e0b87987556d4ae21a115e4c03257509ea79cbb86f11f51cf93efdc114ed96c5",
+          "bytes": 811
+        },
+        {
+          "path": "client/Core/Combat/EnemyHurt.cs",
+          "sha256": "e265eb062bc17f7a7e34d76121ba5b20703466305745745d75c23e80d72ea594",
+          "bytes": 1199
+        },
+        {
+          "path": "client/Core/Combat/EnemyState.cs",
+          "sha256": "c5fa911ea585a2f4fe0c89b41b92b74d622b9b01bd324f38ccb88475e69bab6b",
+          "bytes": 1125
+        },
+        {
+          "path": "client/Core/Combat/HurtResult.cs",
+          "sha256": "9463f07c9588ac55bab9486bbb8d39a54849a5773cf01eae468d6b867272ec61",
+          "bytes": 168
+        },
+        {
+          "path": "client/Core/Combat/PlayerState.cs",
+          "sha256": "1e760b21fc7a067e713f1a7753c66b57c86569b5b69e1c4d4e8171f517f32363",
+          "bytes": 290
+        },
+        {
+          "path": "client/Core/Combat/RunResult.cs",
+          "sha256": "3a5003472437bc9a66bb19a07e9ccadedb9c7ec236fba0c30bde4ac43a927f1e",
+          "bytes": 200
+        },
+        {
+          "path": "client/Core/Config/CombatConfig.cs",
+          "sha256": "6f1fe0a331c1c79717bffa1aa5c73e9c3bd26cdad2781139d8977f9e24256025",
+          "bytes": 3798
+        },
+        {
+          "path": "client/Core/Config/CombatSubConfigs.cs",
+          "sha256": "736ce5bca81659f0743b828191b294fe8e8c5869948d34ff1c18decf2cc6171b",
+          "bytes": 2008
+        },
+        {
+          "path": "client/Core/Core.csproj",
+          "sha256": "2fdbb0ccdef922bfda5b379cbc768b7c0c1cfce3b8a8f7dcdacecb06b4e736d7",
+          "bytes": 205
+        },
+        {
+          "path": "client/Logs/run.log",
+          "sha256": "94c04e8441b907cbe7a2ff84a3a401283912ee5b18c89026ac1b8301e08def85",
+          "bytes": 135
+        },
+        {
+          "path": "client/main.gd",
+          "sha256": "b2b8e6d758beaa8293f82cb7ed6b028365721594c778cd2ceb7bc501a2430502",
+          "bytes": 4760
+        },
+        {
+          "path": "client/main.tscn",
+          "sha256": "073085956cb847979f9ddd2afd0e38a09d08072b8b99b8c2a4c10225ca59e145",
+          "bytes": 161
+        },
+        {
+          "path": "client/NuGet.config",
+          "sha256": "94c819362cbe7e90abfff9e276a7bac10d63417e65bc96466f8fda55ddb54902",
+          "bytes": 331
+        },
+        {
+          "path": "client/project.godot",
+          "sha256": "efc0734c7e45fe5cf12684d786b1c9a08080e05f25ef47d27842be693c727018",
+          "bytes": 154
+        },
+        {
+          "path": "docs/design/.gitkeep",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "docs/design/combat-loop.md",
+          "sha256": "5f025f943882637f6877bf20dc2d28878321c78c01174e224c0c6a1a57521d6e",
+          "bytes": 10151
+        },
+        {
+          "path": "docs/design/enemy-hurt.md",
+          "sha256": "f50e7d03fc4aa9a2b8b93180842c07b0006fb786da765887f2b3f3345ec97523",
+          "bytes": 6792
+        },
+        {
+          "path": "docs/evidence/.gitkeep",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "docs/evidence/art/controlnet-research.md",
+          "sha256": "10045d96e8a4bd25d34909fad6dc866f6885b496cd244a21bd72f0d1a93013b1",
+          "bytes": 23948
+        },
+        {
+          "path": "docs/evidence/art/screen-report-m0.json",
+          "sha256": "a6248f400801dd9e3ea1d7083bbc81ef891d9cfeaea4ea497d07f2d5da02c440",
+          "bytes": 20994
+        },
+        {
+          "path": "docs/evidence/gate/gap-audit-m0.json",
+          "sha256": "177f1e57b3621b407186e69172de81e93a258035a2a7018dcac787ebcdcc25b7",
+          "bytes": 15937
+        },
+        {
+          "path": "docs/evidence/handoff/2026-12-28 交接 M0已完成→下一里程碑M1.md",
+          "sha256": "89778ad121fdaf338a3a299f2103f4139926d28481301b24f39e768b89942e2e",
+          "bytes": 8482
+        },
+        {
+          "path": "docs/evidence/m0/AC-D1.txt",
+          "sha256": "8ec6bbd518aacc517585f219d4aca0f91affa08ff76cb5b7e2aa8d223a81bdc7",
+          "bytes": 1362
+        },
+        {
+          "path": "docs/evidence/m0/AC-D2.txt",
+          "sha256": "dc0ca46b4f72ded958c6a0fe01e329c4f250af06f5663cdcc9c80734b12a42b1",
+          "bytes": 2021
+        },
+        {
+          "path": "docs/evidence/m0/AC-D3.txt",
+          "sha256": "1f2ba934b3a9a240b9bf32472232b08a232ea5b381dee223bddff75965968c86",
+          "bytes": 3264
+        },
+        {
+          "path": "docs/evidence/m0/AC-D4.txt",
+          "sha256": "32c7d1bc92cb220e84e0c792870546e22a6b744277f066ac358a5786f5ab3a05",
+          "bytes": 1889
+        },
+        {
+          "path": "docs/evidence/m0/AC-E1.txt",
+          "sha256": "bde7df9203aae77c0021db91ef66f269b0978e68a649e11a284edbd105b0ff63",
+          "bytes": 2754
+        },
+        {
+          "path": "docs/evidence/m0/AC-E4.txt",
+          "sha256": "59186fb8318d0d63c3f94c8b8abcc8f6104f15f1273df4737c4741da9cee93ef",
+          "bytes": 2548
+        },
+        {
+          "path": "docs/evidence/m0/AC-E5.txt",
+          "sha256": "ee7256a002bbfb532199347180cb0d30d75573b4c648807a666579eec87c8588",
+          "bytes": 5459
+        },
+        {
+          "path": "docs/evidence/m0/AC-E8.txt",
+          "sha256": "dc61098b82a338a67f15807cc345def14d385ebd522dd203e559e4991d1eeb55",
+          "bytes": 735
+        },
+        {
+          "path": "docs/evidence/m0/AC-M0-1.txt",
+          "sha256": "ad746755b3b18f664d0afc199b4f5db999f16e3bcdb58464fa557e9a79fb97ed",
+          "bytes": 1138
+        },
+        {
+          "path": "docs/evidence/m0/AC-M0-2.txt",
+          "sha256": "cbdbea803860462c197fce96734d0e92f4a060801ae8ba3bb7aff82f14789b2a",
+          "bytes": 2544
+        },
+        {
+          "path": "docs/evidence/m0/AC-M0-3.txt",
+          "sha256": "301bb42884e284b471fdfc69b416954c69ed0d2887c3202a5a29c5945a46bc82",
+          "bytes": 3995
+        },
+        {
+          "path": "docs/evidence/m0/AC-M0-4.txt",
+          "sha256": "58a55995b6d80e60bed031bc8a31c7357db48cf8d462e8b7bc62838ae345302b",
+          "bytes": 1453
+        },
+        {
+          "path": "docs/evidence/m0/AC-M0-5.txt",
+          "sha256": "e3cc6c4a241af25f277199679f0aecd496e7de8694f3c7ae2e8b809debd2321d",
+          "bytes": 1272
+        },
+        {
+          "path": "docs/evidence/m0/AC-P1.txt",
+          "sha256": "03b99e0b03442cf16a39c06c3168c960e4c311cb8c97d7b7e005677103ae7ad5",
+          "bytes": 1718
+        },
+        {
+          "path": "docs/evidence/m0/index.md",
+          "sha256": "90774ae996544fda2d9130812c2f67259d3cd213c199c5ace9a510ef499999d2",
+          "bytes": 5071
+        },
+        {
+          "path": "README.md",
+          "sha256": "82b421e35d89accd29d72d2691cdb101971831018db1486971ee0543dcb155d8",
+          "bytes": 18
+        },
+        {
+          "path": "scheduler/spec/ac/roguelike/.gitkeep",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "shared/data/.gitkeep",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "shared/data/combat.json",
+          "sha256": "4a804c8bd8c16012af06a623f0aaaff8a9f7e716d735e46d0aa6ec2a7b2d0da1",
+          "bytes": 841
+        },
+        {
+          "path": "shared/data/combat.schema.json",
+          "sha256": "03cb7223943244851d3ceac9f1c83d2148ab87eb50de86f8d761589033e4b55b",
+          "bytes": 4746
+        },
+        {
+          "path": "test-profile.json",
+          "sha256": "36baf811cd8a0af4112a0b1675a5d0564eb0092352b19b1d79db74dd7f91cc33",
+          "bytes": 112
+        },
+        {
+          "path": "VERSIONS.json",
+          "sha256": "99860fdfdf3caa9e70ca7c5696c58eec608500edb53be51936d855acf18c88c4",
+          "bytes": 197
+        }
+      ]
+    },
+    "after": {
+      "captured_at": "2026-12-28 16:43:26",
+      "file_count": 64,
+      "manifest_sha256": "10ec6a56bb513b6ef8bae451b3ca6e9c77be0b9d9b35788c2f45ad782368cd6a",
+      "files": [
+        {
+          "path": ".gitignore",
+          "sha256": "0b363fe94faf71dd2ba89fa7869fc4221f6ee6d6db62a37c29c56d7235a23ff1",
+          "bytes": 223
+        },
+        {
+          "path": "art/pixel/ART.md",
+          "sha256": "8e001bd0de827ee9fac0cc1a49a056fb33dd700080345fb7995ada5c6bb4b49a",
+          "bytes": 3057
+        },
+        {
+          "path": "audio/chiptune/.gitkeep",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "client/Art/Sprites/.gitkeep",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "client/Art/Sprites/enemy_a_hit_01.png",
+          "sha256": "023eeb9228a90d6f9009b4929837dcae44a89b37cbb73f09f02f30cd68c87cc4",
+          "bytes": 2299
+        },
+        {
+          "path": "client/Art/Sprites/enemy_a_hit_01.png.import",
+          "sha256": "a57eaea92b5abe2a7879f768c0c8baad9d553966b18c62f1a25e07d255d42c34",
+          "bytes": 1063
+        },
+        {
+          "path": "client/Audio/.gitkeep",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "client/Client.csproj",
+          "sha256": "3015500638d0c22bbba4d79429dcdfdec4da2c06d0a4e00939819e13958ece24",
+          "bytes": 487
+        },
+        {
+          "path": "client/CombatBridge.cs",
+          "sha256": "940f0ffdcb2d2d497b645ddab9073a60bbef714db3750abc47482d088b8601b7",
+          "bytes": 6072
+        },
+        {
+          "path": "client/Core.Tests/.gdignore",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "client/Core.Tests/CombatConfigTests.cs",
+          "sha256": "d9ee3a1bb617ab98db073882ae59221c6679dcf25126410e21d502d3e3838613",
+          "bytes": 1177
+        },
+        {
+          "path": "client/Core.Tests/CombatEnemyHurtTests.cs",
+          "sha256": "f5729e37ab5c0ebcbab7d1bc4214087cf5e766b2a331cbab3c51d64e13d1caaa",
+          "bytes": 3150
+        },
+        {
+          "path": "client/Core.Tests/CombatLoopTests.cs",
+          "sha256": "1132540a837f8d3a3185fc61b86939f4fd5d5f560fe2facae68920c05cdb5543",
+          "bytes": 16921
+        },
+        {
+          "path": "client/Core.Tests/Core.Tests.csproj",
+          "sha256": "b1b3a78ef746365fd264263aae2d774e29eb6a3abeeea39783de684fffb0b3e6",
+          "bytes": 534
+        },
+        {
+          "path": "client/Core.Tests/Directory.Build.targets",
+          "sha256": "5d98dc16f29cb96142ed4457cd52a4147b7d972d1e76da7d1b0a32b6fbf9b286",
+          "bytes": 678
+        },
+        {
+          "path": "client/Core.Tests/TestSupport.cs",
+          "sha256": "08dc0a7f8d2ea86957fb136b0fcc3832af6a90fc52686f104643f13dcb1a3267",
+          "bytes": 3439
+        },
+        {
+          "path": "client/Core/.gdignore",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "client/Core/Combat/BulletState.cs",
+          "sha256": "8aebae900ef2489405d68ebeba0e3d3121fade1eb88da5945a7a54eb9835dad7",
+          "bytes": 338
+        },
+        {
+          "path": "client/Core/Combat/CombatEvents.cs",
+          "sha256": "a43cfae50458020420060943a6ec1214f5bf8f0905644c68d8232ea8f549eac1",
+          "bytes": 439
+        },
+        {
+          "path": "client/Core/Combat/CombatLoop.cs",
+          "sha256": "79460fd463ac8dabdaa8d06a420098cfad3070edd3eb752ab6de42deead92dfc",
+          "bytes": 13496
+        },
+        {
+          "path": "client/Core/Combat/DeterministicRng.cs",
+          "sha256": "e0b87987556d4ae21a115e4c03257509ea79cbb86f11f51cf93efdc114ed96c5",
+          "bytes": 811
+        },
+        {
+          "path": "client/Core/Combat/EnemyHurt.cs",
+          "sha256": "e265eb062bc17f7a7e34d76121ba5b20703466305745745d75c23e80d72ea594",
+          "bytes": 1199
+        },
+        {
+          "path": "client/Core/Combat/EnemyState.cs",
+          "sha256": "c5fa911ea585a2f4fe0c89b41b92b74d622b9b01bd324f38ccb88475e69bab6b",
+          "bytes": 1125
+        },
+        {
+          "path": "client/Core/Combat/HurtResult.cs",
+          "sha256": "9463f07c9588ac55bab9486bbb8d39a54849a5773cf01eae468d6b867272ec61",
+          "bytes": 168
+        },
+        {
+          "path": "client/Core/Combat/PlayerState.cs",
+          "sha256": "1e760b21fc7a067e713f1a7753c66b57c86569b5b69e1c4d4e8171f517f32363",
+          "bytes": 290
+        },
+        {
+          "path": "client/Core/Combat/RunResult.cs",
+          "sha256": "3a5003472437bc9a66bb19a07e9ccadedb9c7ec236fba0c30bde4ac43a927f1e",
+          "bytes": 200
+        },
+        {
+          "path": "client/Core/Config/CombatConfig.cs",
+          "sha256": "6f1fe0a331c1c79717bffa1aa5c73e9c3bd26cdad2781139d8977f9e24256025",
+          "bytes": 3798
+        },
+        {
+          "path": "client/Core/Config/CombatSubConfigs.cs",
+          "sha256": "736ce5bca81659f0743b828191b294fe8e8c5869948d34ff1c18decf2cc6171b",
+          "bytes": 2008
+        },
+        {
+          "path": "client/Core/Core.csproj",
+          "sha256": "2fdbb0ccdef922bfda5b379cbc768b7c0c1cfce3b8a8f7dcdacecb06b4e736d7",
+          "bytes": 205
+        },
+        {
+          "path": "client/Logs/run.log",
+          "sha256": "94c04e8441b907cbe7a2ff84a3a401283912ee5b18c89026ac1b8301e08def85",
+          "bytes": 135
+        },
+        {
+          "path": "client/main.gd",
+          "sha256": "b2b8e6d758beaa8293f82cb7ed6b028365721594c778cd2ceb7bc501a2430502",
+          "bytes": 4760
+        },
+        {
+          "path": "client/main.tscn",
+          "sha256": "073085956cb847979f9ddd2afd0e38a09d08072b8b99b8c2a4c10225ca59e145",
+          "bytes": 161
+        },
+        {
+          "path": "client/NuGet.config",
+          "sha256": "94c819362cbe7e90abfff9e276a7bac10d63417e65bc96466f8fda55ddb54902",
+          "bytes": 331
+        },
+        {
+          "path": "client/project.godot",
+          "sha256": "efc0734c7e45fe5cf12684d786b1c9a08080e05f25ef47d27842be693c727018",
+          "bytes": 154
+        },
+        {
+          "path": "docs/design/.gitkeep",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "docs/design/combat-loop.md",
+          "sha256": "5f025f943882637f6877bf20dc2d28878321c78c01174e224c0c6a1a57521d6e",
+          "bytes": 10151
+        },
+        {
+          "path": "docs/design/enemy-hurt.md",
+          "sha256": "f50e7d03fc4aa9a2b8b93180842c07b0006fb786da765887f2b3f3345ec97523",
+          "bytes": 6792
+        },
+        {
+          "path": "docs/evidence/.gitkeep",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "docs/evidence/art/controlnet-research.md",
+          "sha256": "10045d96e8a4bd25d34909fad6dc866f6885b496cd244a21bd72f0d1a93013b1",
+          "bytes": 23948
+        },
+        {
+          "path": "docs/evidence/art/screen-report-m0.json",
+          "sha256": "a6248f400801dd9e3ea1d7083bbc81ef891d9cfeaea4ea497d07f2d5da02c440",
+          "bytes": 20994
+        },
+        {
+          "path": "docs/evidence/gate/gap-audit-m0.json",
+          "sha256": "177f1e57b3621b407186e69172de81e93a258035a2a7018dcac787ebcdcc25b7",
+          "bytes": 15937
+        },
+        {
+          "path": "docs/evidence/handoff/2026-12-28 交接 M0已完成→下一里程碑M1.md",
+          "sha256": "89778ad121fdaf338a3a299f2103f4139926d28481301b24f39e768b89942e2e",
+          "bytes": 8482
+        },
+        {
+          "path": "docs/evidence/m0/AC-D1.txt",
+          "sha256": "8ec6bbd518aacc517585f219d4aca0f91affa08ff76cb5b7e2aa8d223a81bdc7",
+          "bytes": 1362
+        },
+        {
+          "path": "docs/evidence/m0/AC-D2.txt",
+          "sha256": "dc0ca46b4f72ded958c6a0fe01e329c4f250af06f5663cdcc9c80734b12a42b1",
+          "bytes": 2021
+        },
+        {
+          "path": "docs/evidence/m0/AC-D3.txt",
+          "sha256": "1f2ba934b3a9a240b9bf32472232b08a232ea5b381dee223bddff75965968c86",
+          "bytes": 3264
+        },
+        {
+          "path": "docs/evidence/m0/AC-D4.txt",
+          "sha256": "32c7d1bc92cb220e84e0c792870546e22a6b744277f066ac358a5786f5ab3a05",
+          "bytes": 1889
+        },
+        {
+          "path": "docs/evidence/m0/AC-E1.txt",
+          "sha256": "bde7df9203aae77c0021db91ef66f269b0978e68a649e11a284edbd105b0ff63",
+          "bytes": 2754
+        },
+        {
+          "path": "docs/evidence/m0/AC-E4.txt",
+          "sha256": "59186fb8318d0d63c3f94c8b8abcc8f6104f15f1273df4737c4741da9cee93ef",
+          "bytes": 2548
+        },
+        {
+          "path": "docs/evidence/m0/AC-E5.txt",
+          "sha256": "ee7256a002bbfb532199347180cb0d30d75573b4c648807a666579eec87c8588",
+          "bytes": 5459
+        },
+        {
+          "path": "docs/evidence/m0/AC-E8.txt",
+          "sha256": "dc61098b82a338a67f15807cc345def14d385ebd522dd203e559e4991d1eeb55",
+          "bytes": 735
+        },
+        {
+          "path": "docs/evidence/m0/AC-M0-1.txt",
+          "sha256": "ad746755b3b18f664d0afc199b4f5db999f16e3bcdb58464fa557e9a79fb97ed",
+          "bytes": 1138
+        },
+        {
+          "path": "docs/evidence/m0/AC-M0-2.txt",
+          "sha256": "cbdbea803860462c197fce96734d0e92f4a060801ae8ba3bb7aff82f14789b2a",
+          "bytes": 2544
+        },
+        {
+          "path": "docs/evidence/m0/AC-M0-3.txt",
+          "sha256": "301bb42884e284b471fdfc69b416954c69ed0d2887c3202a5a29c5945a46bc82",
+          "bytes": 3995
+        },
+        {
+          "path": "docs/evidence/m0/AC-M0-4.txt",
+          "sha256": "58a55995b6d80e60bed031bc8a31c7357db48cf8d462e8b7bc62838ae345302b",
+          "bytes": 1453
+        },
+        {
+          "path": "docs/evidence/m0/AC-M0-5.txt",
+          "sha256": "e3cc6c4a241af25f277199679f0aecd496e7de8694f3c7ae2e8b809debd2321d",
+          "bytes": 1272
+        },
+        {
+          "path": "docs/evidence/m0/AC-P1.txt",
+          "sha256": "03b99e0b03442cf16a39c06c3168c960e4c311cb8c97d7b7e005677103ae7ad5",
+          "bytes": 1718
+        },
+        {
+          "path": "docs/evidence/m0/index.md",
+          "sha256": "90774ae996544fda2d9130812c2f67259d3cd213c199c5ace9a510ef499999d2",
+          "bytes": 5071
+        },
+        {
+          "path": "README.md",
+          "sha256": "82b421e35d89accd29d72d2691cdb101971831018db1486971ee0543dcb155d8",
+          "bytes": 18
+        },
+        {
+          "path": "scheduler/spec/ac/roguelike/.gitkeep",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "shared/data/.gitkeep",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "path": "shared/data/combat.json",
+          "sha256": "4a804c8bd8c16012af06a623f0aaaff8a9f7e716d735e46d0aa6ec2a7b2d0da1",
+          "bytes": 841
+        },
+        {
+          "path": "shared/data/combat.schema.json",
+          "sha256": "03cb7223943244851d3ceac9f1c83d2148ab87eb50de86f8d761589033e4b55b",
+          "bytes": 4746
+        },
+        {
+          "path": "test-profile.json",
+          "sha256": "36baf811cd8a0af4112a0b1675a5d0564eb0092352b19b1d79db74dd7f91cc33",
+          "bytes": 112
+        },
+        {
+          "path": "VERSIONS.json",
+          "sha256": "99860fdfdf3caa9e70ca7c5696c58eec608500edb53be51936d855acf18c88c4",
+          "bytes": 197
+        }
+      ]
+    },
+    "added": [],
+    "removed": [],
+    "changed": [],
+    "excluded_closeout_files": [
+      "docs/evidence/m0/review.md",
+      "docs/evidence/defects.json",
+      "docs/evidence/gate/out-of-scope-m0.json",
+      "docs/evidence/gate/m0-machine-capability.json"
+    ]
+  },
+  "closeout_outputs": [
+    {
+      "path": "docs/evidence/m0/review.md",
+      "sha256": "96dfbf454fd2f2dea5a455c5db1dc19c4e3d322c826f869158b1a4770a286043",
+      "bytes": 15533
+    },
+    {
+      "path": "docs/evidence/defects.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "bytes": 3
+    },
+    {
+      "path": "docs/evidence/gate/out-of-scope-m0.json",
+      "sha256": "2e43601e1e0e1ac1d577d6802f0b3a40eb0e2c92afd1b5868fdc4b92f024a4fd",
+      "bytes": 20164
+    }
+  ],
+  "three_line_record": {
+    "line1_capability": "启动战斗｜通过｜docs/evidence/m0/AC-M0-1.txt；打完一局｜通过｜docs/evidence/m0/AC-M0-1.txt（result= Won kills= 10）；run_end 日志｜通过｜docs/evidence/m0/AC-M0-1.txt（run_end duration_ms= 26480）",
+    "line2_cleanup_recheck": "stale_processes= 0 residual_files= 0",
+    "line3_snapshot_zero_diff": "snapshot_diff= 0"
+  },
+  "criterion_line": "stale_processes= 0 residual_files= 0 snapshot_diff= 0",
+  "note": "收口前快照 vs 当前快照：文件清单（64）与 sha256 逐项一致，snapshot_diff= 0；本文件与另 3 个补证文件属本次允许写产物，不计入快照。临时备份 %TEMP%\\opencode\\m0-b8\\backup\\ 已删除（GA-O-05）。"
+}
