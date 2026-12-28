@@ -1,0 +1,282 @@
+{
+  "schema": "gap-audit/v1",
+  "audit": "M1 缺漏审计（只读）",
+  "run_id": "gap-audit-m1",
+  "milestone": "M1",
+  "date": "2026-12-28",
+  "executor": "evaluator（未参与 M1 实现的只读执行者）",
+  "repo": "Project/ProjectEmberLoop",
+  "head": "bf6e1405e401bf51e805d1135744cc1733518f1b",
+  "base_ref": "d559ef96d97fd2f6a7ed3d913e610929da7d19e7",
+  "base_tag": "task/M0-base（仓库唯一基线 tag；M1 开工 base_ref= d559ef9）",
+  "version_tag": "v0.1.0 -> 869eab2（M0 收口提交；ancestor=True）",
+  "plan_ref": "md/游戏自动化-完整方案.md §4.8.1（行 609-632）",
+  "method": "六类反查（M1 口径）：1 纲领条目无版本覆盖 / 2 验收未达成无承接 / 3 完成记录缺证据 / 4 范围外半成品未登记 / 5 状态与落地不一致 / 6 待确认章无闭合登记",
+  "labels": {
+    "uncovered": "无覆盖",
+    "unproven": "无证据",
+    "unassigned": "无承接",
+    "open": "未闭合"
+  },
+  "uncovered": [
+    {
+      "id": "GA-U-01",
+      "summary": "§1.5:65 M1 验收引用只写「§12.13 AC-S1–AC-S6」，§12.13 实列 AC-S1–AC-S20（20 条）；AC-S7–AC-S20 无 §1.5 验收引用与里程碑归属，VERSIONS.json 也无 AC 级登记（实际已在 M1 执行且 20/20 PASS）",
+      "evidence": [
+        "md/游戏自动化-完整方案.md:65（M1 行验收引用：§10 中标记 M1 的 AC；§12.13 AC-S1–AC-S6）",
+        "md/游戏自动化-完整方案.md:1629-1650（AC-S1..AC-S20 表）、:1652（分类覆盖：共 20 条）",
+        "VERSIONS.json:1（仅 framework_version / code_version / docs / milestones / exit_decisions，无 AC 级登记）",
+        "docs/evidence/scheduler/AC-S7..AC-S20.txt 14 份主证据存在且含 verdict= PASS（S7–S20 实际已覆盖）"
+      ],
+      "rule": "§4.8.1 第 1 类：纲领条目无版本覆盖（§1.5 验收引用 vs §12.13 条目）",
+      "note": "方案级编号不一致（M0 审计 notes 已提示，pre-existing）；按覆盖归属缺口登记，不计为证据缺口"
+    },
+    {
+      "id": "GA-U-02",
+      "summary": "§1.5:65 M1 终态「调度层无人值守把一条 Core 功能从需求做到测试全绿并留证据」无 AC/证据覆盖：AC-S1..S20 均为固定样本/夹具上的调度器件行为，docs/evidence 无一条「Core 功能改动 → run.json + dotnet test 全绿」的真实端到端证据；§12.8 回放两条路亦无 AC 覆盖",
+      "evidence": [
+        "md/游戏自动化-完整方案.md:65（M1 终态一句）",
+        "docs/evidence/scheduler/run-S1.json：run_id S1、task_id T-001，plan 为 p1 session(scheduler-probe) / p2 task_dispatch(dry_run) / p3 verify(AC-S1-SAMPLE)，verdicts[0].ac_id= AC-S1-SAMPLE，非 Core 功能改动",
+        "docs/evidence/scheduler/run-S10b.json、run-S11b.json：T-PROG 步骤为 write 文本文件 / placeholder_asset，dotnet_test= pass 跑的是既有 Core 测试",
+        "docs/evidence/scheduler/AC-S*.txt 20 份均以固定样本 scheduler/spec/fixtures/** 为判据对象；docs/evidence 全目录无 Core 功能改动的 run.json",
+        "md/游戏自动化-完整方案.md:1527-1551（§12.8 回放两条路；§12.13:1629-1650 无对应 AC）"
+      ],
+      "rule": "§4.8.1 第 1 类（§1.5 终态条目 vs AC/证据覆盖）",
+      "note": "属终态覆盖缺口（未证明「一条真实 Core 功能端到端」），不否定 M1 已交付调度器件本身"
+    }
+  ],
+  "unproven": [
+    {
+      "id": "GA-P-01",
+      "summary": "门禁回执 code_hash 与当前工作树不一致：scripts/hash.ps1 compare 输出 hash_match= False（退出码 1），当前 code_hash= 25c29a2e…（file_count= 235）vs 最新回执 all-run-20261228-204254.json code_hash= d67f93cf…（233）；差异来自回执（20:42:54，head b19ceea）之后新增 docs/evidence/m1/review.md、docs/evidence/handoff/2026-12-28 交接 M1已完成→下一里程碑M2.md 及 M0 handoff 移入 archive/（路径变更）——把这 3 项还原后独立复算 = d67f93cf…，与回执逐字相等",
+      "evidence": [
+        "powershell -NoProfile -File scripts\\hash.ps1 compare -> hash_match= False / code_hash= 25c29a2e84c0102c78d2f6c0abc43b4d3e0d685c0fb832dad3b9324aa792e6f0 / receipt_code_hash= d67f93cfc92f431c8cc79f136ba8d2301cb974205668fd011a62bb0e1f2930b8 / receipt= docs/evidence/gate/all-run-20261228-204254.json / file_count= 235 / exit= 1",
+        "独立复算（python 同算法）：当前 235 条 = 25c29a2e…；剔除 review.md + M1 handoff、并把 archive 下 M0 handoff 还原到 handoff 根路径后 = d67f93cf…（233 条）= 回执值",
+        "docs/evidence/gate/all-run-20261228-204254.json:5-13（started_at 2026-12-28T20:42:54+08:00、head b19ceea…、verdict PASS、code_hash d67f93cf…、code_hash_file_count 233）",
+        "git log：bf6e140 提交时间 20:45:56 晚于回执；review.md mtime 21:01:45、M1 handoff mtime 21:07:01"
+      ],
+      "rule": "§4.8①（独立重算的 code_hash 与回执一致；不匹配即 verdict=FAIL）+ §4.8⑦③（代码/文档/证据同 code_hash）",
+      "note": "verify.ps1 -Stage all -NoWrite（run-20261228-211019）当前树 verdict= PASS、checks_failed= 0、code_hash= 25c29a2e…，但 -NoWrite 未写回执、未与旧回执比对"
+    },
+    {
+      "id": "GA-P-02",
+      "summary": "handoff ① 里程碑结论未回填：verdict= pending、code_hash= pending，复核签名待签字；VERSIONS.json 无 M1 出口裁定记录（exit_decisions 仅 M0）",
+      "evidence": [
+        "docs/evidence/handoff/2026-12-28 交接 M1已完成→下一里程碑M2.md:4（复核：主 Agent，撰写者 ≠ 复核者，待复核签字）",
+        "同文件:9（verdict：pending）、:11（code_hash：pending）、:12（里程碑状态 M1 pending 待出口裁定回填）",
+        "VERSIONS.json:1（exit_decisions= {M0:放行}，无 M1）"
+      ],
+      "rule": "§4.8.1 第 3 类 + §4.8⑤①（里程碑结论 verdict / 版本 / code_hash）+ §4.8⑦④（人裁定放行）"
+    },
+    {
+      "id": "GA-P-03",
+      "summary": "§4.8③ 缺陷台账校验无落地：scripts/defects-check.ps1 不存在，门禁 13 项检查与回执均无 defects_ok / regressions_leaked 输出；docs/evidence/defects.json 为 []（sha256 37517e5f…）但无机器校验证据",
+      "evidence": [
+        "Test-Path scripts\\defects-check.ps1 -> False（scripts/ 仅 code-version.txt / gate-checks.json / hash.ps1 / verify.ps1 / version-check.py）",
+        "docs/evidence/gate/all-run-20261228-204254.json checks[] 13 项（gate-registry、core-csharp-tests、core-dependency-guard、config-schema、design-doc-fields、design-doc-forbidden、test-surface-readonly、versions-consistency、data-schema-pairing、go-build-vet、go-unit-tests、proto-buf、integration-race）无 defects 检查",
+        "docs/evidence/defects.json:1 = []；sha256 37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570 与 out-of-scope-m1.json:913 声明一致"
+      ],
+      "rule": "§4.8.1 第 3 类（defects.json 的 test_ids）+ §4.8③（defects-check 输出 defects_ok= True 与 regressions_leaked= N）",
+      "note": "M0 审计 GA-P-04 已记，M1 仍未落地"
+    },
+    {
+      "id": "GA-P-04",
+      "summary": "m1-machine-capability.json 的「快照零改动」不可复算且已过期：manifest_sha256 c404a2a7… 按所载方法（path|sha256 排序 LF 连接）复算得 198b79b2…（5 类排序 × 4 分隔符 × 3 换行变体均不匹配）；256 项清单中 1 项路径已不存在（M0 handoff 已移 archive/）；after 快照时点 21:03:02 早于 M1 handoff 21:07:01，当前树较快照新增 M1 handoff + M0 handoff 路径变更",
+      "evidence": [
+        "docs/evidence/gate/m1-machine-capability.json:35-48（method / before / after manifest_sha256= c404a2a74147f0cde124cfca463be551926a83ee812ffadb720f510b50896bec / file_count= 256 / snapshot_diff= 0）",
+        "独立复算：256 条 path|sha256 排序连接 sha256= 198b79b213adcef05bf327da8563e0f0edd0cc102e1fe7e830a74a70860d019f；as-is/lower × |/tab/:/space × 无换行/LF/CRLF 变体均 != c404a2a7…",
+        "清单内 docs/evidence/handoff/2026-12-28 交接 M0已完成→下一里程碑M1.md 现不存在（已移 docs/evidence/handoff/archive/）；现存 255 项 sha256 与清单逐项一致（mismatch= 0）",
+        "mtime：m1-machine-capability.json 21:03:02 < M1 handoff 21:07:01；git status 有 D 旧 M0 handoff + ?? archive/…M1.md + ?? …M2.md"
+      ],
+      "rule": "§4.8.1 第 3 类 + 实机能力清单第 3 行（快照零改动：现快照与当前树不一致）"
+    }
+  ],
+  "unassigned": [
+    {
+      "id": "GA-N-01",
+      "summary": "§10 标记 M1 的 AC-E3 未达成且无有效承接：全仓检索 AC-E3 仅 1 处（handoff ⑦:83 列入「§10 M2 AC（AC-E2 / AC-E3 / AC-E7 / AC-E9）」），与方案原文 :814「M1 AC-E3」的 M1 标记冲突，属误标而非承接；docs/evidence 无 AC-E3 证据，handoff ④ 遗留问题未记，blocked 无",
+      "evidence": [
+        "md/游戏自动化-完整方案.md:814（表 # 列：M1 AC-E3）",
+        "docs/evidence/handoff/2026-12-28 交接 M1已完成→下一里程碑M2.md:83（§10 M2 AC（AC-E2 / AC-E3 / AC-E7 / AC-E9））、:60（blocked 项：无）",
+        "全仓（排除 .git/bin/obj/.godot）检索 AC-E3 -> 仅 handoff:83 一处；docs/evidence 无 AC-E3 证据文件"
+      ],
+      "rule": "§4.8.1 第 2 类：验收未达成无承接（未达成 AC vs handoff 第 ⑦ 节 / blocked）",
+      "note": "AC-E3 依赖 GitHub Actions / gh pr checks（方案 §10 开头已注明 CI 前置从 M2 起）"
+    },
+    {
+      "id": "GA-N-02",
+      "summary": "§10 标记 M1 的 AC-E6（git revert 回滚边界判据）未达成且无承接：全仓检索 AC-E6 0 命中（handoff ④ 遗留问题、⑦ 待确认/入口均未提，blocked 无记录，docs/evidence 无证据）",
+      "evidence": [
+        "md/游戏自动化-完整方案.md:817（表 # 列：M1 AC-E6）",
+        "全仓（排除 .git/bin/obj/.godot）检索 AC-E6 -> 0 命中",
+        "docs/evidence/handoff/…M2.md:58-63（④ 遗留问题，无 AC-E6）、:80-85（⑦ 入口与待确认，无 AC-E6）",
+        "docs/evidence 无 AC-E6 证据文件"
+      ],
+      "rule": "§4.8.1 第 2 类"
+    },
+    {
+      "id": "GA-N-03",
+      "summary": "§10 标记 M1 的 AC-E9 未达成且无有效承接（同 AC-E3）：仅 handoff ⑦:83 误列为「§10 M2 AC」，方案原文 :820「M1 AC-E9」；docs/evidence 无证据，④ 未记，blocked 无",
+      "evidence": [
+        "md/游戏自动化-完整方案.md:820（表 # 列：M1 AC-E9）",
+        "docs/evidence/handoff/…M2.md:83、:60",
+        "全仓检索 AC-E9 -> 仅 handoff:83 一处；docs/evidence 无 AC-E9 证据文件"
+      ],
+      "rule": "§4.8.1 第 2 类",
+      "note": "AC-E9 依赖 GitHub Actions / gh pr checks（同 AC-E3）"
+    }
+  ],
+  "unassigned_checked": "已检查 4 组未达成/遗留项有承接（无 finding）：① M0 遗留 GA-U-01 / GA-U-02 → handoff:63；② 4 份 build.dirty=true 已知限制 → review.md:85-92 + handoff:61；③ 8 条剩余 Nit（去重）→ review.md §6.2 + handoff:62；④ 05-screen.py 未落地与 ControlNet 视角 → handoff:63。另：实机能力清单三行取值见 checked_no_finding（快照可复算性见 GA-P-04）。",
+  "open": [
+    {
+      "id": "GA-O-01",
+      "category": 4,
+      "label": "未闭合·未提交改动",
+      "summary": "M1 收口产物未提交：git status --porcelain -uall 6 条（D 旧 M0 handoff；?? M1 handoff、?? archive/M0 handoff、?? m1/review.md、?? gate/out-of-scope-m1.json、?? gate/m1-machine-capability.json）；HEAD= bf6e140",
+      "evidence": [
+        "git status --porcelain -uall -> 6 行（1 D + 5 ??）：D docs/evidence/handoff/2026-12-28 交接 M0已完成→下一里程碑M1.md；?? docs/evidence/handoff/2026-12-28 交接 M1已完成→下一里程碑M2.md；?? docs/evidence/handoff/archive/2026-12-28 交接 M0已完成→下一里程碑M1.md；?? docs/evidence/m1/review.md；?? docs/evidence/gate/out-of-scope-m1.json；?? docs/evidence/gate/m1-machine-capability.json",
+        "git log --oneline -1 -> bf6e140 docs(m1): 第 2 轮干净 build 重跑 AC-S1..S20 证据（build.head=b19ceea）"
+      ],
+      "rule": "§4.8.1 第 4 类（未提交改动）"
+    },
+    {
+      "id": "GA-O-02",
+      "category": 4,
+      "label": "未闭合·out_of_scope 对账与当前状态不一致",
+      "summary": "out-of-scope-m1.json 的四源对账在 handoff 生成前完成，与当前 git status 不符：status_at_generation 1 条 / status_expected_final 3 条 vs 实际 6 条；handoff 三文件（M1 handoff 新建、M0 handoff 归档、旧路径删除）未纳入对账",
+      "evidence": [
+        "docs/evidence/gate/out-of-scope-m1.json:23-35（status_count_at_generation= 1、status_at_generation= [?? docs/evidence/m1/review.md]、status_expected_final 3 条）",
+        "mtime：out-of-scope-m1.json 21:02:17 < M1 handoff 21:07:01",
+        "out-of-scope-m1.json:924-926（out_of_scope= []、out_of_scope_count= 0）；当前 git status 6 行"
+      ],
+      "rule": "§4.8.1 第 4 类（out_of_scope 登记）+ §4.8⑨（四源对账）"
+    },
+    {
+      "id": "GA-O-03",
+      "category": 4,
+      "label": "未闭合·临时产物",
+      "summary": "仓库外临时产物未清理：%TEMP%\\opencode 下 17801 个文件（含 m1-13-stage、m1-17-dirty-test、m1-17-verify-test、m110-test、m110-hook-test、verify-whitelist-test 等 M1 过程目录）；m1-machine-capability.json:30 自记 212 项「建议主 Agent 处置」；handoff ④ 未登记",
+      "evidence": [
+        "(Get-ChildItem $env:TEMP\\opencode -Recurse -File | Measure-Object).Count -> 17801；目录含 m1-13-stage / m1-17-dirty-test / m1-17-verify-test / m0-b8 等",
+        "docs/evidence/gate/m1-machine-capability.json:30（outside_repo_temp_note：212 项，建议主 Agent 处置，未纳入 residual_files 口径）",
+        "仓库内 *.tmp / *.bak / *.orig / *.out 计数= 0（已核，排除 .git/bin/obj/.godot）"
+      ],
+      "rule": "§4.8.1 第 4 类（临时产物）"
+    },
+    {
+      "id": "GA-O-04",
+      "category": 5,
+      "label": "未闭合·状态与落地不一致",
+      "summary": "VERSIONS.json 里程碑状态与 handoff 不一致：milestones.M1= pending、exit_decisions 无 M1（仅 M0:放行），而 handoff 文件名/标题写「M1已完成」；handoff:4 复核待签字、:9 verdict pending、:12 里程碑状态 M1 pending",
+      "evidence": [
+        "VERSIONS.json:1（milestones {M0:done, M1:pending, M2:pending}、exit_decisions {M0:放行}）",
+        "python scripts\\version-check.py -> milestones= M0:done M1:pending M2:pending / exit_decisions= M0:放行 / exit=0（其余 versions_ok= True）",
+        "docs/evidence/handoff/…M2.md:1、:4（复核待签字）、:9（verdict pending）、:12"
+      ],
+      "rule": "§4.8.1 第 5 类（VERSIONS.json 里程碑状态 vs 实际提交 / 回执结论）"
+    },
+    {
+      "id": "GA-O-05",
+      "category": 6,
+      "label": "未闭合·待确认①",
+      "summary": "handoff ⑦ 待确认①「出口裁定（放行 / 返工 / 终止）待人拍板回填」无裁定记录：VERSIONS.json exit_decisions 仅 M0:放行；未检索到 M1 出口裁定记录文件",
+      "evidence": [
+        "docs/evidence/handoff/…M2.md:85（待确认①）",
+        "VERSIONS.json:1（exit_decisions 仅 M0）"
+      ],
+      "rule": "§4.8.1 第 6 类"
+    },
+    {
+      "id": "GA-O-06",
+      "category": 6,
+      "label": "未闭合·待确认②",
+      "summary": "handoff ⑦ 待确认②「code_hash 与 VERSIONS.json 的 milestones.M1 状态待收口提交 / 出口闸回填」无闭合记录（handoff:11 code_hash pending、VERSIONS milestones.M1 pending）",
+      "evidence": [
+        "docs/evidence/handoff/…M2.md:85（待确认②）",
+        "handoff:11（code_hash：pending）、:12（M1 pending）",
+        "VERSIONS.json:1（M1 pending）"
+      ],
+      "rule": "§4.8.1 第 6 类"
+    },
+    {
+      "id": "GA-O-07",
+      "category": 6,
+      "label": "未闭合·待确认③",
+      "summary": "handoff ⑦ 待确认③「4 份 build.dirty=true 已知限制是否需在 M2 前消除」无闭合裁定：review.md:85-92 用户仅裁定「放行（推荐）」并写入 handoff ④，未就「M2 前是否消除」作出裁定",
+      "evidence": [
+        "docs/evidence/handoff/…M2.md:85（待确认③）",
+        "docs/evidence/m1/review.md:85-92（放行裁定原文）",
+        "handoff:61（已知限制）"
+      ],
+      "rule": "§4.8.1 第 6 类"
+    },
+    {
+      "id": "GA-O-08",
+      "category": 6,
+      "label": "未闭合·待确认④",
+      "summary": "handoff ⑦ 待确认④「8 条剩余 Nit 与 M0 遗留（GA-U-01 / GA-U-02 / 05-screen.py / ControlNet）是否进 M2 排期」无闭合裁定记录",
+      "evidence": [
+        "docs/evidence/handoff/…M2.md:85（待确认④）",
+        "review.md §6.2（8 条剩余 Nit）、handoff:62、:63"
+      ],
+      "rule": "§4.8.1 第 6 类"
+    },
+    {
+      "id": "GA-O-09",
+      "category": 6,
+      "label": "未闭合·待确认⑤",
+      "summary": "handoff ⑦ 待确认⑤「~/.config/opencode/ 下全局插件与脚本的部署 / 版本化方式」无闭合裁定记录",
+      "evidence": [
+        "docs/evidence/handoff/…M2.md:85（待确认⑤）",
+        "handoff:18-19（全局插件/脚本路径）、:78（风险⑥）"
+      ],
+      "rule": "§4.8.1 第 6 类"
+    },
+    {
+      "id": "GA-O-10",
+      "category": 6,
+      "label": "未闭合·设计文档待确认项",
+      "summary": "docs/design/enemy-hit.md:35-37「待确认」2 项（受击是否带击退（暂按无击退）；闪白时长由人试玩后调 shared/data/combat.json）无闭合登记：文档无「已拍板 / 已回填」记录，handoff 未登记",
+      "evidence": [
+        "docs/design/enemy-hit.md:35-37（## 待确认：受击是否带击退（暂按无击退）；闪白时长由人试玩后调 shared/data/combat.json。）",
+        "对照已闭合文档：docs/design/enemy-hurt.md:98（原 5 项已拍板回填）、docs/design/combat-loop.md:107（原 2 项已拍板回填）",
+        "docs/evidence/handoff/…M2.md 全文无 enemy-hit 待确认的记录"
+      ],
+      "rule": "§4.8.1 第 6 类（各文档待确认项 vs 已裁定记录）"
+    }
+  ],
+  "counts": {
+    "uncovered_items": 2,
+    "unproven": 4,
+    "unassigned": 3,
+    "open": 10
+  },
+  "criterion_line": "uncovered_items= 2 unproven= 4 unassigned= 3 open= 10 gap_audit= FAIL",
+  "gap_audit": "FAIL",
+  "verdict": "FAIL",
+  "checked_no_finding": [
+    "handoff 形态：docs/evidence/handoff 根下恰好 1 份（M2 交接，11645 字节 ≤ 12000、85 行 ≤ 120）；archive 下 1 份（M0 交接）；七节标题 ①–⑦ 各 1 处（handoff:7/14/27/58/65/75/80）",
+    "AC-S 主证据：docs/evidence/scheduler/AC-S1..AC-S20.txt 20/20 存在且均含 verdict= PASS（另有 6 份 SAMPLE 辅助文件）；相关 run-*.json / verdicts-*.json 的 build_head 均为 b19ceea",
+    "build.dirty=true 的 4 份证据（run-S10a、run-S11a、verdicts-AC-S17、verdicts-AC-S19）与 review.md §5 用户放行裁定 + handoff:61 已知限制一致；其余 run-S*.json（S1/S2/S3/S6a/S6b/S9/S10b/S11b/S12）build.dirty= false",
+    "version-check 复跑：versions_ok= True、docs_total= 3 docs_matched= 3、git_tag v0.1.0 found=True ancestor=True、code_constant 0.1.0 product_constants=0 mismatched= 0、exit= 0",
+    "verify.ps1 -Stage all -NoWrite 复跑（run-20261228-211019）：verdict= PASS、checks_total= 13 enforce= 8 observe= 1 off= 4 checks_failed= 0 test_surface_changed= 0 out_of_scope= 0 stale_observe= 0、exit= 0（code_hash= 25c29a2e… 见 GA-P-01）",
+    "docs/evidence/gate/all-run-20261228-204254.json：verdict= PASS、head= b19ceea、base= v0.1.0、out_of_scope= 0、allowlist_diff= []、stale_observe= 0、test_surface_changed= 0、reasons= []、criterion_line 含 failed= 0",
+    "docs/evidence/m1/review.md 已落盘（22454 B，21:01:45）：三轮结论（第 1 轮 7 Important/9 Nit/1 Pre-existing → 第 2 轮 3/5/0 → 第 3 轮 1/5/0）与用户放行裁定（review.md:85-92）完整",
+    "快照清单 256 项中现存 255 项 sha256 与清单逐项一致（mismatch= 0）；仅 1 项（M0 handoff 旧路径）因归档搬移不存在（见 GA-P-04）",
+    "M1 不做项未越界：Test-Path server= False、shared/proto= False、.github= False；仓库内 *.tmp/*.bak/*.orig/*.out= 0",
+    "scheduler/spec/ac.manifest.json：acs 9 条 + retired + allowed_commands 9 条；scheduler/spec/ac/roguelike/combat.json 存在（14 条）",
+    "M1 提交链存在：0e6b152 -> f0f0ab5 -> 9faa766 -> b19ceea -> bf6e140（HEAD）；tag v0.1.0= 869eab2（ancestor）",
+    "实机能力清单三行齐（handoff:54-56：调度层实机跑通｜通过｜docs/evidence/scheduler/run-S1.json；stale_processes= 0 residual_files= 0；snapshot_diff= 0）——取值存在（快照可复算性见 GA-P-04）",
+    "无待回收开关：handoff:77「待回收开关：无」；--autoplay 为常驻能力、SCHEDULER_ACTOR 为身份标记",
+    "docs/design/enemy-hurt.md:98 与 docs/design/combat-loop.md:107 待确认已拍板回填（本期无未决事项）；enemy-hit.md 见 GA-O-10",
+    "docs/evidence/gate 目录共 11 份：all-run-* 5 份、m1-run-20261228-195104.json、gap-audit-m0.json、m0-machine-capability.json、out-of-scope-m0.json、out-of-scope-m1.json、m1-machine-capability.json（本次 gap-audit-m1.json 写入后为 12 份）"
+  ],
+  "notes": [
+    "本文件为 §4.8.1 只读缺漏审计产物（唯一写入文件），未修复任何问题、未 git commit。",
+    "判据行按方案 §4.8.1：任一非 0 -> gap_audit= FAIL，不得进入出口闸 ⑦；未闭合项写 blocked 交人裁定。",
+    "结论摘要：M1 功能面 AC-S 20/20 PASS、门禁 13 项 checks_failed= 0、version-check 通过；但收口工件未闭合（回执 code_hash 漂移、handoff/审查证据未提交、VERSIONS M1 仍 pending、verdict/code_hash 未回填、待确认①–⑤ 与 enemy-hit 待确认未裁定、临时产物未清、AC-E3/E6/E9 未达成且无承接），故 gap_audit= FAIL。",
+    "范围外提示（未计入计数）：tag v0.1.0 指向 869eab2（M0 收口提交），M1 提交链 0e6b152..bf6e140 均在其后；version-check 判 found=True ancestor=True 通过（版本基线为 v0.1.0 而非 M1 提交）。",
+    "范围外提示（未计入计数）：§4.7 AC-P2/P3/P4 的归属歧义（M0 审计 GA-U-02，pre-existing）在 M1 仍存，handoff:63 已承接登记为 M0 遗留。",
+    "复跑命令清单（只读）：scripts/hash.ps1 compare（exit 1）；scripts/verify.ps1 -Stage all -NoWrite（exit 0，run-20261228-211019）；python scripts/version-check.py（exit 0）；python 复算 code_hash 与 snapshot manifest。"
+  ]
+}

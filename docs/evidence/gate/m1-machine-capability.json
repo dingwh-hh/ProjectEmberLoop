@@ -1,0 +1,1363 @@
+{
+  "schema": "machine-capability/v1",
+  "run_id": "m1-closeout",
+  "milestone": "M1",
+  "date": "2026-12-28",
+  "repo": "Project/ProjectEmberLoop",
+  "plan_ref": "md/游戏自动化-完整方案.md §4.8.1（实机能力清单三行记录）",
+  "stale_processes": 0,
+  "stale_processes_detail": {
+    "godot": 0,
+    "comfyui": 0,
+    "scheduler_serve_4096": 0,
+    "command": "Get-Process | Where-Object { $_.ProcessName -match 'godot|comfy' } ; Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'godot|comfy' -or $_.CommandLine -match 'serve --hostname|127\\.0\\.0\\.1 --port 4096|ComfyUI|Godot_v4' } ; Get-NetTCPConnection -LocalPort 4096 -State Listen → count= 0",
+    "matched": [],
+    "note": "opencode-cli 仅主服务 `serve --service`（PID 32396，11:54:02 启动，桌面常驻）与其子进程 magic-context embedding worker（PID 47720）；无 scheduler 自启的 `serve --hostname 127.0.0.1 --port 4096` 进程，4096 端口无监听；不计 stale"
+  },
+  "residual_files": 0,
+  "residual_files_detail": {
+    "scope": "Project/ProjectEmberLoop（排除 .git/、*/bin/、*/obj/、.godot/）",
+    "patterns": [
+      "*.tmp",
+      "*.bak",
+      "*.orig",
+      "*.out",
+      "test-events.jsonl",
+      "gremlins-*.json"
+    ],
+    "command": "Get-ChildItem -Recurse -File -Force | Where-Object { 排除 .git/、bin/、obj/、.godot/；$_.Name -match '\\.(tmp|bak|orig|out)$' 或 test-events\\.jsonl / gremlins-.*\\.json } → count= 0",
+    "matched": [],
+    "outside_repo_temp_note": "仓库外 %TEMP% 存在 M1 过程留下的备份/测试临时目录 212 项（%TEMP%\\opencode 199、verify-whitelist-test 6、m110-test 4、m110-hook-test 1、m110-hook-test2 1、opencode2 1；mtime 晚于 base 2026-12-28 16:50:02）。不在仓库交付面、未纳入 residual_files 口径（与 M0 同口径：仓库面 residual_files= 0）；按本任务边界未删除，建议主 Agent 处置"
+  },
+  "snapshot_diff": 0,
+  "snapshot": {
+    "scope": "Project/ProjectEmberLoop 工作树内全部文件，排除 .git/、client/.godot/、*/bin/、*/obj/（构建产物）与本次收口补证的 4 个证据文件（docs/evidence/m1/review.md、docs/evidence/defects.json、docs/evidence/gate/out-of-scope-m1.json、docs/evidence/gate/m1-machine-capability.json）",
+    "method": "收口前快照 = 写入 4 个补证文件之前采集（2026-12-28 20:59:57）；当前快照 = 写入 review.md、out-of-scope-m1.json 之后采集；比对 = 文件清单 + 逐文件 sha256 全等（清单按路径排序，manifest_sha256 = sha256(按路径排序的 path|sha256 以 LF 连接的串)）；snapshot_diff = 新增 + 删除 + 变更条数；本次补证的 4 个证据文件不计入快照范围（其中 3 个在 closeout_outputs 列出清单与哈希，本文件自身因自引用不计哈希）。",
+    "before": {
+      "captured_at": "2026-12-28 20:59:57",
+      "file_count": 256,
+      "manifest_sha256": "c404a2a74147f0cde124cfca463be551926a83ee812ffadb720f510b50896bec"
+    },
+    "after": {
+      "captured_at": "2026-12-28 21:03:02",
+      "file_count": 256,
+      "manifest_sha256": "c404a2a74147f0cde124cfca463be551926a83ee812ffadb720f510b50896bec"
+    },
+    "added": [],
+    "removed": [],
+    "changed": [],
+    "files": [
+      {
+        "path": ".delegations/T-A.md",
+        "sha256": "31a8558d44a22b25d5c947543ab9259e30dc58d8c591f3aec4367f938503fea9",
+        "bytes": 166
+      },
+      {
+        "path": ".delegations/T-ART.md",
+        "sha256": "156537dad0927b29cfdce8e3d063082ed5aae4bef9debee00c40b0859ba157a5",
+        "bytes": 405
+      },
+      {
+        "path": ".delegations/T-B.md",
+        "sha256": "281836c6ddb7b4c7c6395dcc3280345d67211948caa3b541105ecf5d865c4e68",
+        "bytes": 377
+      },
+      {
+        "path": ".delegations/T-PLAN.md",
+        "sha256": "312e5d6ae1e88ea6ea808927672ce1e0c55e8d0d4f2ede297c214a610acdee67",
+        "bytes": 178
+      },
+      {
+        "path": ".delegations/T-PROG.md",
+        "sha256": "58f15e0f8c0b4496ee61ca37143575f5e8862b65efc16819eea37464785514b2",
+        "bytes": 433
+      },
+      {
+        "path": ".delegations/T-REDISPATCH-attempt2.md",
+        "sha256": "fa0539ba34df298815224de829f4c914d57d27a0be118234f30365e4ab37a46e",
+        "bytes": 1535
+      },
+      {
+        "path": ".delegations/T-REPLACE.md",
+        "sha256": "dbc2e8450d59fc24fc5cd40bd41084191d254c063886c597915ecde5b587789a",
+        "bytes": 481
+      },
+      {
+        "path": ".gitignore",
+        "sha256": "0b363fe94faf71dd2ba89fa7869fc4221f6ee6d6db62a37c29c56d7235a23ff1",
+        "bytes": 223
+      },
+      {
+        "path": ".opencode/agents/evaluator.md",
+        "sha256": "8183055ea71a6dbdcf50a9cbaaeb5bb13389d5442202b67252de0f9e18879b67",
+        "bytes": 4029
+      },
+      {
+        "path": ".opencode/agents/scheduler-probe.md",
+        "sha256": "2d4f135596228a3701ab3dd183b205d358a770fd8b9691e80a37da8ebd1d8024",
+        "bytes": 1263
+      },
+      {
+        "path": ".opencode/agents/scheduler-worker.md",
+        "sha256": "ee1b1765d20abed13488e72592416e3a5ba4b7c4efdf841f8c42bdbb7d58f56f",
+        "bytes": 1796
+      },
+      {
+        "path": ".opencode/opencode.jsonc",
+        "sha256": "5887290a9c742a236abab6b70fc5cc881797bfbab35c137f2b791d04ff3c0c29",
+        "bytes": 1138
+      },
+      {
+        "path": ".opencode/plugins/scheduler-task-dispatch.js",
+        "sha256": "ec62d48ced6aa3f1b5e87b49ffc451d3fcb15efc969be8d1019e2afbe87cbe96",
+        "bytes": 685
+      },
+      {
+        "path": ".opencode/plugins/scheduler/cli.mjs",
+        "sha256": "d86783344adaada22afb0ce4c65578624af5a30bfdb0efb699e60a17a7e30bfb",
+        "bytes": 1381
+      },
+      {
+        "path": ".opencode/plugins/scheduler/watchdog.mjs",
+        "sha256": "e4f0834d0f0a71c12a865fcee504550f4537e01784603519dbf35052953d1a11",
+        "bytes": 1424
+      },
+      {
+        "path": "README.md",
+        "sha256": "82b421e35d89accd29d72d2691cdb101971831018db1486971ee0543dcb155d8",
+        "bytes": 18
+      },
+      {
+        "path": "VERSIONS.json",
+        "sha256": "b61d9e0e19e712ebaf5b9f0c61b6e1b9c821b3cd95fe771a400da3807d4795be",
+        "bytes": 223
+      },
+      {
+        "path": "art/pixel/ART.md",
+        "sha256": "8e001bd0de827ee9fac0cc1a49a056fb33dd700080345fb7995ada5c6bb4b49a",
+        "bytes": 3057
+      },
+      {
+        "path": "audio/chiptune/.gitkeep",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      {
+        "path": "client/Art/Sprites/.gitkeep",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      {
+        "path": "client/Art/Sprites/enemy_a_hit_01.png",
+        "sha256": "023eeb9228a90d6f9009b4929837dcae44a89b37cbb73f09f02f30cd68c87cc4",
+        "bytes": 2299
+      },
+      {
+        "path": "client/Art/Sprites/enemy_a_hit_01.png.import",
+        "sha256": "a57eaea92b5abe2a7879f768c0c8baad9d553966b18c62f1a25e07d255d42c34",
+        "bytes": 1063
+      },
+      {
+        "path": "client/Art/Sprites/enemy_b_hit_01.png",
+        "sha256": "023eeb9228a90d6f9009b4929837dcae44a89b37cbb73f09f02f30cd68c87cc4",
+        "bytes": 2299
+      },
+      {
+        "path": "client/Art/Sprites/enemy_b_hit_01.png.import",
+        "sha256": "426824ed04c178e4d89eabeca87ccbb0c9b68aa992013056c2d829fb99c9f5d3",
+        "bytes": 351
+      },
+      {
+        "path": "client/Audio/.gitkeep",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      {
+        "path": "client/Client.csproj",
+        "sha256": "3015500638d0c22bbba4d79429dcdfdec4da2c06d0a4e00939819e13958ece24",
+        "bytes": 487
+      },
+      {
+        "path": "client/CombatBridge.cs",
+        "sha256": "940f0ffdcb2d2d497b645ddab9073a60bbef714db3750abc47482d088b8601b7",
+        "bytes": 6072
+      },
+      {
+        "path": "client/CombatBridge.cs.uid",
+        "sha256": "ee9c1647bccfec40dd28ae012984175718127a32a9efa7dcdd074646c7f9dfba",
+        "bytes": 20
+      },
+      {
+        "path": "client/Core.Tests/.gdignore",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      {
+        "path": "client/Core.Tests/CombatConfigTests.cs",
+        "sha256": "d9ee3a1bb617ab98db073882ae59221c6679dcf25126410e21d502d3e3838613",
+        "bytes": 1177
+      },
+      {
+        "path": "client/Core.Tests/CombatEnemyHurtTests.cs",
+        "sha256": "f5729e37ab5c0ebcbab7d1bc4214087cf5e766b2a331cbab3c51d64e13d1caaa",
+        "bytes": 3150
+      },
+      {
+        "path": "client/Core.Tests/CombatLoopTests.cs",
+        "sha256": "1132540a837f8d3a3185fc61b86939f4fd5d5f560fe2facae68920c05cdb5543",
+        "bytes": 16921
+      },
+      {
+        "path": "client/Core.Tests/Core.Tests.csproj",
+        "sha256": "b1b3a78ef746365fd264263aae2d774e29eb6a3abeeea39783de684fffb0b3e6",
+        "bytes": 534
+      },
+      {
+        "path": "client/Core.Tests/Directory.Build.targets",
+        "sha256": "5d98dc16f29cb96142ed4457cd52a4147b7d972d1e76da7d1b0a32b6fbf9b286",
+        "bytes": 678
+      },
+      {
+        "path": "client/Core.Tests/TestSupport.cs",
+        "sha256": "08dc0a7f8d2ea86957fb136b0fcc3832af6a90fc52686f104643f13dcb1a3267",
+        "bytes": 3439
+      },
+      {
+        "path": "client/Core/.gdignore",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      {
+        "path": "client/Core/Combat/BulletState.cs",
+        "sha256": "8aebae900ef2489405d68ebeba0e3d3121fade1eb88da5945a7a54eb9835dad7",
+        "bytes": 338
+      },
+      {
+        "path": "client/Core/Combat/CombatEvents.cs",
+        "sha256": "a43cfae50458020420060943a6ec1214f5bf8f0905644c68d8232ea8f549eac1",
+        "bytes": 439
+      },
+      {
+        "path": "client/Core/Combat/CombatLoop.cs",
+        "sha256": "79460fd463ac8dabdaa8d06a420098cfad3070edd3eb752ab6de42deead92dfc",
+        "bytes": 13496
+      },
+      {
+        "path": "client/Core/Combat/DeterministicRng.cs",
+        "sha256": "e0b87987556d4ae21a115e4c03257509ea79cbb86f11f51cf93efdc114ed96c5",
+        "bytes": 811
+      },
+      {
+        "path": "client/Core/Combat/EnemyHurt.cs",
+        "sha256": "e265eb062bc17f7a7e34d76121ba5b20703466305745745d75c23e80d72ea594",
+        "bytes": 1199
+      },
+      {
+        "path": "client/Core/Combat/EnemyState.cs",
+        "sha256": "c5fa911ea585a2f4fe0c89b41b92b74d622b9b01bd324f38ccb88475e69bab6b",
+        "bytes": 1125
+      },
+      {
+        "path": "client/Core/Combat/HurtResult.cs",
+        "sha256": "9463f07c9588ac55bab9486bbb8d39a54849a5773cf01eae468d6b867272ec61",
+        "bytes": 168
+      },
+      {
+        "path": "client/Core/Combat/PlayerState.cs",
+        "sha256": "1e760b21fc7a067e713f1a7753c66b57c86569b5b69e1c4d4e8171f517f32363",
+        "bytes": 290
+      },
+      {
+        "path": "client/Core/Combat/RunResult.cs",
+        "sha256": "3a5003472437bc9a66bb19a07e9ccadedb9c7ec236fba0c30bde4ac43a927f1e",
+        "bytes": 200
+      },
+      {
+        "path": "client/Core/Config/CombatConfig.cs",
+        "sha256": "6f1fe0a331c1c79717bffa1aa5c73e9c3bd26cdad2781139d8977f9e24256025",
+        "bytes": 3798
+      },
+      {
+        "path": "client/Core/Config/CombatSubConfigs.cs",
+        "sha256": "736ce5bca81659f0743b828191b294fe8e8c5869948d34ff1c18decf2cc6171b",
+        "bytes": 2008
+      },
+      {
+        "path": "client/Core/Core.csproj",
+        "sha256": "2fdbb0ccdef922bfda5b379cbc768b7c0c1cfce3b8a8f7dcdacecb06b4e736d7",
+        "bytes": 205
+      },
+      {
+        "path": "client/Logs/run.log",
+        "sha256": "7c3ce947876dda77d74f36298a4937afcb76a162fb627ed4b446fb5ee1ed92bc",
+        "bytes": 513
+      },
+      {
+        "path": "client/NuGet.config",
+        "sha256": "94c819362cbe7e90abfff9e276a7bac10d63417e65bc96466f8fda55ddb54902",
+        "bytes": 331
+      },
+      {
+        "path": "client/main.gd",
+        "sha256": "b2b8e6d758beaa8293f82cb7ed6b028365721594c778cd2ceb7bc501a2430502",
+        "bytes": 4760
+      },
+      {
+        "path": "client/main.gd.uid",
+        "sha256": "684c105e63f01141fbe58c4683560d8eeb1816f24d76d7a3753f84c0ed3087a6",
+        "bytes": 20
+      },
+      {
+        "path": "client/main.tscn",
+        "sha256": "073085956cb847979f9ddd2afd0e38a09d08072b8b99b8c2a4c10225ca59e145",
+        "bytes": 161
+      },
+      {
+        "path": "client/project.godot",
+        "sha256": "02e03a7a7c9ce7fcf8982a0cd6e64c8eea64b7f72b89dea2c8578a4692aeaaa4",
+        "bytes": 161
+      },
+      {
+        "path": "docs/design/.gitkeep",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      {
+        "path": "docs/design/combat-loop.md",
+        "sha256": "5f025f943882637f6877bf20dc2d28878321c78c01174e224c0c6a1a57521d6e",
+        "bytes": 10151
+      },
+      {
+        "path": "docs/design/enemy-hit.md",
+        "sha256": "6e1f10a8ef218fdccc899efe7a0c4fb5ea20f45186271b1b9cf9fb9228811ce3",
+        "bytes": 1475
+      },
+      {
+        "path": "docs/design/enemy-hurt.md",
+        "sha256": "f50e7d03fc4aa9a2b8b93180842c07b0006fb786da765887f2b3f3345ec97523",
+        "bytes": 6792
+      },
+      {
+        "path": "docs/evidence/.gitkeep",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      {
+        "path": "docs/evidence/art/controlnet-research.md",
+        "sha256": "10045d96e8a4bd25d34909fad6dc866f6885b496cd244a21bd72f0d1a93013b1",
+        "bytes": 23948
+      },
+      {
+        "path": "docs/evidence/art/screen-report-m0.json",
+        "sha256": "a6248f400801dd9e3ea1d7083bbc81ef891d9cfeaea4ea497d07f2d5da02c440",
+        "bytes": 20994
+      },
+      {
+        "path": "docs/evidence/gate/all-run-20261228-192004.json",
+        "sha256": "29f1b85d6e335d5f7d7b1e5d008806ddc52fd20c3455d034e6290a21da4e6c49",
+        "bytes": 11679
+      },
+      {
+        "path": "docs/evidence/gate/all-run-20261228-195051.json",
+        "sha256": "7b18ced16cde36ca83f8b63dacb9e2b80b8d7f6cc28b1b7462a9dc8a4a9ea659",
+        "bytes": 11679
+      },
+      {
+        "path": "docs/evidence/gate/all-run-20261228-195440.json",
+        "sha256": "909f3c8b9c765fddda2556802c1ee57ce8b79ebd1f6e3a7cdc556ae97f313fea",
+        "bytes": 11679
+      },
+      {
+        "path": "docs/evidence/gate/all-run-20261228-201218.json",
+        "sha256": "f8a600494c342b3d060bb4afb08ba4e2241b23d858465aeb85076b015cbc7e59",
+        "bytes": 11679
+      },
+      {
+        "path": "docs/evidence/gate/all-run-20261228-204254.json",
+        "sha256": "e72ab99e7dea95fe2ee5e1b582fd70945def0a73c29d4d6004bca2c83170cf8f",
+        "bytes": 11679
+      },
+      {
+        "path": "docs/evidence/gate/gap-audit-m0.json",
+        "sha256": "177f1e57b3621b407186e69172de81e93a258035a2a7018dcac787ebcdcc25b7",
+        "bytes": 15937
+      },
+      {
+        "path": "docs/evidence/gate/m0-machine-capability.json",
+        "sha256": "676115800a84dfcd4f6bd50f5873ab4cd1a4ca7cc1eda345d7c3b63b3ac8d52b",
+        "bytes": 27861
+      },
+      {
+        "path": "docs/evidence/gate/m1-run-20261228-195104.json",
+        "sha256": "c3aa52b2529f0af2ff8c58d0eb3099a6604164cf8be25c3af8c1209b8eb04067",
+        "bytes": 9083
+      },
+      {
+        "path": "docs/evidence/gate/out-of-scope-m0.json",
+        "sha256": "2e43601e1e0e1ac1d577d6802f0b3a40eb0e2c92afd1b5868fdc4b92f024a4fd",
+        "bytes": 20164
+      },
+      {
+        "path": "docs/evidence/handoff/2026-12-28 交接 M0已完成→下一里程碑M1.md",
+        "sha256": "fe635817a5312a2585d889c4a8258e01ba67bfb8e43a04564eddc3e091e15351",
+        "bytes": 9519
+      },
+      {
+        "path": "docs/evidence/m0/AC-D1.txt",
+        "sha256": "8ec6bbd518aacc517585f219d4aca0f91affa08ff76cb5b7e2aa8d223a81bdc7",
+        "bytes": 1362
+      },
+      {
+        "path": "docs/evidence/m0/AC-D2.txt",
+        "sha256": "dc0ca46b4f72ded958c6a0fe01e329c4f250af06f5663cdcc9c80734b12a42b1",
+        "bytes": 2021
+      },
+      {
+        "path": "docs/evidence/m0/AC-D3.txt",
+        "sha256": "1f2ba934b3a9a240b9bf32472232b08a232ea5b381dee223bddff75965968c86",
+        "bytes": 3264
+      },
+      {
+        "path": "docs/evidence/m0/AC-D4.txt",
+        "sha256": "32c7d1bc92cb220e84e0c792870546e22a6b744277f066ac358a5786f5ab3a05",
+        "bytes": 1889
+      },
+      {
+        "path": "docs/evidence/m0/AC-E1.txt",
+        "sha256": "7f8d6efdef8c35686d4a6198e969de8f9fdda20537c8d2b644be3d58611024f8",
+        "bytes": 3155
+      },
+      {
+        "path": "docs/evidence/m0/AC-E4.txt",
+        "sha256": "59186fb8318d0d63c3f94c8b8abcc8f6104f15f1273df4737c4741da9cee93ef",
+        "bytes": 2548
+      },
+      {
+        "path": "docs/evidence/m0/AC-E5.txt",
+        "sha256": "ee7256a002bbfb532199347180cb0d30d75573b4c648807a666579eec87c8588",
+        "bytes": 5459
+      },
+      {
+        "path": "docs/evidence/m0/AC-E8.txt",
+        "sha256": "dc61098b82a338a67f15807cc345def14d385ebd522dd203e559e4991d1eeb55",
+        "bytes": 735
+      },
+      {
+        "path": "docs/evidence/m0/AC-M0-1.txt",
+        "sha256": "ad746755b3b18f664d0afc199b4f5db999f16e3bcdb58464fa557e9a79fb97ed",
+        "bytes": 1138
+      },
+      {
+        "path": "docs/evidence/m0/AC-M0-2.txt",
+        "sha256": "cbdbea803860462c197fce96734d0e92f4a060801ae8ba3bb7aff82f14789b2a",
+        "bytes": 2544
+      },
+      {
+        "path": "docs/evidence/m0/AC-M0-3.txt",
+        "sha256": "301bb42884e284b471fdfc69b416954c69ed0d2887c3202a5a29c5945a46bc82",
+        "bytes": 3995
+      },
+      {
+        "path": "docs/evidence/m0/AC-M0-4.txt",
+        "sha256": "58a55995b6d80e60bed031bc8a31c7357db48cf8d462e8b7bc62838ae345302b",
+        "bytes": 1453
+      },
+      {
+        "path": "docs/evidence/m0/AC-M0-5.txt",
+        "sha256": "e3cc6c4a241af25f277199679f0aecd496e7de8694f3c7ae2e8b809debd2321d",
+        "bytes": 1272
+      },
+      {
+        "path": "docs/evidence/m0/AC-P1.txt",
+        "sha256": "03b99e0b03442cf16a39c06c3168c960e4c311cb8c97d7b7e005677103ae7ad5",
+        "bytes": 1718
+      },
+      {
+        "path": "docs/evidence/m0/index.md",
+        "sha256": "4b1e6a91f39d6f42b0b9826d378c1e0dec2406d8d7a266838fde969bf729bb13",
+        "bytes": 5132
+      },
+      {
+        "path": "docs/evidence/m0/review.md",
+        "sha256": "96dfbf454fd2f2dea5a455c5db1dc19c4e3d322c826f869158b1a4770a286043",
+        "bytes": 15533
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-D1.txt",
+        "sha256": "41031175c6bf01a73ad8d65c1b17456d1df57c2f16580b410658b0c8c593892d",
+        "bytes": 1416
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-E1.txt",
+        "sha256": "cafdf33d64d403f8a516a262e50f0f405e0f72b31e2916340258ea896ebe4044",
+        "bytes": 1736
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-E8.txt",
+        "sha256": "9711c90c10f5363554f887c0c49a9084d4de26b9ecb17ace77bed2ec761695c1",
+        "bytes": 971
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-M0-1.txt",
+        "sha256": "32730a270205030ba42a5966b88e78593667cec2352cc97351eccf3d9c6ff312",
+        "bytes": 1428
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-M0-2.txt",
+        "sha256": "aed17f57d1353bb18e2156cbc46dff6acb9e2a889182c6686a28ca65d79d340b",
+        "bytes": 1252
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-M0-4.txt",
+        "sha256": "b900727d1a1bfd7b9c13f8690ad9630eec95b3977447bbce65798c36b4a34624",
+        "bytes": 1258
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-M0-5.txt",
+        "sha256": "c9c20851cb184cc229fd1f4116ab6baf9a6a8858bbc4ef87921c83d9adb4bee3",
+        "bytes": 1332
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-P1.txt",
+        "sha256": "8f759ecd5e3de82b5452f12647c8f624c5a61974490041e89dcd18a59a758051",
+        "bytes": 1508
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-REDISPATCH-SAMPLE-S12.txt",
+        "sha256": "2cccac03d5fa7366269f29b393c7c3674d31b486ab1d9cfbd74805b597b59b5f",
+        "bytes": 514
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-REDISPATCH-SAMPLE.txt",
+        "sha256": "440f417352dbf53bc4dfeb60065a5c3dc150835b9684a257f06921aa37da1f8f",
+        "bytes": 513
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-REF-run-2026-12-28-004.txt",
+        "sha256": "099a418d7c545dda75eb38eaf26bf60f59b4e68bea43f2258c1212a95e7c0eeb",
+        "bytes": 425
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-REF-run-2026-12-28-005.txt",
+        "sha256": "c5e3251255075cd5b91119ef013fad34c167135ce0472965f9dc2f70fb4ce704",
+        "bytes": 425
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-REF-run-2026-12-28-006.txt",
+        "sha256": "2b7ddc6f4283ff17bda4b8d14788b5e6ef89585ebebfd2489b328e507eb2db7e",
+        "bytes": 425
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-REF.txt",
+        "sha256": "0a69885e07a533baaf542ce039a023d9f4ca753beb48ad7f63f6872b55232a20",
+        "bytes": 425
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S1-SAMPLE-S1.txt",
+        "sha256": "91ee39c943ab17d1993f7f8ed626e661b2f8bf37551a6b75ec0151978eb69d71",
+        "bytes": 552
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S1-SAMPLE-S6a.txt",
+        "sha256": "3173245a1c1dfee9b12f40fb032a8f134cc6f8c53f73180733148be721811858",
+        "bytes": 553
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S1-SAMPLE-S6b.txt",
+        "sha256": "d5a59c7c4b08f93cc4dc0d13154790cc6b60dbb747dc1470ed09822d35d1e10c",
+        "bytes": 553
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S1-SAMPLE.txt",
+        "sha256": "5696211ab5adb7aca94fff7b9a6548ee19ff5597fd0e159446d0e4f04ac5e394",
+        "bytes": 552
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S1.txt",
+        "sha256": "f2b45b94757765a96391ab1ed51d9b2661a8c4e8388f29bd3d5b90b99b12ee46",
+        "bytes": 2867
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S10.txt",
+        "sha256": "ceb01b02c31ad51068d87e2d0e08998d96b207ca7ff34915ad00740981f5ee37",
+        "bytes": 2796
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S11.txt",
+        "sha256": "f85289b838f0235ad2d83a3f207fe757e98c3d8e3c46fcb5dc252b90259ceac8",
+        "bytes": 3380
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S12.txt",
+        "sha256": "2655689cba9e7725b43c0112095a462c5d6b25543bb24e10d90b126d84e3fdf1",
+        "bytes": 2207
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S13.txt",
+        "sha256": "84eec9fa8f63cede8478e9713eccf8fd50b610f61fa218243e0b239b482eb609",
+        "bytes": 2571
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S14.txt",
+        "sha256": "bae8030d49416bf651fde3a6f9a43091c0d972cf64a28b502b0f63b7139840bb",
+        "bytes": 3136
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step1.manifest.json",
+        "sha256": "f83588401e52bce469085217f122cebd6798de2490a48028c18b72ee82d24185",
+        "bytes": 854
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step1.tasks.json",
+        "sha256": "ef6f6b1b0d6ea00d27804ffb424d3a5e555be54e0d3865c809521c7d7c7c04e5",
+        "bytes": 195
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step2.manifest.json",
+        "sha256": "f83588401e52bce469085217f122cebd6798de2490a48028c18b72ee82d24185",
+        "bytes": 854
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step2.tasks.json",
+        "sha256": "0d90b7d9d099c4b4e161b3fe77c9f08c54062c40582987bc74342471f026f9ad",
+        "bytes": 209
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step3.manifest.json",
+        "sha256": "0e23a36dea42185584463a9b110f2844310785dbd9d322a7599ba75df55c6806",
+        "bytes": 1264
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step3.tasks.json",
+        "sha256": "6463e0774cf4d7efb0a9640a7e61fa0a74aeedbfe06ed5b4896abbfc8105edd0",
+        "bytes": 224
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step4.manifest.json",
+        "sha256": "0e23a36dea42185584463a9b110f2844310785dbd9d322a7599ba75df55c6806",
+        "bytes": 1264
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step4.tasks.json",
+        "sha256": "0d90b7d9d099c4b4e161b3fe77c9f08c54062c40582987bc74342471f026f9ad",
+        "bytes": 209
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step5.manifest.json",
+        "sha256": "f293ec1abfed1b6edb654294d9649a59d5252e63b1586054bee8c22b819b8930",
+        "bytes": 1308
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step5.tasks.json",
+        "sha256": "6463e0774cf4d7efb0a9640a7e61fa0a74aeedbfe06ed5b4896abbfc8105edd0",
+        "bytes": 224
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step6.manifest.json",
+        "sha256": "5ce9ba2072cced3952f0062f10e3780dd9a102378a38db43730a74f5e06aef7e",
+        "bytes": 1748
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step6.tasks.json",
+        "sha256": "c5be6ef1572b2eacfe441df42ae1d01e5af57874eac73b7c7f6bc1ee2e61585e",
+        "bytes": 239
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15.txt",
+        "sha256": "d5814292ca94e93b63526e967fc244750d5c5965ba82c7679fdef4d5e37b2822",
+        "bytes": 7263
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S16-doc-before.md",
+        "sha256": "4c27e0c0163ae16dcb04c1291db1a48f606fedcdeddb6d5162fc7ddfdfc3c948",
+        "bytes": 522
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S16.txt",
+        "sha256": "693f48a3157421bd2b08dbe71c400efc20dc7c01f02ca628b49e4c206917f06b",
+        "bytes": 8935
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S17.txt",
+        "sha256": "93db5d7a871478d30518e459b305483f7ba34655b0dd5694551ec8cfea7f3b5a",
+        "bytes": 14538
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S18-manifest-global.json",
+        "sha256": "050053d1d862b94caf7439ef4a20b00d761b282d6bb9429962fbd656dc1838f0",
+        "bytes": 17024
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S18-manifest-override.json",
+        "sha256": "548500fe5389ad82911cdcde04b0386e61125ea2a24373b82ca97c731f0ce479",
+        "bytes": 17022
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S18.txt",
+        "sha256": "69644f917b4cdf33e3fd92e07909de4e6e6572b00323fd1448fe2c7ed789b2b4",
+        "bytes": 8184
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S19.txt",
+        "sha256": "ae7adaa790736028c83c33710a75f592e719f118a187451148eb19b87700e896",
+        "bytes": 9784
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S2.txt",
+        "sha256": "4bb46f5267bc47146a6408d309f5a36e0168ecb8838a33448f7e6142809f26dc",
+        "bytes": 2344
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S20-draft.manifest.json",
+        "sha256": "ed2856c274deeaf972ad62f1884b1a8ca3fd87b38f83380640b3880468d1222a",
+        "bytes": 502
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S20.txt",
+        "sha256": "12cd0a2cf0968fc92a5644c1c97c054690cfae3a45a2cad220342a282332fbcb",
+        "bytes": 5934
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S3.txt",
+        "sha256": "0c8dd227f36b930d7dd630f54b7cb6b86b510d15dedaca8b5701439648e9d0fd",
+        "bytes": 1515
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S4.txt",
+        "sha256": "3a35bfe393c7d85d136daa94d6ff005264d18d8dce3a59115ff9db9e2bcc6e46",
+        "bytes": 958
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S5-SAMPLE-run-2026-12-28-003.txt",
+        "sha256": "db9c650f7aa3d601877e7156db6052e393feafed38056bf48e82e0980c8df361",
+        "bytes": 431
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S5-SAMPLE.txt",
+        "sha256": "02e9292144c21eafc3e560b817bf2df81834633ee536705a05da821da964ac0b",
+        "bytes": 430
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S5.txt",
+        "sha256": "b4c45a0dfce5eabe1910798b5e9ffa8fb37b4ff0e43148d4984237413b7d4514",
+        "bytes": 2228
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S6.txt",
+        "sha256": "31081ab4d64237b816e3e5389e68cd995cb08129ad83f0d48a0b26e1eb5b63ac",
+        "bytes": 2532
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S7.txt",
+        "sha256": "4cc5ad31730d157713e3d40baec7b61ae8de0a4a8357795350be16520a6a1d6c",
+        "bytes": 1108
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S8.txt",
+        "sha256": "b41108f3992c34ce91759030d8e4d2f78825d18988c9ab8617ed2cff018b5896",
+        "bytes": 2151
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S9.txt",
+        "sha256": "9e0dfbc7ef95a62be225415bfe13fab1cdb8f6529745243d62dc37fe38843161",
+        "bytes": 1455
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-VT-BOUNDARY.txt",
+        "sha256": "77d896203726f118919b56801b6c57d3a0178b38d439c3da1da974bd432ca550",
+        "bytes": 453
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-VT-BROKEN.txt",
+        "sha256": "957af13d704f3c4e77d94d1eb7711e197b60bc38e014eb51a289e105c29f1a0d",
+        "bytes": 429
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-VT-EQ.txt",
+        "sha256": "b223562fcedffaac6580fda662188e44105211ca3caec2ea00f2ab74ebccd882",
+        "bytes": 446
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-VT-EXIT-NONZERO.txt",
+        "sha256": "fe1046bf51607d1bfb71468d6d78798bba6c2bddbb380d0825b3924ecf87c88f",
+        "bytes": 518
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-VT-LIST.txt",
+        "sha256": "36183c0409575e969bab68372bc8fa5c45fbae696d79c96bf9abe554e36f4c3d",
+        "bytes": 519
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-VT-MISSING-KEY.txt",
+        "sha256": "a00e900b72e6a4da61b405fae482183f9ec97c4845f620a6e5950684b35b033b",
+        "bytes": 498
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-VT-OBJ-SHAPE.txt",
+        "sha256": "482f2fcf465856582b52387c71e0adc8abc6ca05f322498d111fb9f053c08ec2",
+        "bytes": 446
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-X-run-2026-12-28-004.txt",
+        "sha256": "a34bbac7591a3e98eac5ba2e1e11909fbc1b383cdbfaefe896e3148f8c50ca7f",
+        "bytes": 439
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-X-run-2026-12-28-005.txt",
+        "sha256": "dfa334bb7bef4d0f9ae9ed5a402bb2e760a120bfb2ca27d5cb2356f1b7d58a4d",
+        "bytes": 439
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-X.txt",
+        "sha256": "66a7e6b7c03a8a038c3c27103ca8863fd6cbf6cc120073ce460ae05257c1c636",
+        "bytes": 439
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-Y-run-2026-12-28-006.txt",
+        "sha256": "4d32cc5c6c7d84996e2b2a52f725b03dc6b224fa903f0083b90405a0e914f407",
+        "bytes": 463
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-Y.txt",
+        "sha256": "17b4fddca11ad6650aff343e3d286975f3146939883c05153cc9df3a5a01e5a6",
+        "bytes": 463
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-Z-run-2026-12-28-006.txt",
+        "sha256": "756b86ca6dae720af91a15657ab122ec165b79e4d66f3c69ad9bc25085f3b9de",
+        "bytes": 443
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-Z.txt",
+        "sha256": "63fbccbc6dcdd1bdfe225185df7fc1ad8ec286ce0d15b02e3609f11914e93ba9",
+        "bytes": 443
+      },
+      {
+        "path": "docs/evidence/scheduler/T-B-handoff-ack.txt",
+        "sha256": "65c0d2ba2a42fd99505daabec923e4b14082f30725fde26e0507e3375d841e59",
+        "bytes": 92
+      },
+      {
+        "path": "docs/evidence/scheduler/T-PROG-segment.txt",
+        "sha256": "934e6ba04aa6ecaa8ebe8758dafa590d5d724a8764e9c894fb9e4f6d571aeff6",
+        "bytes": 79
+      },
+      {
+        "path": "docs/evidence/scheduler/ac-changelog.jsonl",
+        "sha256": "25ab6c0b83feb1757bc35099a605ff93e9c32a55917eaa98d0132135b553b9e5",
+        "bytes": 7270
+      },
+      {
+        "path": "docs/evidence/scheduler/asset-contract-enemy_b_hit_01.json",
+        "sha256": "fd2b3baf9f7c87e74f8889f599b380fec506cc91db34e85ded4f8c9bce2a1485",
+        "bytes": 274
+      },
+      {
+        "path": "docs/evidence/scheduler/audit.jsonl",
+        "sha256": "f01a027d4f9b9c7715f7f66b00196906d5b6efc24f2b874e7ec524c70a7f9ac7",
+        "bytes": 3039
+      },
+      {
+        "path": "docs/evidence/scheduler/dispatch-log.jsonl",
+        "sha256": "6f70d0a0a3674237ed9dafe2b092150b7946ed02cdf13c1522c10f7c346ff133",
+        "bytes": 11800
+      },
+      {
+        "path": "docs/evidence/scheduler/events-S1.jsonl",
+        "sha256": "8388cdbc09709f8720719004a618994d8a545e1c52c8f03f3011db2d0a3e32ae",
+        "bytes": 21574
+      },
+      {
+        "path": "docs/evidence/scheduler/events-S6a.jsonl",
+        "sha256": "f79b01fa95d1637a255804cc4b0c16a2673758ad7b11e806817bea08e95f2e02",
+        "bytes": 28120
+      },
+      {
+        "path": "docs/evidence/scheduler/events-S6b.jsonl",
+        "sha256": "3ce5afec072d0a6a0db8f30c4dc200f4d0a32035e7a70cbb0cdc61156c9ed87c",
+        "bytes": 22859
+      },
+      {
+        "path": "docs/evidence/scheduler/handoff-T-A-artifact.md",
+        "sha256": "96cdb54eed386b98dc743d9f6d686626a4274cbc1179b609917bad1e833871ac",
+        "bytes": 97
+      },
+      {
+        "path": "docs/evidence/scheduler/probe-S1.json",
+        "sha256": "f2d09ce84e12ce397bfd86418f046aef849118d2cf0cec8d54d7c6b332aa5218",
+        "bytes": 1201
+      },
+      {
+        "path": "docs/evidence/scheduler/redispatch-attempt1.txt",
+        "sha256": "4c1bf2a242fd1e4d16fce3adbfc3c9997aa6e71d171ccc97a968b6e27f17d032",
+        "bytes": 69
+      },
+      {
+        "path": "docs/evidence/scheduler/redispatch-fixed.txt",
+        "sha256": "86850338e9eaf63305f29d176d9622b6ec7ddb1f96914abbba9f31bf1b965847",
+        "bytes": 90
+      },
+      {
+        "path": "docs/evidence/scheduler/result-T-A.json",
+        "sha256": "38febd1f9107e08ccc34bf445949c26261eb8b69248542a7b39c6ceaf034ffdb",
+        "bytes": 254
+      },
+      {
+        "path": "docs/evidence/scheduler/result-T-ART.json",
+        "sha256": "6ae9ba8dea4f8418b2c43c9f4ba69a3419b0ecc6dd508b4c7f51d9fc8754c297",
+        "bytes": 234
+      },
+      {
+        "path": "docs/evidence/scheduler/result-T-B.json",
+        "sha256": "5e8cf2016e3a232a2b5c54efeaede621fae651606a51e620c61702cfd9a5fee0",
+        "bytes": 309
+      },
+      {
+        "path": "docs/evidence/scheduler/result-T-PLAN.json",
+        "sha256": "8d75d94e81ef8d7f57a95d4c059a58746c9d8eae980a4daf40da028c37e1414c",
+        "bytes": 288
+      },
+      {
+        "path": "docs/evidence/scheduler/result-T-PROG.json",
+        "sha256": "0c4343dbd1a499f2f05d7d203efdc9023a26460595bc89b6824eab95a63eebc3",
+        "bytes": 231
+      },
+      {
+        "path": "docs/evidence/scheduler/result-T-REDISPATCH.json",
+        "sha256": "fb9dca81a1a3af6063118c4164cf444678857e2f8801e8560f975efcb3fabb6e",
+        "bytes": 336
+      },
+      {
+        "path": "docs/evidence/scheduler/result-T-REPLACE.json",
+        "sha256": "7f589f19baed66586335489057856f3b273ba3c3c1ff27c7ce36176b3fa1bdc3",
+        "bytes": 357
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S1.json",
+        "sha256": "71e956b26492120b839dc028a174efedc62286e962e5b2b38d779dd8663636f7",
+        "bytes": 4050
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S10a.json",
+        "sha256": "d1a22590ba18affb51d66ab7daa86ccaa3bcbc26c502379ba1d85b20491825d1",
+        "bytes": 2580
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S10b.json",
+        "sha256": "b546bb8a349bc7417c623c69e3d843b4663ab365b95e7f4fbbaf2b9de3938b09",
+        "bytes": 3006
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S11a.json",
+        "sha256": "10714ab79000ebf660573b03b058e3fca23869af886aaba0555d4941ce966422",
+        "bytes": 7542
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S11b.json",
+        "sha256": "e70ae2ea422bc468398b256d25472b16fb0eba757d33e398dd61f9862bb02934",
+        "bytes": 7855
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S12.json",
+        "sha256": "543aee6bad0c853b32dc03e6bf0f43dad06802c860e55c7e287bad12428c6b39",
+        "bytes": 3034
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S2.json",
+        "sha256": "8ec778bf44c4b74a5dc5685763720543b99b74a4aa2864dd644f7e497226c5ae",
+        "bytes": 1313
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S3.json",
+        "sha256": "10933cc7c84f703532e25b55f5bd866485d12cf7723fd2ec24725789aae3270b",
+        "bytes": 1566
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S6a.json",
+        "sha256": "2ac15fe3a3187e67a91bd2a254297d6d09b186b9d9869d53edd37e505cebfcc7",
+        "bytes": 4250
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S6b.json",
+        "sha256": "5e1c159868f4e2523e6e47f9a92e2792932d4c04cdf14348e137cadbc338528f",
+        "bytes": 4264
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S8a.json",
+        "sha256": "62be4f3d6d2583767bab1688ea567a0e0dd15be666539fd1bc8165f0f3b379c4",
+        "bytes": 453
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S8b.json",
+        "sha256": "8d42b1030bf55fcfdd6fd182e7294cbfa87269a763cdbc659e239b989fea3589",
+        "bytes": 336
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S9.json",
+        "sha256": "ad8cde8d45b20cfbeb22e3c15159fbe7753a136e95645fcadd613e15a8441b5a",
+        "bytes": 3851
+      },
+      {
+        "path": "docs/evidence/scheduler/tasks-stuck-dispatched.json",
+        "sha256": "0488d9f695236a2b160bf676e65402ae014fe03c002f81eacbd9a249bcb3292e",
+        "bytes": 396
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-AC-S17.json",
+        "sha256": "bc87a388c5fc6bf5595e750e0b3a5f78cfd16a8e3564d8ae87118f33edce3f04",
+        "bytes": 6167
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-AC-S19.json",
+        "sha256": "d701a15f9ef3f4353d8eaa8b1f984875cf089140b03fac0ceb687c4518a23211",
+        "bytes": 4483
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-S1-attempt1.json",
+        "sha256": "911f365e8c9e86a03c69552b9948a758533b8e4be6adfebfd537218aaee4517b",
+        "bytes": 6303
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-S12-attempt1.json",
+        "sha256": "098b82c161466281fec92f1f44925dc3634acf4f88490a7bb2b574decf0e7b2b",
+        "bytes": 3467
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-S12-attempt2.json",
+        "sha256": "4f2e08d8a8c5a7132a22f00a620a1e16a5144d952f6120f7fe98002cf50bad9f",
+        "bytes": 3467
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-S5.json",
+        "sha256": "a0e7d0a18c4c425a1c3becbf79c8b5818d6d0a65c3369970b4b3a6ba04e0d3af",
+        "bytes": 2327
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-S6a-attempt1.json",
+        "sha256": "aaeaf7fe23a68194893923c08305d2b4d3a6b8f4bf8b54d843afc5d38884f7e2",
+        "bytes": 6311
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-S6b-attempt1.json",
+        "sha256": "b8f4970ea27a5608b829de1e7b06a36ec6127349fea84e0d8dadf82eae4cea10",
+        "bytes": 6311
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-selfcheck.json",
+        "sha256": "763cd27cf28505f52e2828fe35f7657e6824a037693f59b59249dcdd3a8c91af",
+        "bytes": 26173
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-selftest-broken.json",
+        "sha256": "c866f6094a2d35eb3996caf280d4138cc325366b64615dccd77f7fc4574f8e06",
+        "bytes": 3070
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-selftest-format.json",
+        "sha256": "2ef3450a1bc536356591f60da93fe9d5d6335d6cb001dc4b4dc05301d7555048",
+        "bytes": 715
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-selftest-object-shape.json",
+        "sha256": "c49634592683e7f8cd3f1f9a656dd2acceb062c5e93467b65366c5a9f4989241",
+        "bytes": 702
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-selftest-ok.json",
+        "sha256": "df6a35534368bed3669815703e5e1fc8c6291e206c44a98fa9932f1652780481",
+        "bytes": 6283
+      },
+      {
+        "path": "scheduler/spec/ac.manifest.json",
+        "sha256": "87c977fba9cafe9ebadaaa52435de5248b261526480bf3f16172de96d5c1781c",
+        "bytes": 17166
+      },
+      {
+        "path": "scheduler/spec/ac/roguelike/.gitkeep",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      {
+        "path": "scheduler/spec/ac/roguelike/combat.json",
+        "sha256": "61917c47840b3c09b0931f5e0d9c251795cefa5ae358d637b4d1bc282a873bf5",
+        "bytes": 16392
+      },
+      {
+        "path": "scheduler/spec/fixtures/ac-broken.json",
+        "sha256": "ce289ef66d554530497f1ea01dfb8a8540fb84d34b0323087cc71cf4ed61272c",
+        "bytes": 596
+      },
+      {
+        "path": "scheduler/spec/fixtures/ac.manifest-acceptance.json",
+        "sha256": "c86a991ab7cc5d80d2e3a04b26efaad1915f06696a19d69844046b6f0a2ba253",
+        "bytes": 651
+      },
+      {
+        "path": "scheduler/spec/fixtures/ac.manifest-brief.json",
+        "sha256": "70e58998814ba564f75d500eff0cff9bd44bc1b12b2f3b5c025ddb5ca152ec42",
+        "bytes": 636
+      },
+      {
+        "path": "scheduler/spec/fixtures/ac.manifest-crud.json",
+        "sha256": "952259865a2fbec1ce1d7918aad6777f728f0c018fb6363e201ea5c298bec6e5",
+        "bytes": 1484
+      },
+      {
+        "path": "scheduler/spec/fixtures/ac.manifest-quota.json",
+        "sha256": "ce43ebf00b74635a118b0bcbbb6b1ea8f45343cf4518344c718e735d7f42b5ff",
+        "bytes": 825
+      },
+      {
+        "path": "scheduler/spec/fixtures/ac.manifest-requires.json",
+        "sha256": "87725bb66335271861e7fe9817a52036423d753ffb8f862841b6f4af00ae1cf9",
+        "bytes": 1818
+      },
+      {
+        "path": "scheduler/spec/fixtures/ac.manifest-selftest.json",
+        "sha256": "f739cdf7db527475b27cb9d255ccc96afbc2a794594b2f6f4473f9cce59cb01c",
+        "bytes": 16694
+      },
+      {
+        "path": "scheduler/spec/fixtures/ac.task-ok.json",
+        "sha256": "006c046a85385bec7ef0ab7eeb0b7156f73727bf509cb4638500bf720cbffed8",
+        "bytes": 846
+      },
+      {
+        "path": "scheduler/spec/fixtures/ac.task-redispatch.json",
+        "sha256": "99cbc36fd62e907501e07629a92def12e58347435bab1c81e195765565ef57fb",
+        "bytes": 706
+      },
+      {
+        "path": "scheduler/spec/fixtures/ac/brief.json",
+        "sha256": "43f5d680e59203320649fd54c08d765a071d1bfaa61c6755f53bc945b807386c",
+        "bytes": 455
+      },
+      {
+        "path": "scheduler/spec/fixtures/ac/sample.json",
+        "sha256": "3f50e7d08275d653a2c3585e2ff3648a5bb0c955862d780281bbbbd829f25bf2",
+        "bytes": 601
+      },
+      {
+        "path": "scheduler/spec/fixtures/budget-selftest.mjs",
+        "sha256": "a667fcb4e94d2a8bd83fdb13c29732055847dfad63e486b7770cacb810406cb1",
+        "bytes": 2575
+      },
+      {
+        "path": "scheduler/spec/fixtures/docs/design/acceptance-sample.md",
+        "sha256": "3fa77cdaf41e99df0a40dee35fd2bd15d796370d817608a75d6f68a0d8daf9c5",
+        "bytes": 653
+      },
+      {
+        "path": "scheduler/spec/fixtures/docs/design/brief-sample.md",
+        "sha256": "0afd87f69cbb32d82615a5da7f76af5e6f3ab6f16563768720e0a02c6e6ae013",
+        "bytes": 190
+      },
+      {
+        "path": "scheduler/spec/fixtures/prep-asset-final.mjs",
+        "sha256": "c4b2e2ae6c20e11f2c5443aea5a7d1f8d5f74a46532e4cca56fed449753563c1",
+        "bytes": 2007
+      },
+      {
+        "path": "scheduler/spec/fixtures/prep-segment-handoff.mjs",
+        "sha256": "a9771f66621cd8d68adddc9f515935a6e3dec74ceaf1cc06ab1e4838ee6d3d25",
+        "bytes": 3528
+      },
+      {
+        "path": "scheduler/spec/fixtures/task-budget-one.json",
+        "sha256": "5eee8747721025790320052a2b2f7c0b34370fe8329e90086d1978aa03d59a91",
+        "bytes": 1141
+      },
+      {
+        "path": "scheduler/spec/fixtures/task-ok.json",
+        "sha256": "4a8f24eda94e525d43df889f9ddaef9da842e51e06ed866069ac7a2a641e4f88",
+        "bytes": 487
+      },
+      {
+        "path": "scheduler/spec/fixtures/task-out-of-workspace.json",
+        "sha256": "29b3092640796b9f8357f88a0352aa46ed439ae8570e156e33a6d0ca3fbec7d5",
+        "bytes": 862
+      },
+      {
+        "path": "scheduler/spec/fixtures/task-redispatch.json",
+        "sha256": "75cf69abd61b20cc15e5ce59368a7531cee91df61a58a12637f8635960dcc3cb",
+        "bytes": 1322
+      },
+      {
+        "path": "scheduler/spec/fixtures/tasks-ac-acceptance.json",
+        "sha256": "13f9dccc555ce0a89c8e7ad9730b9cbadcd07b8790fd7bfe78794939ee64c21c",
+        "bytes": 192
+      },
+      {
+        "path": "scheduler/spec/fixtures/tasks-ac-crud.json",
+        "sha256": "793cf0223a46ef844883de6b79455654be9815ce791a888b3c3fb074ec7b2a9e",
+        "bytes": 225
+      },
+      {
+        "path": "scheduler/spec/fixtures/tasks-ac-quota.json",
+        "sha256": "b560833e67b0bf8de82da3ec1a1117b01f7b6d9c22c54063b2c6c851afc2e4ae",
+        "bytes": 238
+      },
+      {
+        "path": "scheduler/spec/fixtures/tasks-ac-requires.json",
+        "sha256": "6ffba5c873f881cda752138ca53edf16e0a724dce1dd9bc391e029f8efbca504",
+        "bytes": 253
+      },
+      {
+        "path": "scheduler/spec/fixtures/tasks-asset-parallel.json",
+        "sha256": "b69a0e98710a05249213e7cbfaa3f0f0fbe66483cb1261b00ea12bf27af807bc",
+        "bytes": 4668
+      },
+      {
+        "path": "scheduler/spec/fixtures/tasks-handoff.json",
+        "sha256": "ed67d89d02f7ed60d7f302abe9e440719d78b020a2d24bb990fdf258973a114f",
+        "bytes": 2406
+      },
+      {
+        "path": "scheduler/spec/fixtures/tasks-segment.json",
+        "sha256": "74d2ac1eea250abd89faca9d96ffdff7b50271dd27bab3ff5e551a0316b24649",
+        "bytes": 1748
+      },
+      {
+        "path": "scheduler/spec/fixtures/tasks-selftest.json",
+        "sha256": "099a39abadd078881daf31c09027218d39d4266dd1453d8f82f6865b01e393f6",
+        "bytes": 546
+      },
+      {
+        "path": "scheduler/spec/fixtures/tasks-stuck.json",
+        "sha256": "2d553c337ec9a3d1fca5400d7da63864faea2ae0d943981796ca6d6cfb437ad5",
+        "bytes": 235
+      },
+      {
+        "path": "scheduler/spec/fixtures/verify-s9-s12.mjs",
+        "sha256": "52ae184e78b5374c337625672bb0e122b5c1ca9f1c88d48cf5ea15fed83c205e",
+        "bytes": 12382
+      },
+      {
+        "path": "scheduler/spec/fixtures/verify-selftest-broken.json",
+        "sha256": "24b2e8502720ea13541548cf130a4f7464fbec1ec395041377795a62ee10a8c4",
+        "bytes": 517
+      },
+      {
+        "path": "scheduler/spec/fixtures/verify-selftest-format.json",
+        "sha256": "4b6f36c0913e86005886e5e85f906ea21031fa973d09bc025babe715f3bc88af",
+        "bytes": 518
+      },
+      {
+        "path": "scheduler/spec/fixtures/verify-selftest-object-shape.json",
+        "sha256": "1ec34ff7683011c1a7543a223082ffa5e2b27ec242b03499feea04915081cebd",
+        "bytes": 519
+      },
+      {
+        "path": "scheduler/spec/fixtures/verify-selftest-ok.json",
+        "sha256": "d9a3c81d02a2bed34e7b62aeb2b135d353c09063025c16c063d3e6056a32d20b",
+        "bytes": 1860
+      },
+      {
+        "path": "scheduler/spec/run.schema.json",
+        "sha256": "fb5accf2f3ab02ad7b3a55d73986a5ffec0d949c98d4f72a1c65488fc9640ae1",
+        "bytes": 12392
+      },
+      {
+        "path": "scheduler/spec/task.schema.json",
+        "sha256": "f1a824d811a78919c36f4c7258da08045e12bff241d674c57d83047f1391f4dd",
+        "bytes": 6059
+      },
+      {
+        "path": "scheduler/spec/tasks.json",
+        "sha256": "7074aa1d1ea701919680b7d91357de3f07dc7c327974bff90108f4c6207baa29",
+        "bytes": 782
+      },
+      {
+        "path": "scheduler/spec/watchdog.json",
+        "sha256": "14a620203b1edc5d1f3c149f5fe72cc0b9cd62b38c71c52b52822a2030e3b0e3",
+        "bytes": 124
+      },
+      {
+        "path": "scheduler/spec/watchdog.test.json",
+        "sha256": "779907dd8384a36d1ce116d9d80691fae63211577c7da2e00364d061958d324e",
+        "bytes": 119
+      },
+      {
+        "path": "scheduler/verify.py",
+        "sha256": "1b98dede3251e7d9ff52e2d1128739d56b18c789e1dbf5f58a70cfdbae6db345",
+        "bytes": 32512
+      },
+      {
+        "path": "scripts/code-version.txt",
+        "sha256": "e9dd8507f4bf0c6f42458e41aea833ad0bd3f6127272335eee9bf4d58541ed67",
+        "bytes": 6
+      },
+      {
+        "path": "scripts/gate-checks.json",
+        "sha256": "e31d71de726115cf821f545521526983af93a68f3033e4164bc113a557d72018",
+        "bytes": 4616
+      },
+      {
+        "path": "scripts/hash.ps1",
+        "sha256": "e69e7dfb808ddc78e0467fa915362931a6b1f872cb7fda035bbf2ea552cd1d1f",
+        "bytes": 708
+      },
+      {
+        "path": "scripts/verify.ps1",
+        "sha256": "9278d09a4013446d919c3413350b8705b7d0eb04844d375d90419f3d6bd82192",
+        "bytes": 710
+      },
+      {
+        "path": "scripts/version-check.py",
+        "sha256": "328a5a986c959bd835676e4f774777339a322fbb4c65f98a838ecc5452e36faf",
+        "bytes": 720
+      },
+      {
+        "path": "shared/data/.gitkeep",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      {
+        "path": "shared/data/combat.json",
+        "sha256": "4a804c8bd8c16012af06a623f0aaaff8a9f7e716d735e46d0aa6ec2a7b2d0da1",
+        "bytes": 841
+      },
+      {
+        "path": "shared/data/combat.schema.json",
+        "sha256": "03cb7223943244851d3ceac9f1c83d2148ab87eb50de86f8d761589033e4b55b",
+        "bytes": 4746
+      },
+      {
+        "path": "test-profile.json",
+        "sha256": "36baf811cd8a0af4112a0b1675a5d0564eb0092352b19b1d79db74dd7f91cc33",
+        "bytes": 112
+      }
+    ],
+    "excluded_closeout_files": [
+      "docs/evidence/m1/review.md",
+      "docs/evidence/defects.json",
+      "docs/evidence/gate/out-of-scope-m1.json",
+      "docs/evidence/gate/m1-machine-capability.json"
+    ]
+  },
+  "closeout_outputs": [
+    {
+      "path": "docs/evidence/m1/review.md",
+      "sha256": "7bc1839b600bf53998731383f25b48aa8551d3ec69cdbcec93f4ef7974a6c531",
+      "bytes": 22454
+    },
+    {
+      "path": "docs/evidence/gate/out-of-scope-m1.json",
+      "sha256": "83cd880125a5a9fd6ca34b8ef90d674081b8c2102e1a01c889ab30e9fab48ecd",
+      "bytes": 27333
+    },
+    {
+      "path": "docs/evidence/defects.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "bytes": 3,
+      "note": "已存在且内容未变（[]）"
+    }
+  ],
+  "three_line_record": {
+    "line1_capability": "调度层实机跑通｜通过｜docs/evidence/scheduler/run-S1.json（run_id= S1、task_id= T-001、session_id= ses_d43584495ffejOlVF4K7vveeVO、plan.steps= 3、steps= 5、tool_calls= 2、verdicts= 1（AC-S1-SAMPLE result= pass）、build= {head: b19ceea, dirty: false}、attempts= 1）；探针 docs/evidence/scheduler/probe-S1.json（probe= pass、tool= task_dispatch、task_id= T-001）",
+    "line2_cleanup_recheck": "stale_processes= 0 residual_files= 0",
+    "line3_snapshot_zero_diff": "snapshot_diff= 0"
+  },
+  "criterion_line": "stale_processes= 0 residual_files= 0 snapshot_diff= 0",
+  "note": "收口前快照 vs 当前快照：文件清单（256）与 sha256 逐项一致，snapshot_diff= 0；本文件与另 3 个补证文件属本次允许写产物，不计入快照。"
+}

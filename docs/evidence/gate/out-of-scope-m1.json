@@ -1,0 +1,927 @@
+{
+  "schema": "out-of-scope/v1",
+  "run_id": "m1-closeout",
+  "milestone": "M1",
+  "date": "2026-12-28",
+  "repo": "Project/ProjectEmberLoop",
+  "head": "bf6e1405e401bf51e805d1135744cc1733518f1b",
+  "base_ref": "d559ef9",
+  "base_commit_time": "2026-12-28 16:50:02 +0800",
+  "plan_ref": "md/游戏自动化-完整方案.md §4.8 ⑨（四源对账头行与 out_of_scope 清单）",
+  "method": "四源对账：每源一行 #source <name> <ok|skipped> <command>；路径统一归一化（小写 + 反斜杠转正斜杠 + 去 VCS 状态前缀）后与 M1 允许清单（M1-1..M1-21 各任务边界 + 本次收口补证 4 文件）精确比对；不在允许清单内的路径列入 out_of_scope。",
+  "source_headers": [
+    "#source git ok git -c core.quotepath=false status --porcelain -uall ; git -c core.quotepath=false diff --name-only d559ef9..HEAD",
+    "#source svn skipped svn info（ProjectEmberLoop 为 git 仓库，无 .svn 目录；本机未安装 svn 命令）",
+    "#source mtime ok Get-ChildItem -Recurse -File -Force | Where-Object { $_.LastWriteTime -gt 2026-12-28 16:50:02 }（排除 .git/、bin/、obj/、.godot/）",
+    "#source non-vcs-assets skipped Get-ChildItem art-pipeline\\ComfyUI\\output -Recurse -File | Where-Object { $_.LastWriteTime -gt 2026-12-28 16:50:02 }（0 项；M1 无编辑器/资产工具调用，无未落盘资产改动）"
+  ],
+  "sources": {
+    "git": {
+      "name": "git",
+      "status": "ok",
+      "command": "git -c core.quotepath=false status --porcelain -uall ; git -c core.quotepath=false diff --name-only d559ef9..HEAD",
+      "entry_count": 193,
+      "diff_base_to_head_count": 190,
+      "status_count_at_generation": 1,
+      "status_at_generation": [
+        "?? docs/evidence/m1/review.md"
+      ],
+      "note": "190 条为 d559ef9..HEAD（M1 已提交交付面）；3 条为本次收口补证新增文件（docs/evidence/m1/review.md、docs/evidence/gate/out-of-scope-m1.json、docs/evidence/gate/m1-machine-capability.json；后两者在本文件生成期间/之后落盘，按 m1-closeout 规则登记）；docs/evidence/defects.json 已存在且内容未变（[]\\n，sha256 37517e5f…），不计入新增",
+      "unmatched": [],
+      "status_expected_final": [
+        "?? docs/evidence/gate/m1-machine-capability.json",
+        "?? docs/evidence/gate/out-of-scope-m1.json",
+        "?? docs/evidence/m1/review.md"
+      ]
+    },
+    "svn": {
+      "name": "svn",
+      "status": "skipped",
+      "command": "svn info (ProjectEmberLoop)",
+      "reason": "ProjectEmberLoop 为 git 仓库（有 .git，无 .svn 目录：Test-Path .svn = False）；本机未安装 svn 命令（Get-Command svn 无结果）；M1 无 svn 面改动",
+      "unmatched": []
+    },
+    "mtime": {
+      "name": "mtime",
+      "status": "ok",
+      "command": "Get-ChildItem -Recurse -File -Force | Where-Object { $_.LastWriteTime -gt 2026-12-28 16:50:02 }（排除 .git/、bin/、obj/、.godot/）",
+      "file_count": 194,
+      "note": "mtime 晚于 base 的文件 194 个 = git diff 190 + 本次补证文件（review.md 等）+ mtime-only 4（client/Core.Tests/CombatLoopTests.cs、client/project.godot：mtime 变动但内容与 HEAD 一致（git status/diff 无该文件），非改动面；client/Logs/run.log：.gitignore 忽略，已登记 ignored；docs/evidence/m1/review.md：本次补证）。mtime-only 2 项（CombatLoopTests.cs、project.godot）无内容改动，不计 out_of_scope；其余全部在允许清单内",
+      "unmatched": [],
+      "mtime_only_unclassified": [
+        "client/Core.Tests/CombatLoopTests.cs",
+        "client/Logs/run.log",
+        "client/project.godot",
+        "docs/evidence/m1/review.md"
+      ]
+    },
+    "non_vcs_assets": {
+      "name": "non-vcs-assets",
+      "status": "skipped",
+      "command": "Get-ChildItem art-pipeline\\ComfyUI\\output -Recurse -File | Where-Object { $_.LastWriteTime -gt 2026-12-28 16:50:02 }",
+      "reason": "0 项（art-pipeline/ComfyUI/output 在 base 后无新增/改动）；M1 无 Godot 编辑器/资产工具调用，无未落盘的编辑器内存改动；资产面 skipped",
+      "items": {},
+      "unmatched": []
+    }
+  },
+  "ignored": {
+    "name": "ignored",
+    "status": "ok",
+    "command": "git status --porcelain --ignored",
+    "entries": [
+      "client/.godot/",
+      "client/Core.Tests/bin/",
+      "client/Core.Tests/obj/",
+      "client/Core/bin/",
+      "client/Core/obj/",
+      "client/Logs/"
+    ],
+    "note": "构建产物与日志（.gitignore 忽略）：非交付面，允许清单已登记（规则 ignored-registered）",
+    "unmatched": []
+  },
+  "allowlist": {
+    "description": "M1 允许清单（来源：M1-1..M1-21 任务边界：.opencode/**、scheduler/**、scripts/**、docs/evidence/**、.delegations/**，加 fixture 运行产物与 Godot 副产物登记，加本次补证 4 文件），按归一化路径匹配；matched 共 194 条 = 本批 193 条 + 已存在未变的 docs/evidence/defects.json 1 条",
+    "rules": [
+      {
+        "by": "m1-opencode",
+        "pattern": "^\\.opencode/(opencode\\.jsonc|agents/[^/]+\\.md|plugins/.+)$"
+      },
+      {
+        "by": "m1-scheduler",
+        "pattern": "^scheduler/.+$"
+      },
+      {
+        "by": "m1-scripts",
+        "pattern": "^scripts/.+$"
+      },
+      {
+        "by": "m1-evidence",
+        "pattern": "^docs/evidence/.+$"
+      },
+      {
+        "by": "m1-fixture-artifacts",
+        "pattern": "^(docs/design/enemy-hit\\.md|client/art/sprites/enemy_b_hit_01\\.png(\\.import)?)$"
+      },
+      {
+        "by": "m1-godot-sideproducts",
+        "pattern": "^client/(combatbridge\\.cs\\.uid|main\\.gd\\.uid)$"
+      },
+      {
+        "by": "m1-delegations",
+        "pattern": "^\\.delegations/[^/]+\\.md$"
+      },
+      {
+        "by": "m1-versions",
+        "pattern": "^versions\\.json$"
+      },
+      {
+        "by": "m1-closeout",
+        "pattern": "^(docs/evidence/m1/review\\.md|docs/evidence/defects\\.json|docs/evidence/gate/(out-of-scope-m1|m1-machine-capability)\\.json)$"
+      },
+      {
+        "by": "ignored-registered",
+        "pattern": "^client/(logs/|\\.godot/|core/bin/|core/obj/|core\\.tests/bin/|core\\.tests/obj/)"
+      }
+    ],
+    "matched": [
+      {
+        "path": ".delegations/T-A.md",
+        "by": "m1-delegations"
+      },
+      {
+        "path": ".delegations/T-ART.md",
+        "by": "m1-delegations"
+      },
+      {
+        "path": ".delegations/T-B.md",
+        "by": "m1-delegations"
+      },
+      {
+        "path": ".delegations/T-PLAN.md",
+        "by": "m1-delegations"
+      },
+      {
+        "path": ".delegations/T-PROG.md",
+        "by": "m1-delegations"
+      },
+      {
+        "path": ".delegations/T-REDISPATCH-attempt2.md",
+        "by": "m1-delegations"
+      },
+      {
+        "path": ".delegations/T-REPLACE.md",
+        "by": "m1-delegations"
+      },
+      {
+        "path": ".opencode/agents/evaluator.md",
+        "by": "m1-opencode"
+      },
+      {
+        "path": ".opencode/agents/scheduler-probe.md",
+        "by": "m1-opencode"
+      },
+      {
+        "path": ".opencode/agents/scheduler-worker.md",
+        "by": "m1-opencode"
+      },
+      {
+        "path": ".opencode/opencode.jsonc",
+        "by": "m1-opencode"
+      },
+      {
+        "path": ".opencode/plugins/scheduler-task-dispatch.js",
+        "by": "m1-opencode"
+      },
+      {
+        "path": ".opencode/plugins/scheduler/cli.mjs",
+        "by": "m1-opencode"
+      },
+      {
+        "path": ".opencode/plugins/scheduler/watchdog.mjs",
+        "by": "m1-opencode"
+      },
+      {
+        "path": "VERSIONS.json",
+        "by": "m1-versions"
+      },
+      {
+        "path": "client/Art/Sprites/enemy_b_hit_01.png",
+        "by": "m1-fixture-artifacts"
+      },
+      {
+        "path": "client/Art/Sprites/enemy_b_hit_01.png.import",
+        "by": "m1-fixture-artifacts"
+      },
+      {
+        "path": "client/CombatBridge.cs.uid",
+        "by": "m1-godot-sideproducts"
+      },
+      {
+        "path": "client/main.gd.uid",
+        "by": "m1-godot-sideproducts"
+      },
+      {
+        "path": "docs/design/enemy-hit.md",
+        "by": "m1-fixture-artifacts"
+      },
+      {
+        "path": "docs/evidence/gate/all-run-20261228-192004.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/gate/all-run-20261228-195051.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/gate/all-run-20261228-195440.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/gate/all-run-20261228-201218.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/gate/all-run-20261228-204254.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/gate/m1-run-20261228-195104.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-D1.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-E1.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-E8.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-M0-1.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-M0-2.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-M0-4.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-M0-5.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-P1.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-REDISPATCH-SAMPLE-S12.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-REDISPATCH-SAMPLE.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-REF-run-2026-12-28-004.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-REF-run-2026-12-28-005.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-REF-run-2026-12-28-006.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-REF.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S1-SAMPLE-S1.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S1-SAMPLE-S6a.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S1-SAMPLE-S6b.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S1-SAMPLE.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S1.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S10.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S11.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S12.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S13.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S14.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step1.manifest.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step1.tasks.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step2.manifest.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step2.tasks.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step3.manifest.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step3.tasks.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step4.manifest.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step4.tasks.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step5.manifest.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step5.tasks.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step6.manifest.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15-step6.tasks.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S15.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S16-doc-before.md",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S16.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S17.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S18-manifest-global.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S18-manifest-override.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S18.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S19.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S2.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S20-draft.manifest.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S20.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S3.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S4.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S5-SAMPLE-run-2026-12-28-003.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S5-SAMPLE.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S5.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S6.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S7.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S8.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-S9.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-VT-BOUNDARY.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-VT-BROKEN.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-VT-EQ.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-VT-EXIT-NONZERO.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-VT-LIST.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-VT-MISSING-KEY.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-VT-OBJ-SHAPE.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-X-run-2026-12-28-004.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-X-run-2026-12-28-005.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-X.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-Y-run-2026-12-28-006.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-Y.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-Z-run-2026-12-28-006.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/AC-Z.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/T-B-handoff-ack.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/T-PROG-segment.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/ac-changelog.jsonl",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/asset-contract-enemy_b_hit_01.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/audit.jsonl",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/dispatch-log.jsonl",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/events-S1.jsonl",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/events-S6a.jsonl",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/events-S6b.jsonl",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/handoff-T-A-artifact.md",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/probe-S1.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/redispatch-attempt1.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/redispatch-fixed.txt",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/result-T-A.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/result-T-ART.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/result-T-B.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/result-T-PLAN.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/result-T-PROG.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/result-T-REDISPATCH.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/result-T-REPLACE.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S1.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S10a.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S10b.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S11a.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S11b.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S12.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S2.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S3.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S6a.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S6b.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S8a.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S8b.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/run-S9.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/tasks-stuck-dispatched.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-AC-S17.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-AC-S19.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-S1-attempt1.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-S12-attempt1.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-S12-attempt2.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-S5.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-S6a-attempt1.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-S6b-attempt1.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-selfcheck.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-selftest-broken.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-selftest-format.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-selftest-object-shape.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/scheduler/verdicts-selftest-ok.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "scheduler/spec/ac.manifest.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/ac/roguelike/combat.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/ac-broken.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/ac.manifest-acceptance.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/ac.manifest-brief.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/ac.manifest-crud.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/ac.manifest-quota.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/ac.manifest-requires.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/ac.manifest-selftest.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/ac.task-ok.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/ac.task-redispatch.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/ac/brief.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/ac/sample.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/budget-selftest.mjs",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/docs/design/acceptance-sample.md",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/docs/design/brief-sample.md",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/prep-asset-final.mjs",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/prep-segment-handoff.mjs",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/task-budget-one.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/task-ok.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/task-out-of-workspace.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/task-redispatch.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/tasks-ac-acceptance.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/tasks-ac-crud.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/tasks-ac-quota.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/tasks-ac-requires.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/tasks-asset-parallel.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/tasks-handoff.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/tasks-segment.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/tasks-selftest.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/tasks-stuck.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/verify-s9-s12.mjs",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/verify-selftest-broken.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/verify-selftest-format.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/verify-selftest-object-shape.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/fixtures/verify-selftest-ok.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/run.schema.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/task.schema.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/tasks.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/watchdog.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/spec/watchdog.test.json",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scheduler/verify.py",
+        "by": "m1-scheduler"
+      },
+      {
+        "path": "scripts/code-version.txt",
+        "by": "m1-scripts"
+      },
+      {
+        "path": "scripts/gate-checks.json",
+        "by": "m1-scripts"
+      },
+      {
+        "path": "scripts/hash.ps1",
+        "by": "m1-scripts"
+      },
+      {
+        "path": "scripts/verify.ps1",
+        "by": "m1-scripts"
+      },
+      {
+        "path": "scripts/version-check.py",
+        "by": "m1-scripts"
+      },
+      {
+        "path": "docs/evidence/m1/review.md",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/defects.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/gate/out-of-scope-m1.json",
+        "by": "m1-evidence"
+      },
+      {
+        "path": "docs/evidence/gate/m1-machine-capability.json",
+        "by": "m1-evidence"
+      }
+    ]
+  },
+  "closeout_files": [
+    {
+      "path": "docs/evidence/m1/review.md",
+      "state": "new"
+    },
+    {
+      "path": "docs/evidence/defects.json",
+      "state": "existing_unchanged",
+      "note": "已存在（[]，sha256 37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570），未关闭缺陷 0 条"
+    },
+    {
+      "path": "docs/evidence/gate/out-of-scope-m1.json",
+      "state": "new（本文件）"
+    },
+    {
+      "path": "docs/evidence/gate/m1-machine-capability.json",
+      "state": "new"
+    }
+  ],
+  "out_of_scope": [],
+  "out_of_scope_count": 0,
+  "criterion_line": "out_of_scope= 0"
+}
