@@ -1,4 +1,4 @@
-# AC-S9 验证记录（2026-12-28T10:58:48.251Z）
+# AC-S9 验证记录（2026-12-28；clean build head=f0f0ab5）
 
 ## 命令
 node .opencode/plugins/scheduler/cli.mjs dispatch --task scheduler\spec\fixtures\tasks-handoff.json --out docs\evidence\scheduler\run-S9.json
@@ -10,16 +10,16 @@ T-A status= done brief_chars= 95
 T-B status= done handoff_paths_in_brief= 1 brief_chars= 252
 handoff_missing= 0
 asset_missing= 0
-[dispatch] graph out=docs/evidence/scheduler/run-S9.json tasks=2 handoff_missing=0 asset_missing=0
-
-## 产物存在性
-result-T-A_exists= true
-result-T-B_exists= true
-## 简报与 verdict_refs 检查
+## 产物存在性 / 简报与 verdict_refs 检查
+python -c "import json,os; r=json.load(open('docs/evidence/scheduler/run-S9.json',encoding='utf-8')); t=[x for x in r['tasks'] if x['task_id']=='T-B'][0]; b=t['brief']; print('brief_len=',len(b)); print('brief_le_300=', len(b)<=300); print('brief_has_result_T_A=', 'result-T-A.json' in b); print('brief_has_body_marker=', 'BODY_MARKER' in b); rb=json.load(open('docs/evidence/scheduler/result-T-B.json',encoding='utf-8')); print('tb_verdict_refs_has_upstream=', any('result-T-A.json' in x for x in rb['verdict_refs'])); print('result_T_A_exists=', os.path.exists('docs/evidence/scheduler/result-T-A.json')); print('result_T_B_exists=', os.path.exists('docs/evidence/scheduler/result-T-B.json')); print('build=', json.dumps(r.get('build'), ensure_ascii=False))"
+## 检查输出
 brief_len= 252
 brief_le_300= True
 brief_has_result_T_A= True
 brief_has_body_marker= False
 tb_verdict_refs_has_upstream= True
+result_T_A_exists= True
+result_T_B_exists= True
+build= {"head": "f0f0ab5", "dirty": false}
 
 verdict= PASS

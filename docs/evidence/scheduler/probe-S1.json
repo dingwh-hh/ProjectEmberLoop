@@ -1,24 +1,30 @@
 {
   "probe": "pass",
   "agent": "scheduler-probe",
-  "session_id": "ses_d438685c7ffe7wEApwO4jBOKTT",
+  "session_id": "ses_d4373227cffeMnWcUgEW1Usa1Z",
   "tool": "task_dispatch",
   "task_id": "T-001",
   "tool_called": true,
   "tool_calls": [
     {
+      "tool": "search",
+      "args": "{\"query\":\"task_dispatch\"}",
+      "status": "success",
+      "result": "[{\"path\":\"tools.task_dispatch\",\"description\":\"调度层任务派发工具（§12.6）：登记 dispatch 记录并回执 task_id；dry_run=false 时用 scheduler 会话真正派发一个执行子代理（默认 agent=scheduler-worker）。\",\"signature\":\"tools.task_dispatch({\\n /** 任务 ID（task.schema.json 的 id），如 T-001 */\\n task_id: string,\\n /** 一句话目标（可选，写入派发 prompt / 审计） */\\n goal?: string,\\n /** 执行 agent ID（可选，默认 scheduler-worker） */\\n agent?: string,\\n /** 模型覆盖（可选，provider/model#variant） */\\n model?: string,\\n /** 档位覆盖（可选：low|medium|high|max） */\\n variant?: string,\\n /** 派发…"
+    },
+    {
       "tool": "task_dispatch",
       "args": "{\"task_id\":\"T-001\",\"dry_run\":true}",
       "status": "success",
-      "result": "{\"tool\":\"task_dispatch\",\"task_id\":\"T-001\",\"status\":\"requested\",\"dry_run\":true,\"session_id\":null,\"requested_at\":\"2026-12-28T19:46:51+08:00\",\"agent\":\"scheduler-worker\",\"audit\":\"docs/evidence/scheduler/dispatch-log.jsonl\",\"task_registry_updated\":false}"
+      "result": "{\"tool\":\"task_dispatch\",\"task_id\":\"T-001\",\"status\":\"requested\",\"dry_run\":true,\"session_id\":null,\"requested_at\":\"2026-12-28T20:08:05+08:00\",\"agent\":\"scheduler-worker\",\"audit\":\"docs/evidence/scheduler/dispatch-log.jsonl\",\"task_registry_updated\":false}"
     }
   ],
   "usage": {
-    "input_tokens": 63753,
-    "output_tokens": 143,
-    "total_tokens": 63896,
+    "input_tokens": 96418,
+    "output_tokens": 283,
+    "total_tokens": 96701,
     "cost_usd": 0
   },
-  "elapsed_ms": 7146,
-  "checked_at": "2026-12-28T19:46:54+08:00"
+  "elapsed_ms": 10783,
+  "checked_at": "2026-12-28T20:08:08+08:00"
 }

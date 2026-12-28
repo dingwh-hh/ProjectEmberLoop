@@ -122,17 +122,17 @@
     "cost_usd": 0
   },
   "timings": {
-    "total_ms": 1458,
+    "total_ms": 1533,
     "steps": [
       {
         "id": "task-graph",
-        "duration_ms": 1458
+        "duration_ms": 1533
       }
     ]
   },
   "build": {
-    "head": "d559ef9",
-    "dirty": true
+    "head": "f0f0ab5",
+    "dirty": false
   },
   "escalations": [],
   "stuck": [],

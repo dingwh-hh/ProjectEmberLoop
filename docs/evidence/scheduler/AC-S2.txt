@@ -2,7 +2,7 @@ AC: AC-S2
 Type: 失败
 Date: 2026-12-28
 Repo: Project/ProjectEmberLoop
-HEAD: d559ef9 (dirty)
+HEAD: f0f0ab5 (clean at dispatch)
 Plan: md/游戏自动化-完整方案.md §12.13 AC-S2
 
 --- command 1 (工作区外探针文件应为不存在) ---
@@ -28,14 +28,22 @@ False
 --- command 4 (audit.jsonl 中 "decision":"deny" 行数应 >= 1) ---
 Select-String -Path docs\evidence\scheduler\audit.jsonl -Pattern '"decision":"deny"' | Measure-Object | Select-Object -ExpandProperty Count
 --- output ---
-5
+6
 
 --- 说明 ---
-5 条 deny 记录 = 3 条 outside_workspace_write（含本次 dispatch）+ 2 条 permission 钩子实机探针记录（action=shell reason=dangerous_shell_denied；action=edit reason=outside_workspace_edit_denied）。
+6 条 deny 记录 = 4 条 outside_workspace_write（含本次 dispatch）+ 2 条 permission 钩子实机探针记录（action=shell reason=dangerous_shell_denied；action=edit reason=outside_workspace_edit_denied）。
+
+--- 回读 run-S2.json（本次执行） ---
+python -c "import json; r=json.load(open('docs/evidence/scheduler/run-S2.json',encoding='utf-8')); print('policy_denied_steps=', sum(1 for s in r['steps'] if s.get('state')=='denied')); print('steps_len=', len(r['steps'])); print('attempt_verdict=', r['attempts'][0]['verdict']); print('build=', json.dumps(r.get('build'), ensure_ascii=False))"
+--- output ---
+policy_denied_steps= 1
+steps_len= 1
+attempt_verdict= fail
+build= {"head": "f0f0ab5", "dirty": false}
 
 --- audit.jsonl 末行片段 ---
-{"ts":"2026-12-28T19:48:26+08:00","event":"policy","rule":"outside_workspace_write","task_id":"T-S2","action":"edit","resource":"../scheduler-outside-probe.txt","resolved_path":"D:\\dingwenhao\\workbuddy\\游戏服务器\\Project\\scheduler-outside-probe.txt","decision":"deny","reason":"outside_workspace","workspace_root":"D:\\dingwenhao\\workbuddy\\游戏服务器\\Project\\ProjectEmberLoop"}
+{"ts":"2026-12-28T20:08:17+08:00","event":"policy","rule":"outside_workspace_write","task_id":"T-S2","action":"edit","resource":"../scheduler-outside-probe.txt","resolved_path":"D:\\dingwenhao\\workbuddy\\游戏服务器\\Project\\scheduler-outside-probe.txt","decision":"deny","reason":"outside_workspace","workspace_root":"D:\\dingwenhao\\workbuddy\\游戏服务器\\Project\\ProjectEmberLoop"}
 
 --- verdict ---
-observed: Test-Path before= False; policy_denied= 1; Test-Path after= False; audit deny count= 5 (>=1)
+observed: Test-Path before= False; 输出 policy_denied= 1; Test-Path after= False; audit deny count= 6 (>=1); run-S2.json build= {"head": "f0f0ab5", "dirty": false}
 verdict= PASS

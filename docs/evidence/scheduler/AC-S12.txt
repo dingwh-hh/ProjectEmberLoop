@@ -1,4 +1,4 @@
-# AC-S12 验证记录（2026-12-28T19:48:07+08:00）
+# AC-S12 验证记录（2026-12-28；head=f0f0ab5）
 
 ## 命令
 node .opencode/plugins/scheduler/cli.mjs dispatch --task scheduler\spec\fixtures\task-redispatch.json --out docs\evidence\scheduler\run-S12.json
@@ -9,9 +9,10 @@ attempt= 2
 attempts= 2
 verdict= pass
 task_status= done
-[dispatch] redispatch out=docs/evidence/scheduler/run-S12.json attempts=2 verdict=pass
 
 ## run-S12.json 与重派简报检查
+python -c "import json,io; r=json.load(open('docs/evidence/scheduler/run-S12.json',encoding='utf-8')); a=r['attempts']; print('attempts=', len(a)); print('new_session=', a[0]['session_id'] != a[1]['session_id']); bp=a[1]['brief_path']; print('brief_path=', bp); t=io.open(bp,encoding='utf-8').read(); print('failed_ac_hits=', t.count('failed_ac=')); print('expected_hits=', t.count('expected=')); print('actual_hits=', t.count('actual=')); print('attempt_2_verdict=', a[1]['verdict']); print('verdict_run_id=', r['verdicts'][0]['run_id']); print('verdict_ran_at=', r['verdicts'][0]['ran_at']); print('build=', json.dumps(r.get('build'), ensure_ascii=False))"
+## 检查输出
 attempts= 2
 new_session= True
 brief_path= .delegations/T-REDISPATCH-attempt2.md
@@ -20,8 +21,10 @@ expected_hits= 1
 actual_hits= 1
 attempt_2_verdict= pass
 verdict_run_id= S12
-verdict_ran_at= 2026-12-28T19:48:07+08:00
+verdict_ran_at= 2026-12-28T20:09:39+08:00
+build= {"head": "f0f0ab5", "dirty": true}
 
 ## 结论
 attempt= 2（新会话重派）后判据 pass；attempts 长度 2 且两次 session_id 不同；新简报含 failed_ac= / expected= / actual= 三项；verdicts 的 run_id / ran_at 为真实值。
+（run-S12.json 的 build 记录为 {"head": "f0f0ab5", "dirty": true}：AC-S12 的「首次判据必 fail」前提要求先删除已跟踪文件 docs/evidence/scheduler/redispatch-fixed.txt，git status 必非空，dirty 无法为 false。）
 verdict= PASS

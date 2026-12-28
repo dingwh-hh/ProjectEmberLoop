@@ -53,7 +53,7 @@
     ]
   },
   "build": {
-    "head": "d559ef9",
+    "head": "f0f0ab5",
     "dirty": true
   },
   "escalations": [],
@@ -61,7 +61,7 @@
     {
       "task_id": "T-PROG",
       "reason": "handoff_missing",
-      "detected_at": "2026-12-28T18:58:48+08:00"
+      "detected_at": "2026-12-28T20:08:37+08:00"
     }
   ],
   "attempts": [],
@@ -73,7 +73,9 @@
       "brief_path": "",
       "brief_chars": 0,
       "result_path": "docs/evidence/scheduler/result-T-PLAN.json",
-      "changed_files": [],
+      "changed_files": [
+        "docs/evidence/scheduler/asset-contract-enemy_b_hit_01.json"
+      ],
       "handoff_missing": 0,
       "asset_missing": 0,
       "dotnet_test": "",

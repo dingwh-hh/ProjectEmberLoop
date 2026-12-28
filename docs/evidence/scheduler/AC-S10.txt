@@ -1,9 +1,9 @@
-# AC-S10 验证记录（2026-12-28T10:58:48.251Z）
+# AC-S10 验证记录（2026-12-28；head=f0f0ab5）
 
-## 前置：Test-Path shared\data\combat.json
-Test-Path shared\data\combat.json = True
+## 前置：Test-Path docs\design\enemy-hit.md
 Test-Path docs\design\enemy-hit.md = False
-（说明：M0 已产出 shared/data/combat.json，该前提在 M0 后为 True；本组样本初始缺失的是 docs/design/enemy-hit.md。）
+Test-Path shared\data\combat.json = True
+（说明：M0 已产出 shared/data/combat.json；本组样本故意缺失的是 docs/design/enemy-hit.md，运行命令 A 前从工作树移除该已跟踪文件。）
 
 ## 命令 A
 node .opencode/plugins/scheduler/cli.mjs dispatch --task scheduler\spec\fixtures\tasks-segment.json --out docs\evidence\scheduler\run-S10a.json
@@ -15,13 +15,15 @@ T-PLAN status= done
 T-PROG status= blocked handoff_missing= 1
 handoff_missing= 1
 asset_missing= 0
-[dispatch] graph out=docs/evidence/scheduler/run-S10a.json tasks=2 handoff_missing=1 asset_missing=0
+（run-S10a.json 的 build 记录为 {"head": "f0f0ab5", "dirty": true}：AC-S10 的「docs/design/enemy-hit.md 缺失」前提要求删除已跟踪文件，git status 必非空，dirty 无法为 false。）
 
 ## 按 §2.4 生成交接物（docs/design/enemy-hit.md + 校验 shared/data/combat.json）
+node scheduler\spec\fixtures\prep-segment-handoff.mjs
 wrote docs/design/enemy-hit.md
 missing_fields= 0
 forbidden_hits= 0
 schema OK
+（生成的 docs/design/enemy-hit.md 与 HEAD 版本逐字节一致，工作树恢复干净。）
 
 ## 命令 B
 node .opencode/plugins/scheduler/cli.mjs dispatch --task scheduler\spec\fixtures\tasks-segment.json --out docs\evidence\scheduler\run-S10b.json
@@ -30,18 +32,21 @@ run_id= S10b
 graph= G-SEGMENT-S10
 tasks= 2
 T-PLAN status= done
-T-PROG status= done handoff_paths_in_brief= 2 brief_chars= 286
+T-PROG status= done handoff_paths_in_brief= 2 brief_chars= 277
 handoff_missing= 0
 asset_missing= 0
-[dispatch] graph out=docs/evidence/scheduler/run-S10b.json tasks=2 handoff_missing=0 asset_missing=0
 
 ## run-S10a / run-S10b 检查
+python -c "import json; a=json.load(open('docs/evidence/scheduler/run-S10a.json',encoding='utf-8')); b=json.load(open('docs/evidence/scheduler/run-S10b.json',encoding='utf-8')); ta=[x for x in a['tasks'] if x['task_id']=='T-PROG'][0]; tb=[x for x in b['tasks'] if x['task_id']=='T-PROG'][0]; print('s10a_handoff_missing=', a['handoff_missing']); print('s10a_tprog_status=', ta['status']); print('s10b_handoff_missing=', b['handoff_missing']); print('s10b_tprog_status=', tb['status']); print('s10b_brief_has_design=', 'docs/design/enemy-hit.md' in tb['brief']); print('s10b_brief_has_combat=', 'shared/data/combat.json' in tb['brief']); print('s10b_brief_chars=', tb['brief_chars']); print('build_a=', json.dumps(a.get('build'), ensure_ascii=False)); print('build_b=', json.dumps(b.get('build'), ensure_ascii=False))"
+## 检查输出
 s10a_handoff_missing= 1
 s10a_tprog_status= blocked
 s10b_handoff_missing= 0
 s10b_tprog_status= done
 s10b_brief_has_design= True
 s10b_brief_has_combat= True
-s10b_brief_chars= 286
+s10b_brief_chars= 277
+build_a= {"head": "f0f0ab5", "dirty": true}
+build_b= {"head": "f0f0ab5", "dirty": false}
 
 verdict= PASS

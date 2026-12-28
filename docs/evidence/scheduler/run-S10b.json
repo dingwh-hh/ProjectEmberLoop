@@ -51,17 +51,17 @@
     "cost_usd": 0
   },
   "timings": {
-    "total_ms": 3,
+    "total_ms": 2,
     "steps": [
       {
         "id": "task-graph",
-        "duration_ms": 3
+        "duration_ms": 2
       }
     ]
   },
   "build": {
-    "head": "d559ef9",
-    "dirty": true
+    "head": "f0f0ab5",
+    "dirty": false
   },
   "escalations": [],
   "stuck": [],
@@ -74,7 +74,9 @@
       "brief_path": "",
       "brief_chars": 0,
       "result_path": "docs/evidence/scheduler/result-T-PLAN.json",
-      "changed_files": [],
+      "changed_files": [
+        "docs/evidence/scheduler/asset-contract-enemy_b_hit_01.json"
+      ],
       "handoff_missing": 0,
       "asset_missing": 0,
       "dotnet_test": "",
@@ -88,9 +90,9 @@
       "depends_on": [
         "T-PLAN"
       ],
-      "brief": "T-PROG 简报 | 程序段 T-PROG：先核策划段交接物 docs/design/enemy-hit.md 与 shared/data/combat.jso…\n上游 T-PLAN 结论: 策划段 T-PLAN 已产出 docs/design/enemy-hit.md 与 shared/data/combat.json\n上游结果路径: docs/evidence/scheduler/result-T-PLAN.json\n交接物路径: docs/design/enemy-hit.md, shared/data/combat.json\n只传路径与契约，不粘上游正文。",
+      "brief": "T-PROG 简报 | 程序段 T-PROG：先核策划段交接物 docs/design/enemy-h…\n上游 T-PLAN: T-PLAN 已产出素材清单契约 docs/evidence/schedule…\n结果: docs/evidence/scheduler/result-T-PLAN.json\n交接物: docs/design/enemy-hit.md, shared/data/combat.json, docs/evidence/scheduler/asset-contract-enemy_b_hit_01.json\n只传路径，不粘正文。",
       "brief_path": ".delegations/T-PROG.md",
-      "brief_chars": 286,
+      "brief_chars": 277,
       "result_path": "docs/evidence/scheduler/result-T-PROG.json",
       "changed_files": [
         "docs/evidence/scheduler/T-PROG-segment.txt"

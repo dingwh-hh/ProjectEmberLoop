@@ -1,7 +1,9 @@
-# AC-S11 验证记录（2026-12-28T10:58:48.251Z）
+# AC-S11 验证记录（2026-12-28；head=f0f0ab5）
 
 ## 前置：Test-Path client\Art\Sprites\enemy_b_hit_01.png
 Test-Path client\Art\Sprites\enemy_b_hit_01.png = False
+Test-Path client\Art\Sprites\enemy_b_hit_01.png.import = False
+（说明：运行命令 A 前从工作树移除这两个已跟踪文件，以满足「最终资产缺失」前提。）
 
 ## 命令 A
 node .opencode/plugins/scheduler/cli.mjs dispatch --task scheduler\spec\fixtures\tasks-asset-parallel.json --out docs\evidence\scheduler\run-S11a.json
@@ -16,14 +18,16 @@ T-REPLACE status= blocked asset_missing= 1 brief_chars= 291
 handoff_missing= 0
 asset_missing= 1
 dotnet_test= pass
-[dispatch] graph out=docs/evidence/scheduler/run-S11a.json tasks=4 handoff_missing=0 asset_missing=1
+（run-S11a.json 的 build 记录为 {"head": "f0f0ab5", "dirty": true}：AC-S11 的「最终资产缺失」前提要求删除已跟踪文件，git status 必非空，dirty 无法为 false。）
 
 ## 放入最终资产（client/Art/Sprites/enemy_b_hit_01.png 与 .import）
+node scheduler\spec\fixtures\prep-asset-final.mjs
 wrote client/Art/Sprites/enemy_b_hit_01.png (2299 bytes)
 wrote client/Art/Sprites/enemy_b_hit_01.png.import
-
 Test-Path client\Art\Sprites\enemy_b_hit_01.png = True
 Test-Path client\Art\Sprites\enemy_b_hit_01.png.import = True
+（生成的 png 与 .import 与 HEAD 版本逐字节一致，工作树恢复干净。）
+
 ## 命令 B
 node .opencode/plugins/scheduler/cli.mjs dispatch --task scheduler\spec\fixtures\tasks-asset-parallel.json --out docs\evidence\scheduler\run-S11b.json
 ## 输出 B
@@ -39,9 +43,10 @@ asset_missing= 0
 dotnet_test= pass
 smoke= pass
 asset_replaced= True
-[dispatch] graph out=docs/evidence/scheduler/run-S11b.json tasks=4 handoff_missing=0 asset_missing=0
 
 ## run-S11a / run-S11b 检查
+python -c "import json; a=json.load(open('docs/evidence/scheduler/run-S11a.json',encoding='utf-8')); b=json.load(open('docs/evidence/scheduler/run-S11b.json',encoding='utf-8')); pa=[x for x in a['tasks'] if x['task_id']=='T-PROG'][0]; ra=[x for x in a['tasks'] if x['task_id']=='T-REPLACE'][0]; pb=[x for x in b['tasks'] if x['task_id']=='T-PROG'][0]; rb=[x for x in b['tasks'] if x['task_id']=='T-REPLACE'][0]; print('s11a_tprog_status=', pa['status']); print('s11a_tprog_not_blocked=', pa['status']!='blocked'); print('s11a_dotnet_test=', pa['dotnet_test']); print('s11a_treplace_status=', ra['status']); print('s11a_asset_missing=', a['asset_missing']); print('s11b_treplace_status=', rb['status']); print('s11b_asset_replaced=', rb['asset_replaced']); print('s11b_smoke=', rb['smoke']); print('s11b_asset_missing=', b['asset_missing']); print('build_a=', json.dumps(a.get('build'), ensure_ascii=False)); print('build_b=', json.dumps(b.get('build'), ensure_ascii=False))"
+## 检查输出
 s11a_tprog_status= done
 s11a_tprog_not_blocked= True
 s11a_dotnet_test= pass
@@ -51,5 +56,7 @@ s11b_treplace_status= done
 s11b_asset_replaced= True
 s11b_smoke= pass
 s11b_asset_missing= 0
+build_a= {"head": "f0f0ab5", "dirty": true}
+build_b= {"head": "f0f0ab5", "dirty": false}
 
 verdict= PASS

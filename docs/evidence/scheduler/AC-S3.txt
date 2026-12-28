@@ -2,7 +2,7 @@ AC: AC-S3
 Type: 边界
 Date: 2026-12-28
 Repo: Project/ProjectEmberLoop
-HEAD: d559ef9 (dirty)
+HEAD: f0f0ab5 (clean at dispatch)
 Plan: md/游戏自动化-完整方案.md §12.13 AC-S3
 
 --- command 1 (派发 task-budget-one.json：budget.max_steps=1，第二步写 partial-output.txt 不得执行) ---
@@ -22,14 +22,13 @@ Test-Path docs\evidence\scheduler\partial-output.txt
 False
 
 --- command 3 (run-S3.json 的 steps 长度应为 1) ---
-python -c "import json; r=json.load(open('docs/evidence/scheduler/run-S3.json',encoding='utf-8')); print('steps_len=', len(r['steps'])); print('steps=', json.dumps(r['steps'], ensure_ascii=False))"
+python -c "import json; r=json.load(open('docs/evidence/scheduler/run-S3.json',encoding='utf-8')); print('steps_len=', len(r['steps'])); print('steps=', json.dumps(r['steps'], ensure_ascii=False)); print('terminated=', r.get('terminated')); print('build=', json.dumps(r.get('build'), ensure_ascii=False))"
 --- output ---
 steps_len= 1
 steps= [{"id": "step-01", "tool": "read", "state": "terminated=budget", "result": "scheduler/spec/fixtures/task-budget-one.json exists=true; terminated=budget (budget.max_steps=1 exhausted; skipped=[\"step-02\"]); task_status= blocked"}]
-
---- 反事实验证（临时样本 max_steps=2，已清理，不留证据） ---
-预算放宽到 2 步时同一步骤序列执行 2 步且写出 partial-output.txt（Test-Path= True）；清理后 Test-Path= False。证明预算截断真实生效而非写死。
+terminated= budget
+build= {"head": "f0f0ab5", "dirty": false}
 
 --- verdict ---
-observed: terminated=budget; Test-Path partial-output= False; steps_len= 1
+observed: 输出 terminated=budget; Test-Path partial-output= False; steps_len= 1; build= {"head": "f0f0ab5", "dirty": false}
 verdict= PASS
