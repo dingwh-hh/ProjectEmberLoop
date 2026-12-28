@@ -6,9 +6,9 @@
     "owner_group": "G-SCHEDULER",
     "ac_rev": "5d4ca8d",
     "run_id": "S1",
-    "build_head": "f0f0ab5",
-    "ran_at": "2026-12-28T20:08:16+08:00",
-    "output_ref": "docs/evidence/scheduler/AC-S1-SAMPLE.txt",
+    "build_head": "b19ceea",
+    "ran_at": "2026-12-28T20:37:27+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-S1-SAMPLE-S1.txt",
     "source": "scheduler/spec/fixtures/ac.task-ok.json",
     "command": "python -c \"import json; d=json.load(open('scheduler/spec/fixtures/task-ok.json',encoding='utf-8')); print('fixture_ok= %d'%int(d.get('id')=='T-001'))\"",
     "expect": {
@@ -21,10 +21,10 @@
       "fixture_ok": 1
     },
     "build": {
-      "head": "f0f0ab5",
-      "dirty": true
+      "head": "b19ceea",
+      "dirty": false
     },
-    "duration_ms": 410,
+    "duration_ms": 484,
     "history": [
       {
         "ac_id": "AC-S1-SAMPLE",
@@ -160,6 +160,33 @@
           "dirty": true
         },
         "duration_ms": 403
+      },
+      {
+        "ac_id": "AC-S1-SAMPLE",
+        "result": "pass",
+        "executed_by_task": "T-001",
+        "owner_group": "G-SCHEDULER",
+        "ac_rev": "5d4ca8d",
+        "run_id": "S1",
+        "build_head": "f0f0ab5",
+        "ran_at": "2026-12-28T20:08:16+08:00",
+        "output_ref": "docs/evidence/scheduler/AC-S1-SAMPLE.txt",
+        "source": "scheduler/spec/fixtures/ac.task-ok.json",
+        "command": "python -c \"import json; d=json.load(open('scheduler/spec/fixtures/task-ok.json',encoding='utf-8')); print('fixture_ok= %d'%int(d.get('id')=='T-001'))\"",
+        "expect": {
+          "key": "fixture_ok",
+          "op": "==",
+          "value": 1
+        },
+        "exit_code": 0,
+        "observed": {
+          "fixture_ok": 1
+        },
+        "build": {
+          "head": "f0f0ab5",
+          "dirty": true
+        },
+        "duration_ms": 410
       }
     ]
   }

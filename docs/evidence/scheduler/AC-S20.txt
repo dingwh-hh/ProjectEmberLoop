@@ -1,10 +1,10 @@
-# AC-S20 验证记录（2026-12-28T19:12:07+08:00）
+# AC-S20 验证记录（2026-12-28；head=b19ceea）
 
 仓库根：`ProjectEmberLoop`（以下命令均在仓库根执行）
 
 对应 §12.13 AC-S20（契约）：样本 `scheduler/spec/fixtures/docs/design/brief-sample.md` 放只有 `| # | 描述 |` 两列的简表（如「敌人被打死要正常」）→ `ac-import --format brief --kind requirement` 生成草稿条目含 `draft: true` 且 `command` / `expect` 为空 → `ac-lint --manifest scheduler/spec/fixtures/ac.manifest-brief.json` 输出 `incomplete_ac= 1` 并拒绝入库 → 给该条补全 `id / group / command / expect / type / layer` 并删 `draft` 后重跑同一 `ac-lint`，观察到 `incomplete_ac= 0` 且 `ac_lint= pass`。
 
-夹具：`brief-sample.md`（简表）、`ac/brief.json`（导入草稿产物）、`ac.manifest-brief.json`（草稿清单样本，补全前快照存 `docs/evidence/scheduler/AC-S20-draft.manifest.json`）。
+夹具：`brief-sample.md`（简表）、`ac/brief.json`（导入草稿产物）、`ac.manifest-brief.json`（草稿清单样本，重放前恢复为草稿态快照 `docs/evidence/scheduler/AC-S20-draft.manifest.json`，补全态与 HEAD 一致）。
 
 ## 步骤 0：简表样本（只有 # 与 描述 两列，无命令）
 ```markdown

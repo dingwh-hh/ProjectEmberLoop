@@ -1,0 +1,20 @@
+AC: AC-Y
+result: pass
+run_id: run-2026-12-28-006
+ac_rev: 852e815
+executed_by_task: T-verify
+owner_group: G-SAMPLE
+ran_at: 2026-12-28T20:40:19+08:00
+build: head=b19ceea dirty=true
+command: python -c "print('enemy_hp_floor= 0')"
+expect: {"key": "enemy_hp_floor", "op": "==", "value": 0}
+check: enemy_hp_floor: got=0 == want=0 -> OK
+exit_code: 0
+duration_ms: 396
+observed: {"enemy_hp_floor": 0}
+
+--- stdout ---
+enemy_hp_floor= 0
+
+--- stderr ---
+

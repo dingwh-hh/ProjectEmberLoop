@@ -1,7 +1,7 @@
 {
   "run_id": "S1",
   "task_id": "T-001",
-  "session_id": "ses_d4372f6bcffeMnZrIHc2xboONP",
+  "session_id": "ses_d43584495ffejOlVF4K7vveeVO",
   "plan": {
     "steps": [
       {
@@ -63,10 +63,16 @@
   ],
   "tool_calls": [
     {
+      "tool": "search",
+      "args": "{\"query\":\"task_dispatch\",\"limit\":5}",
+      "status": "success",
+      "result": "{\"hit\":\"tools.task_dispatch\",\"result\":\"{\\\"tool\\\":\\\"task_dispatch\\\",\\\"task_id\\\":\\\"T-001\\\",\\\"status\\\":\\\"requested\\\",\\\"dry_run\\\":true,\\\"session_id\\\":null,\\\"requested_at\\\":\\\"2026-12-28T20:37:24+08:00\\\",\\\"agent\\\":\\\"scheduler-worker\\\",\\\"audit\\\":\\\"docs/evidence/scheduler/dispatch-log.jsonl\\\",\\\"task_registry_updated\\\":false}\"}"
+    },
+    {
       "tool": "task_dispatch",
       "args": "{\"task_id\":\"T-001\",\"dry_run\":true}",
       "status": "success",
-      "result": "{\"tool\":\"task_dispatch\",\"task_id\":\"T-001\",\"status\":\"requested\",\"dry_run\":true,\"session_id\":null,\"requested_at\":\"2026-12-28T20:08:13+08:00\",\"agent\":\"scheduler-worker\",\"audit\":\"docs/evidence/scheduler/dispatch-log.jsonl\",\"task_registry_updated\":false}"
+      "result": "{\"hit\":\"tools.task_dispatch\",\"result\":\"{\\\"tool\\\":\\\"task_dispatch\\\",\\\"task_id\\\":\\\"T-001\\\",\\\"status\\\":\\\"requested\\\",\\\"dry_run\\\":true,\\\"session_id\\\":null,\\\"requested_at\\\":\\\"2026-12-28T20:37:24+08:00\\\",\\\"agent\\\":\\\"scheduler-worker\\\",\\\"audit\\\":\\\"docs/evidence/scheduler/dispatch-log.jsonl\\\",\\\"task_registry_updated\\\":false}\"}"
     }
   ],
   "verdicts": [
@@ -77,9 +83,9 @@
       "owner_group": "G-SCHEDULER",
       "ac_rev": "5d4ca8d",
       "run_id": "S1",
-      "build_head": "f0f0ab5",
-      "ran_at": "2026-12-28T20:08:16+08:00",
-      "output_ref": "docs/evidence/scheduler/AC-S1-SAMPLE.txt",
+      "build_head": "b19ceea",
+      "ran_at": "2026-12-28T20:37:27+08:00",
+      "output_ref": "docs/evidence/scheduler/AC-S1-SAMPLE-S1.txt",
       "source": "scheduler/spec/fixtures/ac.task-ok.json",
       "command": "python -c \"import json; d=json.load(open('scheduler/spec/fixtures/task-ok.json',encoding='utf-8')); print('fixture_ok= %d'%int(d.get('id')=='T-001'))\"",
       "expect": {
@@ -92,31 +98,31 @@
         "fixture_ok": 1
       },
       "build": {
-        "head": "f0f0ab5",
-        "dirty": true
+        "head": "b19ceea",
+        "dirty": false
       }
     }
   ],
   "usage": {
-    "input_tokens": 63897,
-    "output_tokens": 264,
-    "total_tokens": 64161,
+    "input_tokens": 64119,
+    "output_tokens": 486,
+    "total_tokens": 64605,
     "cost_usd": 0
   },
   "timings": {
-    "total_ms": 7777,
+    "total_ms": 10304,
     "steps": [
       {
         "id": "session-create",
-        "duration_ms": 142
+        "duration_ms": 659
       },
       {
         "id": "dialogue",
-        "duration_ms": 7133
+        "duration_ms": 9072
       },
       {
         "id": "verify",
-        "duration_ms": 500
+        "duration_ms": 571
       },
       {
         "id": "events",
@@ -125,7 +131,7 @@
     ]
   },
   "build": {
-    "head": "f0f0ab5",
+    "head": "b19ceea",
     "dirty": false
   },
   "escalations": [],
@@ -133,7 +139,7 @@
   "attempts": [
     {
       "attempt": 1,
-      "session_id": "ses_d4372f6bcffeMnZrIHc2xboONP",
+      "session_id": "ses_d43584495ffejOlVF4K7vveeVO",
       "verdict": "pass",
       "failed_acs": [],
       "brief_path": "scheduler/spec/fixtures/task-ok.json"

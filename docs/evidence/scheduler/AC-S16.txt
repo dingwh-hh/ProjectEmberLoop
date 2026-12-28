@@ -1,10 +1,10 @@
-# AC-S16 验证记录（2026-12-28T19:12:01+08:00）
+# AC-S16 验证记录（2026-12-28；head=b19ceea）
 
 仓库根：`ProjectEmberLoop`（以下命令均在仓库根执行）
 
 对应 §12.13 AC-S16（契约）：样本文档 `scheduler/spec/fixtures/docs/design/acceptance-sample.md` 放一张 7 列验收表（AC 列留空，含「描述」列）→ `ac-import --kind design` 生成条目含 `id / group / description / command / expect / type / layer`，`description` 与「描述」列一致，`source.kind= design` 且 `source.doc_hash` 非空 → `ac-lint` 输出 `ac_lint= pass` → 改写文档但不重导 → `precheck` 输出 `ac_doc_drift= 1`（提示不阻断）→ 重跑同一 `ac-import` 后 `precheck` 输出 `ac_doc_drift= 0` 且 `ac_lint= pass`。
 
-夹具：`acceptance-sample.md`、`ac/sample.json`（导入产物）、`ac.manifest-acceptance.json`（含导入条目的样本清单）、`tasks-ac-acceptance.json`。
+夹具：`acceptance-sample.md`、`ac/sample.json`（导入产物）、`ac.manifest-acceptance.json`（含导入条目的样本清单）、`tasks-ac-acceptance.json`。重放前样本文档恢复为导入前内容（快照 `docs/evidence/scheduler/AC-S16-doc-before.md`），清单 doc_hash 同步为导入前文档哈希；终态与 HEAD 夹具逐字节一致。
 
 ## 样本文档（导入前，7 列验收表，AC 列留空）
 ```markdown

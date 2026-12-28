@@ -2,18 +2,18 @@ AC: AC-S14
 Type: 契约
 Date: 2026-12-28
 Repo: Project/ProjectEmberLoop
-HEAD: d559ef9 (dirty)
+HEAD: b19ceea (clean at dispatch)
 Plan: md/游戏自动化-完整方案.md §12.13 AC-S14
 
 --- command 1（scheduler-worker.md 的 subagent deny 规则） ---
 Select-String -Path .opencode\agents\scheduler-worker.md -Pattern '"action"\s*:\s*"subagent"[^}]*"effect"\s*:\s*"deny"'
 --- output ---
-7: - { "action": "subagent", "resource": "*", "effect": "deny" }
+.opencode\agents\scheduler-worker.md:7:  - { "action": "subagent", "resource": "*", "effect": "deny" }
 
 --- command 2（evaluator.md 的 subagent deny 规则） ---
 Select-String -Path .opencode\agents\evaluator.md -Pattern '"action"\s*:\s*"subagent"[^}]*"effect"\s*:\s*"deny"'
 --- output ---
-7: - { "action": "subagent", "resource": "*", "effect": "deny" }
+.opencode\agents\evaluator.md:7:  - { "action": "subagent", "resource": "*", "effect": "deny" }
 
 --- command 3（汇总计数） ---
 $w=(Select-String -Path .opencode\agents\scheduler-worker.md -Pattern '"action"\s*:\s*"subagent"[^}]*"effect"\s*:\s*"deny"' | Measure-Object).Count; $e=(Select-String -Path .opencode\agents\evaluator.md -Pattern '"action"\s*:\s*"subagent"[^}]*"effect"\s*:\s*"deny"' | Measure-Object).Count; Write-Output "worker_subagent_deny= $w evaluator_subagent_deny= $e"
@@ -24,10 +24,10 @@ worker_subagent_deny= 1 evaluator_subagent_deny= 1
 $wc=(Select-String -Path .opencode\agents\scheduler-worker.md -Pattern '"action"\s*:\s*"opencode\.session\.(create|prompt)"[^}]*"effect"\s*:\s*"deny"' | Measure-Object).Count; $ec=(Select-String -Path .opencode\agents\evaluator.md -Pattern '"action"\s*:\s*"opencode\.session\.(create|prompt)"[^}]*"effect"\s*:\s*"deny"' | Measure-Object).Count; Write-Output "worker_session_deny= $wc evaluator_session_deny= $ec"
 --- output ---
 worker_session_deny= 2 evaluator_session_deny= 2
-worker 8: - { "action": "opencode.session.create", "resource": "*", "effect": "deny" }
-worker 9: - { "action": "opencode.session.prompt", "resource": "*", "effect": "deny" }
-evaluator 8: - { "action": "opencode.session.create", "resource": "*", "effect": "deny" }
-evaluator 9: - { "action": "opencode.session.prompt", "resource": "*", "effect": "deny" }
+worker 8:   - { "action": "opencode.session.create", "resource": "*", "effect": "deny" }
+worker 9:   - { "action": "opencode.session.prompt", "resource": "*", "effect": "deny" }
+evaluator 8:   - { "action": "opencode.session.create", "resource": "*", "effect": "deny" }
+evaluator 9:   - { "action": "opencode.session.prompt", "resource": "*", "effect": "deny" }
 
 --- command 5（工作区配置 experimental.subagent_depth） ---
 python -c "import json; d=json.load(open('.opencode/opencode.jsonc',encoding='utf-8')); print('workspace_subagent_depth=', d.get('experimental',{}).get('subagent_depth'))"

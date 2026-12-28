@@ -1,4 +1,4 @@
-# AC-S9 验证记录（2026-12-28；clean build head=f0f0ab5）
+# AC-S9 验证记录（2026-12-28；clean build head=b19ceea）
 
 ## 命令
 node .opencode/plugins/scheduler/cli.mjs dispatch --task scheduler\spec\fixtures\tasks-handoff.json --out docs\evidence\scheduler\run-S9.json
@@ -20,6 +20,6 @@ brief_has_body_marker= False
 tb_verdict_refs_has_upstream= True
 result_T_A_exists= True
 result_T_B_exists= True
-build= {"head": "f0f0ab5", "dirty": false}
+build= {"head": "b19ceea", "dirty": false}
 
 verdict= PASS

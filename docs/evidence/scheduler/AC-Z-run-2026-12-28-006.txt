@@ -1,0 +1,20 @@
+AC: AC-Z
+result: pass
+run_id: run-2026-12-28-006
+ac_rev: 408e24c
+executed_by_task: T-verify
+owner_group: G-SAMPLE
+ran_at: 2026-12-28T20:40:19+08:00
+build: head=b19ceea dirty=true
+command: python -c "print('enemy_dead= 1')"
+expect: {"key": "enemy_dead", "op": "==", "value": 1}
+check: enemy_dead: got=1 == want=1 -> OK
+exit_code: 0
+duration_ms: 371
+observed: {"enemy_dead": 1}
+
+--- stdout ---
+enemy_dead= 1
+
+--- stderr ---
+

@@ -1,4 +1,4 @@
-# AC-S13 验证记录（2026-12-28T19:12:01+08:00）
+# AC-S13 验证记录（2026-12-28；head=b19ceea）
 
 仓库根：`ProjectEmberLoop`（以下命令均在仓库根执行）
 
@@ -6,9 +6,11 @@
 
 夹具：
 - `scheduler/spec/fixtures/ac.manifest-quota.json`：G-CHECK 组两条 AC（AC-Q1、AC-Q2）
-- `scheduler/spec/fixtures/tasks-ac-quota.json`：样本任务 T-A、T-B 的 AC 切片
+- `scheduler/spec/fixtures/tasks-ac-quota.json`：样本任务 T-A、T-B 的 AC 切片（步骤 1 前临时改为拆分态，步骤 2 前恢复为 HEAD 合并态）
 
 ## 步骤 1：同 group 两条 AC 拆到 T-A、T-B（拒绝派发）
+
+夹具变更：`tasks-ac-quota.json` 临时改为 T-A ac_refs=`["AC-Q1"]`、T-B ac_refs=`["AC-Q2"]`。
 
 命令：
 ```powershell
@@ -24,13 +26,13 @@ ac_count= 2 ac_over_cap= 0 ac_group_split= 1 ac_orphan= 0 missing_ac= ["AC-Q1","
 ```
 
 观察：
-- `ac.manifest-quota.json` 条目 id：`AC-Q1`、`AC-Q2`，group 均为 `G-CHECK`；
-- `tasks-ac-quota.json`：T-A ac_refs = `["AC-Q1"]`，T-B ac_refs = `["AC-Q2"]`（同 group 两条 AC 挂在两个任务）；
 - 输出含 `ac_group_split= 1`；
 - stderr 含 `dispatch= deny 拒绝派发 (ac_group_split= 1)`：同组 AC 跨任务，整批拒绝派发，**T-B 未派发**；
 - 退出码 1（拒绝派发）。
 
 ## 步骤 2：两条 AC 合并回同一任务 T-A 后复跑（允许派发）
+
+夹具变更：`tasks-ac-quota.json` 恢复 HEAD 版本（T-A ac_refs=`["AC-Q1","AC-Q2"]`，T-B 移除）。
 
 命令：
 ```powershell
@@ -46,7 +48,6 @@ ac_count= 2 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-Q1","
 ```
 
 观察：
-- `tasks-ac-quota.json`：两条 AC 合并回同一任务 T-A（ac_refs = `["AC-Q1","AC-Q2"]`），T-B 移除；
 - 输出含 `ac_group_split= 0`；
 - stderr 含 `dispatch= allow 允许派发`；
 - 退出码 0（允许派发）。

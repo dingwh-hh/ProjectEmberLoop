@@ -5,10 +5,10 @@
     "executed_by_task": "T-verify",
     "owner_group": "G-SAMPLE",
     "ac_rev": "a8a9fd2",
-    "run_id": "run-2026-12-28-001",
-    "build_head": "d559ef9",
-    "ran_at": "2026-12-28T19:12:05+08:00",
-    "output_ref": "docs/evidence/scheduler/AC-REF.txt",
+    "run_id": "run-2026-12-28-006",
+    "build_head": "b19ceea",
+    "ran_at": "2026-12-28T20:40:19+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-REF-run-2026-12-28-006.txt",
     "source": "scheduler/spec/ac.manifest.json",
     "command": "python -c \"print('ref_ok= 1')\"",
     "expect": {
@@ -21,10 +21,39 @@
       "ref_ok": 1
     },
     "build": {
-      "head": "d559ef9",
+      "head": "b19ceea",
       "dirty": true
     },
-    "duration_ms": 398
+    "duration_ms": 369,
+    "history": [
+      {
+        "ac_id": "AC-REF",
+        "result": "pass",
+        "executed_by_task": "T-verify",
+        "owner_group": "G-SAMPLE",
+        "ac_rev": "a8a9fd2",
+        "run_id": "run-2026-12-28-001",
+        "build_head": "d559ef9",
+        "ran_at": "2026-12-28T19:12:05+08:00",
+        "output_ref": "docs/evidence/scheduler/AC-REF.txt",
+        "source": "scheduler/spec/ac.manifest.json",
+        "command": "python -c \"print('ref_ok= 1')\"",
+        "expect": {
+          "key": "ref_ok",
+          "op": "==",
+          "value": 1
+        },
+        "exit_code": 0,
+        "observed": {
+          "ref_ok": 1
+        },
+        "build": {
+          "head": "d559ef9",
+          "dirty": true
+        },
+        "duration_ms": 398
+      }
+    ]
   },
   {
     "ac_id": "AC-Y",
@@ -32,10 +61,10 @@
     "executed_by_task": "T-verify",
     "owner_group": "G-SAMPLE",
     "ac_rev": "852e815",
-    "run_id": "run-2026-12-28-001",
-    "build_head": "d559ef9",
-    "ran_at": "2026-12-28T19:12:05+08:00",
-    "output_ref": "docs/evidence/scheduler/AC-Y.txt",
+    "run_id": "run-2026-12-28-006",
+    "build_head": "b19ceea",
+    "ran_at": "2026-12-28T20:40:19+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-Y-run-2026-12-28-006.txt",
     "source": "kind=requirement",
     "command": "python -c \"print('enemy_hp_floor= 0')\"",
     "expect": {
@@ -48,10 +77,39 @@
       "enemy_hp_floor": 0
     },
     "build": {
-      "head": "d559ef9",
+      "head": "b19ceea",
       "dirty": true
     },
-    "duration_ms": 364
+    "duration_ms": 396,
+    "history": [
+      {
+        "ac_id": "AC-Y",
+        "result": "pass",
+        "executed_by_task": "T-verify",
+        "owner_group": "G-SAMPLE",
+        "ac_rev": "852e815",
+        "run_id": "run-2026-12-28-001",
+        "build_head": "d559ef9",
+        "ran_at": "2026-12-28T19:12:05+08:00",
+        "output_ref": "docs/evidence/scheduler/AC-Y.txt",
+        "source": "kind=requirement",
+        "command": "python -c \"print('enemy_hp_floor= 0')\"",
+        "expect": {
+          "key": "enemy_hp_floor",
+          "op": "==",
+          "value": 0
+        },
+        "exit_code": 0,
+        "observed": {
+          "enemy_hp_floor": 0
+        },
+        "build": {
+          "head": "d559ef9",
+          "dirty": true
+        },
+        "duration_ms": 364
+      }
+    ]
   },
   {
     "ac_id": "AC-Z",
@@ -59,10 +117,10 @@
     "executed_by_task": "T-verify",
     "owner_group": "G-SAMPLE",
     "ac_rev": "408e24c",
-    "run_id": "run-2026-12-28-001",
-    "build_head": "d559ef9",
-    "ran_at": "2026-12-28T19:12:05+08:00",
-    "output_ref": "docs/evidence/scheduler/AC-Z.txt",
+    "run_id": "run-2026-12-28-006",
+    "build_head": "b19ceea",
+    "ran_at": "2026-12-28T20:40:19+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-Z-run-2026-12-28-006.txt",
     "source": "kind=requirement",
     "command": "python -c \"print('enemy_dead= 1')\"",
     "expect": {
@@ -75,9 +133,38 @@
       "enemy_dead": 1
     },
     "build": {
-      "head": "d559ef9",
+      "head": "b19ceea",
       "dirty": true
     },
-    "duration_ms": 369
+    "duration_ms": 371,
+    "history": [
+      {
+        "ac_id": "AC-Z",
+        "result": "pass",
+        "executed_by_task": "T-verify",
+        "owner_group": "G-SAMPLE",
+        "ac_rev": "408e24c",
+        "run_id": "run-2026-12-28-001",
+        "build_head": "d559ef9",
+        "ran_at": "2026-12-28T19:12:05+08:00",
+        "output_ref": "docs/evidence/scheduler/AC-Z.txt",
+        "source": "kind=requirement",
+        "command": "python -c \"print('enemy_dead= 1')\"",
+        "expect": {
+          "key": "enemy_dead",
+          "op": "==",
+          "value": 1
+        },
+        "exit_code": 0,
+        "observed": {
+          "enemy_dead": 1
+        },
+        "build": {
+          "head": "d559ef9",
+          "dirty": true
+        },
+        "duration_ms": 369
+      }
+    ]
   }
 ]

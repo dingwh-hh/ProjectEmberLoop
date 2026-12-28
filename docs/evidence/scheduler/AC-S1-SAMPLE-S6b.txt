@@ -1,0 +1,20 @@
+AC: AC-S1-SAMPLE
+result: pass
+run_id: S6b
+ac_rev: 5d4ca8d
+executed_by_task: T-001
+owner_group: G-SCHEDULER
+ran_at: 2026-12-28T20:37:54+08:00
+build: head=b19ceea dirty=false
+command: python -c "import json; d=json.load(open('scheduler/spec/fixtures/task-ok.json',encoding='utf-8')); print('fixture_ok= %d'%int(d.get('id')=='T-001'))"
+expect: {"key": "fixture_ok", "op": "==", "value": 1}
+check: fixture_ok: got=1 == want=1 -> OK
+exit_code: 0
+duration_ms: 405
+observed: {"fixture_ok": 1}
+
+--- stdout ---
+fixture_ok= 1
+
+--- stderr ---
+

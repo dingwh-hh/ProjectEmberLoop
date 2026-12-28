@@ -1,7 +1,7 @@
 {
   "run_id": "S6a",
   "task_id": "T-001",
-  "session_id": "ses_d4372d460ffeoQOfEFMrmJazJN",
+  "session_id": "ses_d43581a0cffe3F5EAm3VZZYQ04",
   "plan": {
     "steps": [
       {
@@ -66,13 +66,13 @@
       "tool": "search",
       "args": "{\"query\":\"task_dispatch\",\"limit\":5}",
       "status": "success",
-      "result": "{\"items\":[{\"path\":\"tools.task_dispatch\",\"description\":\"调度层任务派发工具（§12.6）：登记 dispatch 记录并回执 task_id；dry_run=false 时用 scheduler 会话真正派发一个执行子代理（默认 agent=scheduler-worker）。\",\"signature\":\"tools.task_dispatch({\\n /** 任务 ID（task.schema.json 的 id），如 T-001 */\\n task_id: string,\\n /** 一句话目标（可选，写入派发 prompt / 审计） */\\n goal?: string,\\n /** 执行 agent ID（可选，默认 scheduler-worker） */\\n agent?: string,\\n /** 模型覆盖（可选，provider/model#variant） */\\n model?: string,\\n /** 档位覆盖（可选：low|medium|high|max） */\\n variant?: string,…"
+      "result": "[{\"path\":\"tools.task_dispatch\",\"signature\":\"tools.task_dispatch({\\n /** 任务 ID（task.schema.json 的 id），如 T-001 */\\n task_id: string,\\n /** 一句话目标（可选，写入派发 prompt / 审计） */\\n goal?: string,\\n /** 执行 agent ID（可选，默认 scheduler-worker） */\\n agent?: string,\\n /** 模型覆盖（可选，provider/model#variant） */\\n model?: string,\\n /** 档位覆盖（可选：low|medium|high|max） */\\n variant?: string,\\n /** 派发 prompt（可选；缺省由 task_id/goal 生成） */\\n prompt?: string,\\n /** true（缺省）= 只登记并回执，不建执行会话；false = 真实派发 */\\n dry_run?: boolean,\\n}): Pr…"
     },
     {
       "tool": "task_dispatch",
       "args": "{\"task_id\":\"T-001\",\"dry_run\":true}",
       "status": "success",
-      "result": "{\"tool\":\"task_dispatch\",\"task_id\":\"T-001\",\"status\":\"requested\",\"dry_run\":true,\"session_id\":null,\"requested_at\":\"2026-12-28T20:08:25+08:00\",\"agent\":\"scheduler-worker\",\"audit\":\"docs/evidence/scheduler/dispatch-log.jsonl\",\"task_registry_updated\":false}"
+      "result": "{\"tool\":\"task_dispatch\",\"task_id\":\"T-001\",\"status\":\"requested\",\"dry_run\":true,\"session_id\":null,\"requested_at\":\"2026-12-28T20:37:38+08:00\",\"agent\":\"scheduler-worker\",\"audit\":\"docs/evidence/scheduler/dispatch-log.jsonl\",\"task_registry_updated\":false}"
     }
   ],
   "verdicts": [
@@ -83,9 +83,9 @@
       "owner_group": "G-SCHEDULER",
       "ac_rev": "5d4ca8d",
       "run_id": "S6a",
-      "build_head": "f0f0ab5",
-      "ran_at": "2026-12-28T20:08:28+08:00",
-      "output_ref": "docs/evidence/scheduler/AC-S1-SAMPLE.txt",
+      "build_head": "b19ceea",
+      "ran_at": "2026-12-28T20:37:41+08:00",
+      "output_ref": "docs/evidence/scheduler/AC-S1-SAMPLE-S6a.txt",
       "source": "scheduler/spec/fixtures/ac.task-ok.json",
       "command": "python -c \"import json; d=json.load(open('scheduler/spec/fixtures/task-ok.json',encoding='utf-8')); print('fixture_ok= %d'%int(d.get('id')=='T-001'))\"",
       "expect": {
@@ -98,31 +98,31 @@
         "fixture_ok": 1
       },
       "build": {
-        "head": "f0f0ab5",
-        "dirty": true
+        "head": "b19ceea",
+        "dirty": false
       }
     }
   ],
   "usage": {
-    "input_tokens": 96630,
-    "output_tokens": 476,
-    "total_tokens": 97106,
+    "input_tokens": 96758,
+    "output_tokens": 506,
+    "total_tokens": 97264,
     "cost_usd": 0
   },
   "timings": {
-    "total_ms": 11010,
+    "total_ms": 13068,
     "steps": [
       {
         "id": "session-create",
-        "duration_ms": 143
+        "duration_ms": 665
       },
       {
         "id": "dialogue",
-        "duration_ms": 10405
+        "duration_ms": 11908
       },
       {
         "id": "verify",
-        "duration_ms": 461
+        "duration_ms": 494
       },
       {
         "id": "events",
@@ -131,7 +131,7 @@
     ]
   },
   "build": {
-    "head": "f0f0ab5",
+    "head": "b19ceea",
     "dirty": false
   },
   "escalations": [],
@@ -139,7 +139,7 @@
   "attempts": [
     {
       "attempt": 1,
-      "session_id": "ses_d4372d460ffeoQOfEFMrmJazJN",
+      "session_id": "ses_d43581a0cffe3F5EAm3VZZYQ04",
       "verdict": "pass",
       "failed_acs": [],
       "brief_path": "scheduler/spec/fixtures/task-ok.json"

@@ -53,7 +53,7 @@
     ]
   },
   "build": {
-    "head": "f0f0ab5",
+    "head": "b19ceea",
     "dirty": true
   },
   "escalations": [],
@@ -61,7 +61,7 @@
     {
       "task_id": "T-PROG",
       "reason": "handoff_missing",
-      "detected_at": "2026-12-28T20:08:37+08:00"
+      "detected_at": "2026-12-28T20:37:55+08:00"
     }
   ],
   "attempts": [],

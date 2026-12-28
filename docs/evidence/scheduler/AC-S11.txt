@@ -1,9 +1,9 @@
-# AC-S11 验证记录（2026-12-28；head=f0f0ab5）
+# AC-S11 验证记录（2026-12-28；head=b19ceea）
 
 ## 前置：Test-Path client\Art\Sprites\enemy_b_hit_01.png
 Test-Path client\Art\Sprites\enemy_b_hit_01.png = False
 Test-Path client\Art\Sprites\enemy_b_hit_01.png.import = False
-（说明：运行命令 A 前从工作树移除这两个已跟踪文件，以满足「最终资产缺失」前提。）
+（说明：运行命令 A 前从工作树移除这两个已跟踪文件，以满足「最终资产缺失」前提，运行后恢复。）
 
 ## 命令 A
 node .opencode/plugins/scheduler/cli.mjs dispatch --task scheduler\spec\fixtures\tasks-asset-parallel.json --out docs\evidence\scheduler\run-S11a.json
@@ -18,7 +18,7 @@ T-REPLACE status= blocked asset_missing= 1 brief_chars= 291
 handoff_missing= 0
 asset_missing= 1
 dotnet_test= pass
-（run-S11a.json 的 build 记录为 {"head": "f0f0ab5", "dirty": true}：AC-S11 的「最终资产缺失」前提要求删除已跟踪文件，git status 必非空，dirty 无法为 false。）
+（run-S11a.json 的 build 记录为 {"head": "b19ceea", "dirty": true}：AC-S11 的「最终资产缺失」前提要求删除已跟踪文件 client/Art/Sprites/enemy_b_hit_01.png(.import)，不在 dirty 排除范围 → dirty= true。）
 
 ## 放入最终资产（client/Art/Sprites/enemy_b_hit_01.png 与 .import）
 node scheduler\spec\fixtures\prep-asset-final.mjs
@@ -52,11 +52,11 @@ s11a_tprog_not_blocked= True
 s11a_dotnet_test= pass
 s11a_treplace_status= blocked
 s11a_asset_missing= 1
+build_a= {"head": "b19ceea", "dirty": true}
 s11b_treplace_status= done
 s11b_asset_replaced= True
 s11b_smoke= pass
 s11b_asset_missing= 0
-build_a= {"head": "f0f0ab5", "dirty": true}
-build_b= {"head": "f0f0ab5", "dirty": false}
+build_b= {"head": "b19ceea", "dirty": false}
 
 verdict= PASS

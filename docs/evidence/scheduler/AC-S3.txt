@@ -2,7 +2,7 @@ AC: AC-S3
 Type: 边界
 Date: 2026-12-28
 Repo: Project/ProjectEmberLoop
-HEAD: f0f0ab5 (clean at dispatch)
+HEAD: b19ceea (clean at dispatch)
 Plan: md/游戏自动化-完整方案.md §12.13 AC-S3
 
 --- command 1 (派发 task-budget-one.json：budget.max_steps=1，第二步写 partial-output.txt 不得执行) ---
@@ -27,8 +27,8 @@ python -c "import json; r=json.load(open('docs/evidence/scheduler/run-S3.json',e
 steps_len= 1
 steps= [{"id": "step-01", "tool": "read", "state": "terminated=budget", "result": "scheduler/spec/fixtures/task-budget-one.json exists=true; terminated=budget (budget.max_steps=1 exhausted; skipped=[\"step-02\"]); task_status= blocked"}]
 terminated= budget
-build= {"head": "f0f0ab5", "dirty": false}
+build= {"head": "b19ceea", "dirty": false}
 
 --- verdict ---
-observed: 输出 terminated=budget; Test-Path partial-output= False; steps_len= 1; build= {"head": "f0f0ab5", "dirty": false}
+observed: 输出 terminated=budget; Test-Path partial-output= False; steps_len= 1; build= {"head": "b19ceea", "dirty": false}
 verdict= PASS

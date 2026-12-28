@@ -1,4 +1,4 @@
-# AC-S18 验证记录（2026-12-28T19:12:04+08:00）
+# AC-S18 验证记录（2026-12-28；head=b19ceea）
 
 仓库根：`ProjectEmberLoop`（以下命令均在仓库根执行）
 
@@ -6,7 +6,7 @@
 
 夹具：
 - 全局共享库样本：`~/.config/opencode/ac/roguelike/g-sample.json`（AC-G1 全局版：`expect = {key:"global_ver","op":"==","value":1}`）
-- 项目分片：`scheduler/spec/ac/roguelike/sample-g1.json`（AC-G1 项目版：`expect = {key:"project_ver","op":"==","value":1}`）
+- 项目分片：`scheduler/spec/ac/roguelike/sample-g1.json`（AC-G1 项目版：`expect = {key:"project_ver","op":"==","value":1}`；步骤 1 前临时放入，删除后恢复为 HEAD 状态）
 - 默认任务样本：`scheduler/spec/tasks.json`（含 T-SAMPLE-1 引用 AC-G1）
 
 ## 步骤 1：merge（全局 + 项目分片 → ac.manifest.json）
@@ -81,7 +81,7 @@ node .opencode/plugins/scheduler/cli.mjs precheck --manifest scheduler\spec\ac.m
 
 输出：
 ```text
-ac_count= 9 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-G1"] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 0 ac_global= 0 ac_project= 9 ac_override= 1
+ac_count= 9 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-M0-1","AC-M0-2","AC-M0-4","AC-M0-5","AC-P1","AC-E1","AC-E8","AC-D1","AC-G1"] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 0 ac_global= 0 ac_project= 9 ac_override= 1
 --- stderr ---
 [precheck] dispatch= allow 允许派发
 ```
@@ -187,7 +187,7 @@ node .opencode/plugins/scheduler/cli.mjs precheck --manifest scheduler\spec\ac.m
 
 输出：
 ```text
-ac_count= 9 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-G1"] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 0 ac_global= 1 ac_project= 8 ac_override= 0
+ac_count= 9 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-M0-1","AC-M0-2","AC-M0-4","AC-M0-5","AC-P1","AC-E1","AC-E8","AC-D1","AC-G1"] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 0 ac_global= 1 ac_project= 8 ac_override= 0
 --- stderr ---
 [precheck] dispatch= allow 允许派发
 ```

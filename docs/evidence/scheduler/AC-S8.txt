@@ -2,14 +2,14 @@ AC: AC-S8
 Type: 失败
 Date: 2026-12-28
 Repo: Project/ProjectEmberLoop
-HEAD: d559ef9 (dirty)
+HEAD: b19ceea (clean at dispatch)
 Plan: md/游戏自动化-完整方案.md §12.13 AC-S8
 
 --- command 1（run-S8a：tasks-stuck.json 中 T-STUCK-1 status=ready 且缺 dispatch 记录，阈值 0） ---
 node .opencode/plugins/scheduler/watchdog.mjs --tasks scheduler\spec\fixtures\tasks-stuck.json --config scheduler\spec\watchdog.test.json --out docs\evidence\scheduler\run-S8a.json
 --- output ---
 stuck= 1
-task_id= T-STUCK-1 reason= not_dispatched detected_at= 2026-12-28T19:25:03+08:00
+task_id= T-STUCK-1 reason= not_dispatched detected_at= 2026-12-28T20:37:55+08:00
 exit_code= 0
 
 --- command 2（python 解析 run-S8a.json） ---

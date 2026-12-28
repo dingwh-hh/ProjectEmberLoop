@@ -1,10 +1,10 @@
-# AC-S17 验证记录（2026-12-28T19:12:02+08:00）
+# AC-S17 验证记录（2026-12-28；head=b19ceea）
 
 仓库根：`ProjectEmberLoop`（以下命令均在仓库根执行）
 
 对应 §12.13 AC-S17（契约）：在样本清单副本 `scheduler/spec/fixtures/ac.manifest-crud.json` 上走 `ac edit` → `rev` 变化、`precheck` 输出 `stale_ac= 1`；重跑该 AC 写入新 `ac_rev` 后 `stale_ac= 0`；`ac delete` 被 `requires` 引用时拒绝并提示先改引用方，去掉引用后删除成功；同 id 再 `ac add` 因 `retired` 被拒绝；`ac-changelog.jsonl` 每行含 `{ts, actor, action, id, before, after, reason}`；`ac add --id AC-Y ... --source requirement` 入库后 `ac_lint= pass`、`source.kind= requirement` 且 changelog 末行 `actor= orchestrator`。
 
-夹具：`scheduler/spec/fixtures/ac.manifest-crud.json`（AC-X 与引用方 AC-REF，AC-REF `requires: ["AC-X"]`）、`scheduler/spec/fixtures/tasks-ac-crud.json`（任务 T-CRUD 切片 `["AC-X","AC-REF"]`）。
+夹具：`scheduler/spec/fixtures/ac.manifest-crud.json`（重放前恢复初始态：AC-X expect `==` 20、rev f391ff0；AC-REF `requires: ["AC-X"]`、rev 000663f；`retired: []`）、`scheduler/spec/fixtures/tasks-ac-crud.json`（任务 T-CRUD 切片 `["AC-X","AC-REF"]`）。终态与 HEAD 夹具逐字节一致。
 
 ## 步骤 0：重跑前基线 verdict（verify）
 
@@ -19,14 +19,20 @@ node .opencode/plugins/scheduler/cli.mjs verify --manifest scheduler\spec\fixtur
 verdict= pass
 task_status= done
 --- stderr ---
-[verify] run_id=run-2026-12-28-001 manifest=D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\scheduler\spec\fixtures\ac.manifest-crud.json ac_count=2 build_head=d559ef9 dirty=true
-[verify] 1/2 AC-X result=pass exit_code=0 duration_ms=415 evidence=docs/evidence/scheduler/AC-X.txt
-[verify] 2/2 AC-REF result=pass exit_code=0 duration_ms=401 evidence=docs/evidence/scheduler/AC-REF.txt
+[verify] run_id=run-2026-12-28-004 manifest=D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\scheduler\spec\fixtures\ac.manifest-crud.json ac_count=2 allowed_commands=2 build_head=b19ceea dirty=true
+[verify] 1/2 AC-X result=pass exit_code=0 duration_ms=412 evidence=docs/evidence/scheduler/AC-X-run-2026-12-28-004.txt
+[verify] 2/2 AC-REF result=pass exit_code=0 duration_ms=375 evidence=docs/evidence/scheduler/AC-REF-run-2026-12-28-004.txt
 [verify] out=D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\docs\evidence\scheduler\verdicts-AC-S17.json pass=2 fail=0
 ```
 
+回读 verdicts：
+```text
+AC-X ac_rev= f391ff0 result= pass output_ref= docs/evidence/scheduler/AC-X-run-2026-12-28-004.txt
+AC-REF ac_rev= 000663f result= pass output_ref= docs/evidence/scheduler/AC-REF-run-2026-12-28-004.txt
+```
+
 观察：
-- verdict= pass、task_status= done；`verdicts-AC-S17.json` 记录 AC-X 与 AC-REF 的 `ac_rev`（= 当前条目 `rev`）。
+- verdict= pass、task_status= done；`verdicts-AC-S17.json` 记录 AC-X（ac_rev f391ff0）与 AC-REF（ac_rev 000663f）的当前 `ac_rev`。
 
 ## 步骤 1：ac edit --id AC-X --expect 改期望值
 
@@ -44,7 +50,7 @@ ac_edit= ok id= AC-X rev= f391ff0 -> b3e5b1b manifest= scheduler/spec/fixtures/a
 ```
 
 观察：
-- 输出含 `ac_edit= ok id= AC-X rev= <旧rev> -> <新rev>`：该条目 `rev` 变化；
+- 输出含 `ac_edit= ok id= AC-X rev= f391ff0 -> b3e5b1b`：该条目 `rev` 变化；
 - （变更后自动复校：`ac_lint= pass`；此步 precheck 打印的 `stale_ac= 1` 即旧 verdict 失效，不阻断入库。）
 
 ## 步骤 2：precheck（AC-X 已改未重跑）
@@ -79,14 +85,20 @@ node .opencode/plugins/scheduler/cli.mjs verify --manifest scheduler\spec\fixtur
 verdict= pass
 task_status= done
 --- stderr ---
-[verify] run_id=run-2026-12-28-002 manifest=D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\scheduler\spec\fixtures\ac.manifest-crud.json ac_count=2 build_head=d559ef9 dirty=true
-[verify] 1/2 AC-X result=pass exit_code=0 duration_ms=364 evidence=docs/evidence/scheduler/AC-X.txt
-[verify] 2/2 AC-REF result=pass exit_code=0 duration_ms=363 evidence=docs/evidence/scheduler/AC-REF.txt
+[verify] run_id=run-2026-12-28-005 manifest=D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\scheduler\spec\fixtures\ac.manifest-crud.json ac_count=2 allowed_commands=2 build_head=b19ceea dirty=true
+[verify] 1/2 AC-X result=pass exit_code=0 duration_ms=391 evidence=docs/evidence/scheduler/AC-X-run-2026-12-28-005.txt
+[verify] 2/2 AC-REF result=pass exit_code=0 duration_ms=361 evidence=docs/evidence/scheduler/AC-REF-run-2026-12-28-005.txt
 [verify] out=D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop\docs\evidence\scheduler\verdicts-AC-S17.json pass=2 fail=0
 ```
 
+回读 verdicts：
+```text
+AC-X ac_rev= b3e5b1b result= pass output_ref= docs/evidence/scheduler/AC-X-run-2026-12-28-005.txt
+AC-REF ac_rev= 000663f result= pass output_ref= docs/evidence/scheduler/AC-REF-run-2026-12-28-005.txt
+```
+
 观察：
-- verdict= pass、task_status= done：以新条目内容重新执行并写入新 `ac_rev`。
+- verdict= pass、task_status= done：以新条目内容重新执行并写入新 `ac_rev`（AC-X ac_rev= b3e5b1b）；证据输出按新命名规则落盘 `AC-X-run-2026-12-28-005.txt` 等。
 
 ## 步骤 4：precheck（重跑后）
 
@@ -140,7 +152,7 @@ ac_edit= ok id= AC-REF rev= 000663f -> a8a9fd2 manifest= scheduler/spec/fixtures
 ```
 
 观察：
-- 输出含 `ac_edit= ok id= AC-REF rev= <旧rev> -> <新rev>`：AC-REF 的 `requires` 已移除；
+- 输出含 `ac_edit= ok id= AC-REF rev= 000663f -> a8a9fd2`：AC-REF 的 `requires` 已移除；
 - `ac_lint= pass`。
 
 ## 步骤 7：ac delete --id AC-X（引用已解除）
@@ -196,16 +208,22 @@ for r in rows: print('line= %s %s id=%s actor=%s reason=%s'%(r['ts'],r['action']
 
 输出：
 ```text
-changelog_lines= 3
+changelog_lines= 9
 missing_fields= 0
 keys_ok= True
 line= 2026-12-28T19:12:03+08:00 edit id=AC-X actor=orchestrator reason=AC-S17：收紧 AC-X 期望值并验证 rev 变化
 line= 2026-12-28T19:12:04+08:00 edit id=AC-REF actor=orchestrator reason=AC-S17：去掉引用方的 requires，解除对 AC-X 的引用
 line= 2026-12-28T19:12:04+08:00 delete id=AC-X actor=orchestrator reason=AC-S17：引用已解除，删除 AC-X 并进入 retired
+line= 2026-12-28T19:12:04+08:00 add id=AC-Y actor=orchestrator reason=用户需求：敌人血量被打到 0 后必须死亡
+line= 2026-12-28T19:12:05+08:00 add id=AC-Z actor=orchestrator reason=用户需求：敌人血量被打到 0 后必须死亡，死亡后再受击不掉血
+line= 2026-12-28T19:12:07+08:00 edit id=AC-Z actor=orchestrator reason=描述改白话
+line= 2026-12-28T20:40:17+08:00 edit id=AC-X actor=orchestrator reason=AC-S17：收紧 AC-X 期望值并验证 rev 变化
+line= 2026-12-28T20:40:18+08:00 edit id=AC-REF actor=orchestrator reason=AC-S17：去掉引用方的 requires，解除对 AC-X 的引用
+line= 2026-12-28T20:40:18+08:00 delete id=AC-X actor=orchestrator reason=AC-S17：引用已解除，删除 AC-X 并进入 retired
 ```
 
 观察：
-- `missing_fields= 0`、`keys_ok= True`：每行均含 `ts / actor / action / id / before / after / reason`（`ac add` 另含 `reviewed_by`）；`actor= orchestrator`。
+- `missing_fields= 0`、`keys_ok= True`：每行均含 `ts / actor / action / id / before / after / reason`（`ac add` 另含 `reviewed_by`）；`actor= orchestrator`；changelog 为只追加（含前两轮记录共 9 行）。
 
 ## 步骤 10：ac add --id AC-Y --source requirement（带 description）
 
@@ -224,7 +242,7 @@ ac_add= ok id= AC-Y rev= 852e815 scope= project manifest= scheduler/spec/fixture
 
 观察：
 - 输出含 `ac_lint= pass`（`empty_desc= 0`、`incomplete_ac= 0`）；
-- 输出含 `ac_add= ok id= AC-Y rev= ...`：入库成功；
+- 输出含 `ac_add= ok id= AC-Y rev= 852e815 scope= project`：入库成功；
 - （precheck 行的 `stale_ac= 1` 来自步骤 6 修改后尚未重跑的 AC-REF，属预期，不影响入库。）
 
 ## 步骤 11：ac show --id AC-Y
@@ -247,12 +265,12 @@ source= {"kind":"requirement"}
 rev= 852e815
 scope= project
 draft= false
-verdict= none
+verdict= pass
 ```
 
 观察：
 - 输出含 `source= {"kind":"requirement"}`（`source.kind= requirement`）；
-- 含 `description= 敌人血量被打到 0 后必须死亡`、`scope= project`。
+- 含 `description= 敌人血量被打到 0 后必须死亡`、`scope= project`、`verdict= pass`。
 
 ## 步骤 12：ac-changelog.jsonl 末行（AC-Y 需求新增记录）
 

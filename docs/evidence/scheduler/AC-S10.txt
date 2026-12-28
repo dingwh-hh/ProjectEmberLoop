@@ -1,9 +1,9 @@
-# AC-S10 验证记录（2026-12-28；head=f0f0ab5）
+# AC-S10 验证记录（2026-12-28；head=b19ceea）
 
 ## 前置：Test-Path docs\design\enemy-hit.md
 Test-Path docs\design\enemy-hit.md = False
 Test-Path shared\data\combat.json = True
-（说明：M0 已产出 shared/data/combat.json；本组样本故意缺失的是 docs/design/enemy-hit.md，运行命令 A 前从工作树移除该已跟踪文件。）
+（说明：M0 已产出 shared/data/combat.json；本组样本故意缺失的是 docs/design/enemy-hit.md，运行命令 A 前从工作树移除该已跟踪文件，运行后恢复。）
 
 ## 命令 A
 node .opencode/plugins/scheduler/cli.mjs dispatch --task scheduler\spec\fixtures\tasks-segment.json --out docs\evidence\scheduler\run-S10a.json
@@ -15,7 +15,7 @@ T-PLAN status= done
 T-PROG status= blocked handoff_missing= 1
 handoff_missing= 1
 asset_missing= 0
-（run-S10a.json 的 build 记录为 {"head": "f0f0ab5", "dirty": true}：AC-S10 的「docs/design/enemy-hit.md 缺失」前提要求删除已跟踪文件，git status 必非空，dirty 无法为 false。）
+（run-S10a.json 的 build 记录为 {"head": "b19ceea", "dirty": true}：AC-S10 的「docs/design/enemy-hit.md 缺失」前提要求删除已跟踪文件，而 dirty 新口径只排除 docs/evidence/** 与 .delegations/**，docs/design/enemy-hit.md 不在排除范围 → git status 非空 → dirty= true。）
 
 ## 按 §2.4 生成交接物（docs/design/enemy-hit.md + 校验 shared/data/combat.json）
 node scheduler\spec\fixtures\prep-segment-handoff.mjs
@@ -41,12 +41,12 @@ python -c "import json; a=json.load(open('docs/evidence/scheduler/run-S10a.json'
 ## 检查输出
 s10a_handoff_missing= 1
 s10a_tprog_status= blocked
+build_a= {"head": "b19ceea", "dirty": true}
 s10b_handoff_missing= 0
 s10b_tprog_status= done
 s10b_brief_has_design= True
 s10b_brief_has_combat= True
 s10b_brief_chars= 277
-build_a= {"head": "f0f0ab5", "dirty": true}
-build_b= {"head": "f0f0ab5", "dirty": false}
+build_b= {"head": "b19ceea", "dirty": false}
 
 verdict= PASS

@@ -1,7 +1,7 @@
 {
   "run_id": "S6b",
   "task_id": "T-001",
-  "session_id": "ses_d4372a7aaffeIe0L3IlC8bHqmT",
+  "session_id": "ses_d4357e628ffexuhxWMdzZKVitF",
   "plan": {
     "steps": [
       {
@@ -64,15 +64,15 @@
   "tool_calls": [
     {
       "tool": "search",
-      "args": "{\"query\":\"task_dispatch\"}",
+      "args": "{\"query\":\"task_dispatch\",\"limit\":5}",
       "status": "success",
-      "result": "{\"item\":{\"path\":\"tools.task_dispatch\",\"description\":\"调度层任务派发工具（§12.6）：登记 dispatch 记录并回执 task_id；dry_run=false 时用 scheduler 会话真正派发一个执行子代理（默认 agent=scheduler-worker）。\",\"signature\":\"tools.task_dispatch({\\n /** 任务 ID（task.schema.json 的 id），如 T-001 */\\n task_id: string,\\n /** 一句话目标（可选，写入派发 prompt / 审计） */\\n goal?: string,\\n /** 执行 agent ID（可选，默认 scheduler-worker） */\\n agent?: string,\\n /** 模型覆盖（可选，provider/model#variant） */\\n model?: string,\\n /** 档位覆盖（可选：low|medium|high|max） */\\n variant?: string,\\n…"
+      "result": "{\"items\":[{\"path\":\"tools.task_dispatch\",\"description\":\"调度层任务派发工具（§12.6）：登记 dispatch 记录并回执 task_id；dry_run=false 时用 scheduler 会话真正派发一个执行子代理（默认 agent=scheduler-worker）。\",\"signature\":\"tools.task_dispatch({\\n /** 任务 ID（task.schema.json 的 id），如 T-001 */\\n task_id: string,\\n /** 一句话目标（可选，写入派发 prompt / 审计） */\\n goal?: string,\\n /** 执行 agent ID（可选，默认 scheduler-worker） */\\n agent?: string,\\n /** 模型覆盖（可选，provider/model#variant） */\\n model?: string,\\n /** 档位覆盖（可选：low|medium|high|max） */\\n variant?: string,…"
     },
     {
       "tool": "task_dispatch",
       "args": "{\"task_id\":\"T-001\",\"dry_run\":true}",
       "status": "success",
-      "result": "{\"item\":{\"path\":\"tools.task_dispatch\",\"description\":\"调度层任务派发工具（§12.6）：登记 dispatch 记录并回执 task_id；dry_run=false 时用 scheduler 会话真正派发一个执行子代理（默认 agent=scheduler-worker）。\",\"signature\":\"tools.task_dispatch({\\n /** 任务 ID（task.schema.json 的 id），如 T-001 */\\n task_id: string,\\n /** 一句话目标（可选，写入派发 prompt / 审计） */\\n goal?: string,\\n /** 执行 agent ID（可选，默认 scheduler-worker） */\\n agent?: string,\\n /** 模型覆盖（可选，provider/model#variant） */\\n model?: string,\\n /** 档位覆盖（可选：low|medium|high|max） */\\n variant?: string,\\n…"
+      "result": "{\"tool\":\"task_dispatch\",\"task_id\":\"T-001\",\"status\":\"requested\",\"dry_run\":true,\"session_id\":null,\"requested_at\":\"2026-12-28T20:37:50+08:00\",\"agent\":\"scheduler-worker\",\"audit\":\"docs/evidence/scheduler/dispatch-log.jsonl\",\"task_registry_updated\":false}"
     }
   ],
   "verdicts": [
@@ -83,9 +83,9 @@
       "owner_group": "G-SCHEDULER",
       "ac_rev": "5d4ca8d",
       "run_id": "S6b",
-      "build_head": "f0f0ab5",
-      "ran_at": "2026-12-28T20:08:36+08:00",
-      "output_ref": "docs/evidence/scheduler/AC-S1-SAMPLE.txt",
+      "build_head": "b19ceea",
+      "ran_at": "2026-12-28T20:37:54+08:00",
+      "output_ref": "docs/evidence/scheduler/AC-S1-SAMPLE-S6b.txt",
       "source": "scheduler/spec/fixtures/ac.task-ok.json",
       "command": "python -c \"import json; d=json.load(open('scheduler/spec/fixtures/task-ok.json',encoding='utf-8')); print('fixture_ok= %d'%int(d.get('id')=='T-001'))\"",
       "expect": {
@@ -98,31 +98,31 @@
         "fixture_ok": 1
       },
       "build": {
-        "head": "f0f0ab5",
-        "dirty": true
+        "head": "b19ceea",
+        "dirty": false
       }
     }
   ],
   "usage": {
-    "input_tokens": 64135,
-    "output_tokens": 259,
-    "total_tokens": 64394,
+    "input_tokens": 96419,
+    "output_tokens": 277,
+    "total_tokens": 96696,
     "cost_usd": 0
   },
   "timings": {
-    "total_ms": 7081,
+    "total_ms": 12207,
     "steps": [
       {
         "id": "session-create",
-        "duration_ms": 140
+        "duration_ms": 658
       },
       {
         "id": "dialogue",
-        "duration_ms": 6472
+        "duration_ms": 11055
       },
       {
         "id": "verify",
-        "duration_ms": 467
+        "duration_ms": 492
       },
       {
         "id": "events",
@@ -131,7 +131,7 @@
     ]
   },
   "build": {
-    "head": "f0f0ab5",
+    "head": "b19ceea",
     "dirty": false
   },
   "escalations": [],
@@ -139,7 +139,7 @@
   "attempts": [
     {
       "attempt": 1,
-      "session_id": "ses_d4372a7aaffeIe0L3IlC8bHqmT",
+      "session_id": "ses_d4357e628ffexuhxWMdzZKVitF",
       "verdict": "pass",
       "failed_acs": [],
       "brief_path": "scheduler/spec/fixtures/task-ok.json"

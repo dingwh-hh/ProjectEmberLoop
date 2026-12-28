@@ -55,9 +55,9 @@
       "owner_group": "G-REDISPATCH",
       "ac_rev": "7b257b4",
       "run_id": "S12",
-      "build_head": "f0f0ab5",
-      "ran_at": "2026-12-28T20:09:39+08:00",
-      "output_ref": "docs/evidence/scheduler/AC-REDISPATCH-SAMPLE.txt",
+      "build_head": "b19ceea",
+      "ran_at": "2026-12-28T20:38:02+08:00",
+      "output_ref": "docs/evidence/scheduler/AC-REDISPATCH-SAMPLE-S12.txt",
       "source": "scheduler/spec/ac.manifest.json",
       "command": "python -c \"import os; print('fail= %d' % (0 if os.path.exists('docs/evidence/scheduler/redispatch-fixed.txt') else 1))\"",
       "expect": {
@@ -70,8 +70,8 @@
         "fail": 0
       },
       "build": {
-        "head": "f0f0ab5",
-        "dirty": true
+        "head": "b19ceea",
+        "dirty": false
       }
     }
   ],
@@ -82,17 +82,17 @@
     "cost_usd": 0
   },
   "timings": {
-    "total_ms": 1107,
+    "total_ms": 968,
     "steps": [
       {
         "id": "deterministic-redispatch",
-        "duration_ms": 1107
+        "duration_ms": 968
       }
     ]
   },
   "build": {
-    "head": "f0f0ab5",
-    "dirty": true
+    "head": "b19ceea",
+    "dirty": false
   },
   "escalations": [],
   "stuck": [],

@@ -1,10 +1,10 @@
-# AC-S15 验证记录（2026-12-28T19:12:01+08:00）
+# AC-S15 验证记录（2026-12-28；head=b19ceea）
 
 仓库根：`ProjectEmberLoop`（以下命令均在仓库根执行）
 
 对应 §12.13 AC-S15（契约）：`requires` 指向同组基础 AC 缺切片 → `missing_common= ["AC-X"]` 拒绝派发；补进切片 → `missing_common= []` 允许派发；`requires` 跨组指向别组公共 AC（切片列出它）→ `missing_common= []`、`ac_group_split= 0`、允许派发；移除后 `missing_common= ["AC-G2"]` 拒绝派发；公共 AC 自身带 `requires` → `requires_chain= 1` 拒绝派发；`requires` 指向带 `requires` 的 AC → `requires_chain= 1` 拒绝派发。
 
-夹具：`scheduler/spec/fixtures/ac.manifest-requires.json` 与 `scheduler/spec/fixtures/tasks-ac-requires.json`（随步骤逐步变更，每一步的快照存于 `docs/evidence/scheduler/AC-S15-step<N>.manifest.json` / `.tasks.json`）。
+夹具：`scheduler/spec/fixtures/ac.manifest-requires.json` 与 `scheduler/spec/fixtures/tasks-ac-requires.json`（随步骤逐步变更，每一步的快照存于 `docs/evidence/scheduler/AC-S15-step<N>.manifest.json` / `.tasks.json`；重放按快照逐步骤回放，终态与 HEAD 夹具逐字节一致）。
 
 ## 步骤 1：AC-R1 requires AC-X，任务切片不含 AC-X（missing_common 非空，拒绝派发）
 
@@ -20,7 +20,7 @@ node .opencode/plugins/scheduler/cli.mjs precheck --manifest scheduler\spec\fixt
 
 输出：
 ```text
-ac_count= 2 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 1 missing_ac= ["AC-R1"] missing_common= ["AC-X"] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 0 ac_global= 0 ac_project= 0 ac_override= 0
+ac_count= 2 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 1 missing_ac= ["AC-R1"] missing_common= ["AC-X"] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 1 ac_global= 0 ac_project= 0 ac_override= 0
 --- stderr ---
 [precheck] dispatch= deny 拒绝派发 (missing_common= ["AC-X"])
 ```
@@ -43,7 +43,7 @@ node .opencode/plugins/scheduler/cli.mjs precheck --manifest scheduler\spec\fixt
 
 输出：
 ```text
-ac_count= 2 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-R1","AC-X"] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 0 ac_global= 0 ac_project= 0 ac_override= 0
+ac_count= 2 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-R1","AC-X"] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 1 ac_global= 0 ac_project= 0 ac_override= 0
 --- stderr ---
 [precheck] dispatch= allow 允许派发
 ```
@@ -68,7 +68,7 @@ node .opencode/plugins/scheduler/cli.mjs precheck --manifest scheduler\spec\fixt
 
 输出：
 ```text
-ac_count= 3 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-R1","AC-X","AC-G2"] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 0 ac_global= 0 ac_project= 0 ac_override= 0
+ac_count= 3 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-R1","AC-X","AC-G2"] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 1 ac_global= 0 ac_project= 0 ac_override= 0
 --- stderr ---
 [precheck] dispatch= allow 允许派发
 ```
@@ -91,7 +91,7 @@ node .opencode/plugins/scheduler/cli.mjs precheck --manifest scheduler\spec\fixt
 
 输出：
 ```text
-ac_count= 3 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 1 missing_ac= ["AC-R1","AC-X"] missing_common= ["AC-G2"] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 0 ac_global= 0 ac_project= 0 ac_override= 0
+ac_count= 3 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 1 missing_ac= ["AC-R1","AC-X"] missing_common= ["AC-G2"] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 1 ac_global= 0 ac_project= 0 ac_override= 0
 --- stderr ---
 [precheck] dispatch= deny 拒绝派发 (missing_common= ["AC-G2"])
 ```
@@ -115,7 +115,7 @@ node .opencode/plugins/scheduler/cli.mjs precheck --manifest scheduler\spec\fixt
 
 输出：
 ```text
-ac_count= 3 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-R1","AC-X","AC-G2"] missing_common= [] requires_chain= 1 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 0 ac_global= 0 ac_project= 0 ac_override= 0
+ac_count= 3 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-R1","AC-X","AC-G2"] missing_common= [] requires_chain= 1 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 1 ac_global= 0 ac_project= 0 ac_override= 0
 --- stderr ---
 [precheck] dispatch= deny 拒绝派发 (requires_chain= 1)
 ```
@@ -140,7 +140,7 @@ node .opencode/plugins/scheduler/cli.mjs precheck --manifest scheduler\spec\fixt
 
 输出：
 ```text
-ac_count= 4 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-R1","AC-X","AC-G2","AC-R2"] missing_common= [] requires_chain= 1 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 0 ac_global= 0 ac_project= 0 ac_override= 0
+ac_count= 4 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-R1","AC-X","AC-G2","AC-R2"] missing_common= [] requires_chain= 1 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 1 ac_global= 0 ac_project= 0 ac_override= 0
 --- stderr ---
 [precheck] dispatch= deny 拒绝派发 (requires_chain= 1)
 ```
@@ -152,6 +152,6 @@ ac_count= 4 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 0 missing_ac= ["AC-R1","
 
 ## 结论
 - 六次执行依次观察到：`missing_common= ["AC-X"]` 拒绝 → `missing_common= []` 允许 → 跨组 `missing_common= []` + `ac_group_split= 0` 允许 → `missing_common= ["AC-G2"]` 拒绝 → 公共 AC 带 `requires` 时 `requires_chain= 1` 拒绝 → requires 指向带 requires 的 AC 时 `requires_chain= 1` 拒绝。AC-S15 通过。
-- 终态夹具为步骤 6 状态（`ac.manifest-requires.json` / `tasks-ac-requires.json`），各步状态见 `AC-S15-step1..6.*.json` 快照。
+- 终态夹具为步骤 6 状态（`ac.manifest-requires.json` / `tasks-ac-requires.json`，与 HEAD 一致），各步状态见 `AC-S15-step1..6.*.json` 快照。
 
 verdict= PASS
