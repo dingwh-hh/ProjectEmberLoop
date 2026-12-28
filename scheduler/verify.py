@@ -15,7 +15,8 @@
   5. 按 entry.expect（{key, op, value}）比较，落盘：
        - verdicts JSON（--out）：数组，每个元素是 §12.7 的 verdict 记录（字段与
          scheduler/spec/run.schema.json 的 $defs.verdict 一致）；同一 ac_id 旧记录进 history；
-       - 原始输出证据：docs/evidence/scheduler/<ac_id>.txt（--evidence-dir 可覆盖）。
+       - 原始输出证据：docs/evidence/scheduler/<ac_id>-<run_id>.txt（--evidence-dir 可覆盖；
+         文件名含 run_id，同一 ac_id 重跑不会覆盖前一次证据）。
      ac_rev = 条目内容短哈希（条目已带 rev 字段时直接沿用；否则按条目全部内容算 7 位 sha256）。
   6. stdout 固定两行（供 CLI / 调度器解析），逐条明细走 stderr：
        verdict= pass|fail
@@ -372,13 +373,31 @@ def _git(root: Path, args: list[str]) -> str | None:
     return decode_bytes(cp.stdout).strip()
 
 
+DIRTY_EXCLUDED_PREFIXES = ("docs/evidence/", ".delegations/")
+
+
+def _is_dirty_status_line(line: str) -> bool:
+    """git status --porcelain 单行是否构成 dirty：排除 docs/evidence/** 与 .delegations/**。"""
+    if len(line) < 3:
+        return False
+    path = line[2:].lstrip()  # 跳过 XY 状态列（首行可能已被整体 strip 掉前导空格）
+    if " -> " in path:  # 重命名/复制行取新路径
+        path = path.split(" -> ", 1)[1]
+    if len(path) >= 2 and path[0] == '"' and path[-1] == '"':
+        path = path[1:-1].replace('\\"', '"').replace("\\\\", "\\")
+    norm = path.replace("\\", "/")
+    return bool(norm) and not any(norm.startswith(prefix) for prefix in DIRTY_EXCLUDED_PREFIXES)
+
+
 def git_build(root: Path) -> dict[str, Any]:
-    """build = {head: git 短 sha, dirty: git status --porcelain 是否非空}；非 git 仓库 head=unknown。"""
+    """build = {head: git 短 sha, dirty: git status --porcelain -uall 排除 docs/evidence/** 与 .delegations/** 后是否非空}；
+    非 git 仓库 head=unknown。"""
     head = _git(root, ["rev-parse", "--short=7", "HEAD"])
-    status = _git(root, ["status", "--porcelain"])
+    status = _git(root, ["status", "--porcelain", "-uall"])
+    dirty = bool(status) and any(_is_dirty_status_line(line) for line in status.splitlines())
     return {
         "head": head if head else "unknown",
-        "dirty": bool(status) if status is not None else False,
+        "dirty": dirty,
     }
 
 
@@ -587,7 +606,7 @@ def verify_entry(entry: dict[str, Any], ctx: RunContext, index: int) -> tuple[di
         "duration_ms": 0,
     }
 
-    evidence_file = ctx.evidence_dir / f"{safe_filename(ac_id)}.txt"
+    evidence_file = ctx.evidence_dir / f"{safe_filename(ac_id)}-{safe_filename(ctx.run_id)}.txt"
     verdict["output_ref"] = _output_ref(evidence_file, ctx.root)
 
     # 结构预检：command / expect 缺失时仍逐条给出 verdict（fail），不因单条坏条目中断整批。
