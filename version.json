@@ -2,15 +2,15 @@
   "schema_version": 1,
   "project": "ProjectEmberLoop",
   "branch": "main",
-  "iteration_id": "IT-000",
-  "internal_version": "v0.1.0-dev.0",
-  "next_iteration_id": "IT-001",
+  "iteration_id": "IT-001",
+  "internal_version": "v0.1.0-dev.1",
+  "next_iteration_id": "IT-002",
   "release_version": null,
   "last_released_internal_version": null,
   "rules_version": 1,
   "protocol_version": "0.1.0",
   "stage": "S8",
-  "handoff": "docs/handoff/IT-000-doc-flow.md",
-  "updated_at": "2026-12-29T13:33:46+08:00",
-  "next_action": "新会话读取 AGENTS.md、version.json 与 docs/handoff/IT-000-doc-flow.md 后开始 IT-001"
+  "handoff": "docs/handoff/IT-001-art-neon-boss.md",
+  "updated_at": "2026-12-29T19:31:33+08:00",
+  "next_action": "IT-001 已收口；执行 S8 交接与归档（索引/状态一致复核）；下一迭代 IT-002 方向待用户选择"
 }

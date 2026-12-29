@@ -2,10 +2,10 @@
 
 状态：已评审
 负责人：本人
-范围：M0 最小可玩范围（1 角色 / 3 敌人 / 1 地图 / 1 武器）内的敌人受击规则与表现；不含敌人 AI 与整局流程（见 `docs/design/combat-loop.md`）
+范围：M0 最小可玩范围（1 角色 / 3 敌人 / 1 地图 / 1 武器）内的敌人受击规则与表现（Boss 敌人 `enemy.boss_c1` / `enemy.boss_c2` 同样适用，无例外）；不含敌人 AI 与整局流程（见 `docs/design/combat-loop.md`、`docs/design/roguelike-core.md` 4.10）
 关联配置：shared/data/combat.json
 关联 proto：无
-版本：0.2.0
+版本：0.3.0
 
 ## 1. 需求摘要
 
@@ -39,6 +39,7 @@
 5. 闪白表现（EH-1）：整帧纯白覆盖；`enemies[].hitFlashMs` 为 0 时不闪白（EH-5）；闪白结束后恢复正常帧，闪白期间再次受击按新一次命中重新计时。
 6. 击退（EH-2）：命中瞬间沿子弹飞行方向位移 `weapon.knockback`（逻辑单位，1 单位 = 1 px），不随距离衰减。
 7. 死亡表现（EH-4）：死亡后立即从场上消失；死亡后不再触发受击事件，也不再进入受击帧。
+8. Boss 敌人（`enemy.boss_c1` / `enemy.boss_c2`）的受击与死亡同样适用 2.1 / 2.2，无例外（不设无敌帧）；Boss 阶段、攻击与敌方子弹见 `docs/design/roguelike-core.md` 4.10。
 
 ## 3. 数值与配置
 
@@ -48,7 +49,7 @@
 
 | 键名 | 含义 | 单位 | 上下限（schema） | 来源 |
 |---|---|---|---|---|
-| `enemies[].id` | 敌人编号（`enemy.a` / `enemy.b` / `enemy.c`） | — | 枚举 `enemy.a`–`enemy.c` | AI 初值，可调 |
+| `enemies[].id` | 敌人编号（`enemy.a` / `enemy.b` / `enemy.c`；Boss 敌人 `enemy.boss_c1` / `enemy.boss_c2`） | — | 匹配 `^enemy\.[a-z0-9_]+$`（IT-001 由枚举 `enemy.a`–`enemy.c` 放宽） | AI 初值，可调 |
 | `enemies[].maxHp` | 敌人最大生命值 | 点 | 1–9999 | AI 初值，可调 |
 | `enemies[].hitFlashMs` | 受击闪白时长（0 = 不闪白） | 毫秒 | 0–500 | AI 初值，可调 |
 | `enemies[].contactCooldownMs` | 同一敌人对玩家接触伤害的冷却（见 `combat-loop.md`） | 毫秒 | 0–60000 | AI 初值，可调 |
@@ -59,20 +60,25 @@
 | `player.contactRadius` | 玩家接触判定半径（见 `combat-loop.md`） | px（逻辑单位，1 单位 = 1 px） | 1–999 | AI 初值，可调 |
 
 - 初值现状：初值见 `shared/data/combat.json`（AI 初值，可调）。
+- `enemies[].boss` 段（阶段与攻击参数，IT-001 新增）不参与受击结算，见 `docs/design/roguelike-core.md` 6.2。
 
 ## 4. 素材清单
 
-| 资产名 | 类别 | 数量 | 画布（px） | 视角 | 命名 | 提示词关键词 | 优先级 |
+素材风格、画布、视角与命名以 `art/ART.md`（2.0.0 像素霓虹规格）与 `docs/design/roguelike-assets.md`（0.4.0）为唯一契约；下表为敌人受击帧（含 Boss 敌人）摘要。
+
+| 资产名 | 类别 | 数量 | 画布（px） | 视角 | 命名 | 提示词关键词 | 状态 |
 |---|---|---|---|---|---|---|---|
-| `enemy_a_hit_01` | 角色受击帧 | 1 张 | 512 × 512 | 俯视（top-down，8 向口径，默认朝 S） | `enemy_a_hit_01.png` | 见 `art/ART.md` §6 出图规范（写实风、无像素 LoRA、俯视） | P0 |
-| `enemy_b_hit_01` | 角色受击帧 | 1 张 | 512 × 512 | 俯视（top-down，8 向口径，默认朝 S） | `enemy_b_hit_01.png` | 见 `art/ART.md` §6 出图规范（写实风、无像素 LoRA、俯视） | P1 |
-| `enemy_c_hit_01` | 角色受击帧 | 1 张 | 512 × 512 | 俯视（top-down，8 向口径，默认朝 S） | `enemy_c_hit_01.png` | 见 `art/ART.md` §6 出图规范（写实风、无像素 LoRA、俯视） | P1 |
+| `enemy_a_hit_01` | 敌人受击帧 | 1 张 | 64 × 64 | 俯视（8 向口径，默认朝 S） | `enemy_a_hit_01.png` | 见 `art/ART.md` §6 出图规范（像素霓虹、俯视、无写实） | 已落盘（像素霓虹） |
+| `enemy_b_hit_01` | 敌人受击帧 | 1 张 | 64 × 64 | 俯视（8 向口径，默认朝 S） | `enemy_b_hit_01.png` | 见 `art/ART.md` §6 出图规范（像素霓虹、俯视、无写实） | 已落盘（像素霓虹） |
+| `enemy_c_hit_01` | 敌人受击帧 | 1 张 | 64 × 64 | 俯视（8 向口径，默认朝 S） | `enemy_c_hit_01.png` | 见 `art/ART.md` §6 出图规范（像素霓虹、俯视、无写实） | 已落盘（像素霓虹） |
+| `enemy_boss_c1_hit_01` | Boss 受击帧 | 1 张 | 128 × 128 | 俯视（8 向口径，默认朝 S） | `enemy_boss_c1_hit_01.png` | 见 `art/ART.md` §6 出图规范（像素霓虹、俯视、无写实） | 已落盘（像素霓虹，128 × 128） |
+| `enemy_boss_c2_hit_01` | Boss 受击帧 | 1 张 | 128 × 128 | 俯视（8 向口径，默认朝 S） | `enemy_boss_c2_hit_01.png` | 见 `art/ART.md` §6 出图规范（像素霓虹、俯视、无写实） | 已落盘（像素霓虹，128 × 128） |
 
 说明：
 
-- 画布与视角以 `art/ART.md` 为准（512 × 512 透明底 RGBA）；命名规则同 `art/ART.md`（全小写、下划线分隔、无空格与中文）。
-- 敌人全量素材（`enemy_a_hit_01` / `enemy_b_hit_01` / `enemy_c_hit_01`）已按写实风落盘（2026-12-28，T-GAME-ART-2），清单契约见 `docs/design/roguelike-assets.md` §7；用户 2026-12-28 裁定补齐 3 张僵尸受击帧（均 512 × 512），M0 范围（EH-3）的最低交付仍为 `enemy_a_hit_01`。
-- 闪白为整帧纯白覆盖（EH-1）：素材按正常受击帧出图，纯白覆盖由表现层叠加。
+- 画布与视角以 `art/ART.md`（2.0.0）与 `docs/design/roguelike-assets.md`（0.4.0）§7 为准：常规敌人 64 × 64、Boss 敌人 128 × 128（透明底 RGBA）；命名规则同 `art/ART.md` §5（全小写、下划线分隔、无空格与中文）。
+- 现有 3 张（`enemy_a_hit_01` / `enemy_b_hit_01` / `enemy_c_hit_01`）已按新画布同名同路径重出（64 × 64，代码引用路径不变）；Boss 2 张（`enemy_boss_c1_hit_01` / `enemy_boss_c2_hit_01`，对应 `enemy.boss_c1` / `enemy.boss_c2`）已新增落盘（128 × 128），5 张均配 `.png.import`（Godot 导入完成）；2026-12-28 的写实风出图（512 × 512）已于 2026-12-29 随 IT-001 切换像素霓虹规格（`art/ART.md` 2.0.0），不再作为新素材依据。
+- 闪白为整帧纯白覆盖（EH-1）：素材按正常受击帧出图，纯白覆盖由表现层叠加；Boss 阶段切换以表现层着色 / 闪白表达，不新增帧（`roguelike-assets.md` §7.2）。
 
 ## 5. 验收与不做
 
@@ -105,3 +111,5 @@
 |---|---|---|
 | 本人 | 2026-12-28 | 通过（状态：已评审）：玩法与范围已评审；数值仍为 AI 初值，可调 |
 | 本人 | 2026-12-28 | 变更记录：按用户裁定将素材口径统一为 512×512 并补 3 张僵尸受击帧（§4） |
+| 本人 | 2026-12-29 | 变更记录（IT-001，0.2.0 → 0.3.0）：Boss 敌人受击 / 死亡沿用本规则（§1、§2.2 第 8 条）；`enemies[].id` 放宽并注明 `boss` 段不参与受击结算（§3）；§4 素材清单同步至 `art/ART.md` 2.0.0 与 `roguelike-assets.md` 0.4.0（常规 64 × 64、Boss 128 × 128、新增 2 张 Boss 受击帧） |
+| 本人 | 2026-12-29 | 变更记录（状态同步）：§4 素材状态列改为已落盘（像素霓虹；常规 3 张 64 × 64 已重出、Boss 2 张 128 × 128 已落盘，均配 `.png.import`）；规则与数值未改 |
