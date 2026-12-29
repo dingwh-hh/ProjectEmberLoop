@@ -1,0 +1,105 @@
+{
+  "schema": "gate-waivers/v1",
+  "updated_at": "2026-12-29",
+  "description": "G9 独立 Review 历史任务豁免登记：仅豁免此处显式登记的历史 legacy 完成任务（其 review-<task_id>.json 缺失，run-<task_id>.json verdict=pass）；新任务（如 T-STAGE3A-*）不在豁免范围，仍须有 PASS 的独立 Review 记录。",
+  "waivers": [
+    {
+      "gate": "G9",
+      "task_id": "T-001",
+      "reason": "阶段 1 文档流验证历史任务（run-S1 / run-S6a / run-S6b verdict=pass），完成于独立 Review 证据落盘要求生效前，无 review-T-001.json",
+      "registered_at": "2026-12-29",
+      "registered_by": "main-agent (IT-000 gate-fix, user-approved)"
+    },
+    {
+      "gate": "G9",
+      "task_id": "T-REDISPATCH",
+      "reason": "阶段 3A 前失败重派历史任务（run-S12 verdict=pass），完成于独立 Review 证据落盘要求生效前，无 review-T-REDISPATCH.json",
+      "registered_at": "2026-12-29",
+      "registered_by": "main-agent (IT-000 gate-fix, user-approved)"
+    },
+    {
+      "gate": "G9",
+      "task_id": "T-GAME-ART-1",
+      "reason": "肉鸽核心玩法历史完成任务（run-T-GAME-ART-1 verdict=pass），完成于独立 Review 证据落盘要求生效前，无 review 文件",
+      "registered_at": "2026-12-29",
+      "registered_by": "main-agent (IT-000 gate-fix, user-approved)"
+    },
+    {
+      "gate": "G9",
+      "task_id": "T-GAME-ART-2",
+      "reason": "肉鸽核心玩法历史完成任务（run-T-GAME-ART-2 verdict=pass），完成于独立 Review 证据落盘要求生效前，无 review 文件",
+      "registered_at": "2026-12-29",
+      "registered_by": "main-agent (IT-000 gate-fix, user-approved)"
+    },
+    {
+      "gate": "G9",
+      "task_id": "T-GAME-ART-3",
+      "reason": "肉鸽核心玩法历史完成任务（run-T-GAME-ART-3 verdict=pass），完成于独立 Review 证据落盘要求生效前，无 review 文件",
+      "registered_at": "2026-12-29",
+      "registered_by": "main-agent (IT-000 gate-fix, user-approved)"
+    },
+    {
+      "gate": "G9",
+      "task_id": "T-GAME-DESIGN-1",
+      "reason": "肉鸽核心玩法历史完成任务（run-T-GAME-DESIGN-1 verdict=pass），完成于独立 Review 证据落盘要求生效前，无 review 文件",
+      "registered_at": "2026-12-29",
+      "registered_by": "main-agent (IT-000 gate-fix, user-approved)"
+    },
+    {
+      "gate": "G9",
+      "task_id": "T-GAME-DESIGN-2",
+      "reason": "肉鸽核心玩法历史完成任务（run-T-GAME-DESIGN-2 verdict=pass），完成于独立 Review 证据落盘要求生效前，无 review 文件",
+      "registered_at": "2026-12-29",
+      "registered_by": "main-agent (IT-000 gate-fix, user-approved)"
+    },
+    {
+      "gate": "G9",
+      "task_id": "T-GAME-FIX-1",
+      "reason": "肉鸽核心玩法历史完成任务（run-T-GAME-FIX-1 verdict=pass），完成于独立 Review 证据落盘要求生效前，无 review 文件",
+      "registered_at": "2026-12-29",
+      "registered_by": "main-agent (IT-000 gate-fix, user-approved)"
+    },
+    {
+      "gate": "G9",
+      "task_id": "T-GAME-FX-1",
+      "reason": "肉鸽核心玩法历史完成任务（run-T-GAME-FX-1 verdict=pass），完成于独立 Review 证据落盘要求生效前，无 review 文件",
+      "registered_at": "2026-12-29",
+      "registered_by": "main-agent (IT-000 gate-fix, user-approved)"
+    },
+    {
+      "gate": "G9",
+      "task_id": "T-GAME-IMPL-1",
+      "reason": "肉鸽核心玩法历史完成任务（run-T-GAME-IMPL-1 verdict=pass），完成于独立 Review 证据落盘要求生效前，无 review 文件",
+      "registered_at": "2026-12-29",
+      "registered_by": "main-agent (IT-000 gate-fix, user-approved)"
+    },
+    {
+      "gate": "G9",
+      "task_id": "T-GAME-IMPL-2",
+      "reason": "肉鸽核心玩法历史完成任务（run-T-GAME-IMPL-2 verdict=pass），完成于独立 Review 证据落盘要求生效前，无 review 文件",
+      "registered_at": "2026-12-29",
+      "registered_by": "main-agent (IT-000 gate-fix, user-approved)"
+    },
+    {
+      "gate": "G9",
+      "task_id": "T-S1-NOAGENT",
+      "reason": "阶段 1 调度器无 agent 历史完成任务（run-T-S1-NOAGENT verdict=pass），完成于独立 Review 证据落盘要求生效前，无 review 文件",
+      "registered_at": "2026-12-29",
+      "registered_by": "main-agent (IT-000 gate-fix, user-approved)"
+    },
+    {
+      "gate": "G9",
+      "task_id": "T-S1-SMOKE",
+      "reason": "阶段 1 调度器冒烟历史完成任务（run-T-S1-SMOKE verdict=pass），完成于独立 Review 证据落盘要求生效前，无 review 文件",
+      "registered_at": "2026-12-29",
+      "registered_by": "main-agent (IT-000 gate-fix, user-approved)"
+    },
+    {
+      "gate": "G9",
+      "task_id": "T-SCHED-FLOW-1",
+      "reason": "调度器流程历史完成任务（run-T-SCHED-FLOW-1 verdict=pass），完成于独立 Review 证据落盘要求生效前，无 review 文件",
+      "registered_at": "2026-12-29",
+      "registered_by": "main-agent (IT-000 gate-fix, user-approved)"
+    }
+  ]
+}

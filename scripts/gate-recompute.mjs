@@ -51,7 +51,14 @@ export function globToRegExp(glob) {
   return new RegExp('^' + re + '$');
 }
 
-// 枚举工作区改动（git status --porcelain -uall -z；可选 --base 追加 base...HEAD diff）
+// 临时目录（与 auto-commit.mjs FORBIDDEN_PREFIXES、walkRepo SKIP_DIRS 一致）：不纳入改动集合与影响面统计
+export const TEMP_CHANGE_PREFIXES = ['.cache/', '.delegations/'];
+function isTempChangePath(p) {
+  const n = normPath(p);
+  return TEMP_CHANGE_PREFIXES.some((pre) => n === pre.slice(0, -1) || n.startsWith(pre));
+}
+
+// 枚举工作区改动（git status --porcelain -uall -z；可选 --base 追加 base...HEAD diff；排除 .cache/ .delegations/ 临时目录）
 export function collectChangedFiles(root, base = null) {
   const map = new Map();
   const r = runGit(root, ['status', '--porcelain', '-uall', '-z']);
@@ -65,6 +72,7 @@ export function collectChangedFiles(root, base = null) {
     if (status.includes('R') || status.includes('C')) i++; // 下一段是旧路径
     p = toPosix(p);
     if (!p) continue;
+    if (isTempChangePath(p)) continue;
     map.set(p.toLowerCase(), { path: p, status });
   }
   if (base) {
@@ -73,6 +81,7 @@ export function collectChangedFiles(root, base = null) {
       for (const line of d.stdout.split(/\r?\n/)) {
         const p = line.trim();
         if (!p) continue;
+        if (isTempChangePath(p)) continue;
         const k = toPosix(p).toLowerCase();
         if (!map.has(k)) map.set(k, { path: toPosix(p), status: 'M' });
       }
@@ -270,6 +279,40 @@ function runVerdictOf(run) {
   return '';
 }
 
+// G9 历史任务豁免：仅豁免 scheduler/spec/gate-waivers.json 中显式登记、且属于历史 legacy 命名族的已完成任务；
+// 新任务（如 T-STAGE3A-*）不属于 legacy 命名族，即使写入豁免文件也不生效，仍须有 PASS 的 review 记录。
+export const G9_WAIVER_REL = 'scheduler/spec/gate-waivers.json';
+export const LEGACY_WAIVABLE_TASK_RE = /^(?:T-001|T-REDISPATCH|T-GAME-[A-Z0-9]+(?:-[A-Z0-9]+)*|T-S1-[A-Z0-9]+(?:-[A-Z0-9]+)*|T-SCHED-FLOW-1)$/;
+export function loadG9Waivers(root) {
+  const file = path.join(root, G9_WAIVER_REL);
+  const out = { found: false, file, registered: new Map(), invalid: [] };
+  const raw = readText(file);
+  if (raw === null) return out;
+  out.found = true;
+  let j;
+  try { j = JSON.parse(raw); } catch { out.invalid.push('(invalid-json)'); return out; }
+  const list = Array.isArray(j) ? j : (j && Array.isArray(j.waivers) ? j.waivers : null);
+  if (!list) { out.invalid.push('(no-waivers-array)'); return out; }
+  for (const w of list) {
+    if (!w || typeof w !== 'object') { out.invalid.push('(non-object)'); continue; }
+    const tid = String(w.task_id || '').trim();
+    const gateId = String(w.gate || 'G9').trim().toUpperCase();
+    const reason = String(w.reason || '').trim();
+    const at = String(w.registered_at || '').trim();
+    const by = String(w.registered_by || '').trim();
+    const problems = [];
+    if (!tid) problems.push('task_id');
+    if (gateId !== 'G9') problems.push('gate');
+    if (reason.length < 4) problems.push('reason');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(at)) problems.push('registered_at');
+    if (!by) problems.push('registered_by');
+    if (tid && !LEGACY_WAIVABLE_TASK_RE.test(tid)) problems.push('not-legacy-task');
+    if (problems.length) { out.invalid.push(`${tid || '?'}(${problems.join('/')})`); continue; }
+    out.registered.set(tid, { task_id: tid, gate: 'G9', reason, registered_at: at, registered_by: by });
+  }
+  return out;
+}
+
 function findingIsImportant(f) {
   if (typeof f === 'string') {
     const s = f.trim();
@@ -309,7 +352,7 @@ export function computeGate(opts = {}) {
 
   // ---------- G1 改动文件清单 ----------
   {
-    const expr = 'changed(git status --porcelain -uall) ⊆ contract.allowlist ∧ allowlist非空';
+    const expr = 'changed(git status --porcelain -uall，排除 .cache/ .delegations/ 临时目录) ⊆ contract.allowlist ∧ allowlist非空';
     if (!contract.found) gates.push(gate('G1', '改动文件清单', 'FAIL', expr, `contract=${rel(root, contractPath)} 不存在；changed=${changed.length}`, '未找到改动契约（--contract 或 .cache/iterations/<IT-###>-contract.md）'));
     else if (contract.allow.length === 0) gates.push(gate('G1', '改动文件清单', 'FAIL', expr, `contract=${rel(root, contractPath)} allow_entries=0`, '契约允许改动清单为空或无法解析'));
     else if (!changedInfo.isGit) gates.push(gate('G1', '改动文件清单', 'FAIL', expr, `git_error=${changedInfo.error}`, '非 git 仓库，无法枚举改动'));
@@ -637,7 +680,7 @@ export function computeGate(opts = {}) {
 
   // ---------- G9 独立 Review 通过 ----------
   {
-    const expr = '∀ task∈completed(遍历 docs/evidence/scheduler/run-*.json 且 verdict==pass 的 task_id): review-<task_id>.json 存在 ∧ verdict==PASS ∧ findings 无 Important/P0/P1 ∧ important_count==0';
+    const expr = '∀ task∈completed(遍历 docs/evidence/scheduler/run-*.json 且 verdict==pass 的 task_id): review-<task_id>.json 存在 ∧ verdict==PASS ∧ findings 无 Important/P0/P1 ∧ important_count==0 ∨ task∈gate-waivers.json G9 历史任务豁免(仅 legacy 任务 ID；新任务不可豁免)';
     const completedMap = new Map();
     let runNames = [];
     try { runNames = fs.readdirSync(evidenceDir).filter((n) => /^run-.*\.json$/i.test(n)).sort(); } catch { /* ignore */ }
@@ -651,9 +694,12 @@ export function computeGate(opts = {}) {
       if (!completedMap.has(key)) completedMap.set(key, n);
     }
     const completed = [...completedMap.entries()].map(([taskId, runFile]) => ({ taskId, runFile }));
+    const waivers = loadG9Waivers(root);
     const missing = [];
     const important = [];
+    const waived = [];
     for (const t of completed) {
+      if (waivers.registered.has(t.taskId)) { waived.push(t.taskId); continue; }
       const rf = path.join(evidenceDir, `review-${t.taskId}.json`);
       const j = readJson(rf);
       if (!j || typeof j !== 'object') { missing.push(t.taskId); continue; }
@@ -662,7 +708,8 @@ export function computeGate(opts = {}) {
       if (verdict !== 'PASS') important.push(`${t.taskId}(verdict=${verdict || 'empty'})`);
       else if (findings.some(findingIsImportant) || Number(j.important_count) > 0) important.push(`${t.taskId}(Important)`);
     }
-    const ev = `completed_tasks=${completed.length} reviews_ok=${completed.length - missing.length - important.length} missing=[${missing.slice(0, 8).join(',')}] important=[${important.slice(0, 8).join(',')}]`;
+    const reviewsOk = completed.length - waived.length - missing.length - important.length;
+    const ev = `completed_tasks=${completed.length} reviews_ok=${reviewsOk} waived=${waived.length}${waived.length ? ' waived_ids=[' + waived.join(',') + ']' : ''} missing=[${missing.slice(0, 8).join(',')}] important=[${important.slice(0, 8).join(',')}] waiver_file=${waivers.found ? 'found' : 'absent'} waiver_invalid=${waivers.invalid.length}${waivers.invalid.length ? ' [' + waivers.invalid.slice(0, 4).join(', ') + ']' : ''}`;
     if (completed.length === 0) gates.push(gate('G9', '独立 Review 通过', 'FAIL', expr, ev, '未找到已完成任务（run-*.json verdict=pass）'));
     else if (missing.length || important.length) gates.push(gate('G9', '独立 Review 通过', 'FAIL', expr, ev, `Review 缺失 ${missing.length} 个 / Important 阻塞 ${important.length} 个`));
     else gates.push(gate('G9', '独立 Review 通过', 'PASS', expr, ev));
@@ -876,7 +923,8 @@ const HELP = `gate-recompute.mjs — S7 收口门禁 G1–G12 自动重算（Nod
   G8  文档可读性        交接命名 IT-###-kebab.md、≤120 行、六节、含新会话开工指令、README 登记；
                         .cache/yuque 设计文档缓存按 workflow-doc-format v1.0 模板（文档版本/状态/所属域/关联文档/最后更新/负责人，顺序固定）与 <域>-kebab 命名；
                         仓库 docs/design/*.md 头部字段齐全
-  G9  独立 Review 通过  遍历所有 run-*.json 且 verdict=pass 的 task_id：review-<task_id>.json 存在、verdict=PASS、无 Important/P0/P1
+  G9  独立 Review 通过  遍历所有 run-*.json 且 verdict=pass 的 task_id：review-<task_id>.json 存在、verdict=PASS、无 Important/P0/P1；
+                        或 task 已登记于 scheduler/spec/gate-waivers.json 的 G9 历史任务豁免（仅 legacy 任务 ID，新任务不可豁免）
   G10 测试/QA 证据齐    QA 报告与 verdicts-*.json 每条含 command+exit_code+observed+output_ref(文件存在)；交接 §3 含退出码与证据路径
   G11 改动契约闭集一致  out_of_scope=0、未触及禁止改、契约含 AC-1 且 AC-1 有 pass 结论
   G12 版本/交接已更新   version.json 必需字段齐；handoff/README/设计文档 ### Iteration（docs/design 与 .cache/yuque 缓存）三处一致；next.json 存在时合法且与收尾一致

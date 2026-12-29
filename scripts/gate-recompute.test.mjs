@@ -121,7 +121,7 @@ function buildFixture(opts = {}) {
   git(repo, ['init', '-b', 'main']);
   git(repo, ['config', 'user.name', 'stage3c-test']);
   git(repo, ['config', 'user.email', 'stage3c-test@example.invalid']);
-  write(repo, '.gitignore', '.cache/\n.delegations/\n');
+  write(repo, '.gitignore', '.cache/\n');
   write(repo, 'version.json', JSON.stringify({
     schema_version: 1, project: 'ProjectEmberLoop', branch: 'devAI', iteration_id: 'IT-000',
     internal_version: 'v0.1.0-dev.0', next_iteration_id: 'IT-001', release_version: null,
@@ -264,5 +264,66 @@ test('G9: 遍历所有 run-*.json（不只 tasks 目录）→ 额外完成任务
     assert.equal(gateOf(r.json, 'G9').status, 'FAIL');
     assert.match(gateOf(r.json, 'G9').evidence, /completed_tasks=2/);
     assert.match(gateOf(r.json, 'G9').evidence, /missing=\[T-EXTRA\]/);
+  } finally { fs.rmSync(f.dir, { recursive: true, force: true }); }
+});
+
+test('G1: .delegations/ 等临时目录未跟踪文件不纳入改动集合 → G1 PASS', () => {
+  const f = buildFixture();
+  try {
+    write(f.repo, '.delegations/tmp/verify.mjs', 'export function tmpHelper() { return 1; }\n');
+    write(f.repo, '.delegations/note.md', '临时文件\n');
+    const r = runGate(f.repo);
+    assert.equal(gateOf(r.json, 'G1').status, 'PASS');
+    assert.match(gateOf(r.json, 'G1').evidence, /out_of_scope=0/);
+    assert.equal(gateOf(r.json, 'G2').status, 'PASS');
+    assert.equal(r.json.gate, 'pass', JSON.stringify(r.json.gates.filter((g) => g.status === 'FAIL')));
+  } finally { fs.rmSync(f.dir, { recursive: true, force: true }); }
+});
+
+test('G9: 已登记豁免的历史 legacy 任务缺 review → 豁免生效 G9 PASS', () => {
+  const f = buildFixture();
+  try {
+    write(f.repo, 'docs/evidence/scheduler/run-T-GAME-LEGACY-1.json', JSON.stringify({ run_id: 'T-GAME-LEGACY-1', task_id: 'T-GAME-LEGACY-1', verdict: 'pass' }, null, 2) + '\n');
+    write(f.repo, 'scheduler/spec/gate-waivers.json', JSON.stringify({
+      schema: 'gate-waivers/v1',
+      waivers: [{ gate: 'G9', task_id: 'T-GAME-LEGACY-1', reason: '历史遗留任务已完成，未落 review 记录', registered_at: '2026-12-29', registered_by: 'gate-fix-test' }],
+    }, null, 2) + '\n');
+    const r = runGate(f.repo);
+    assert.equal(gateOf(r.json, 'G9').status, 'PASS');
+    assert.match(gateOf(r.json, 'G9').evidence, /waived=1/);
+    assert.match(gateOf(r.json, 'G9').evidence, /waived_ids=\[T-GAME-LEGACY-1\]/);
+    assert.match(gateOf(r.json, 'G9').evidence, /waiver_file=found/);
+  } finally { fs.rmSync(f.dir, { recursive: true, force: true }); }
+});
+
+test('G9: 豁免已登记历史任务时，未登记豁免的新任务缺 review 仍 FAIL', () => {
+  const f = buildFixture();
+  try {
+    write(f.repo, 'docs/evidence/scheduler/run-T-GAME-OLD-1.json', JSON.stringify({ run_id: 'T-GAME-OLD-1', task_id: 'T-GAME-OLD-1', verdict: 'pass' }, null, 2) + '\n');
+    write(f.repo, 'docs/evidence/scheduler/run-T-STAGE3A-NEW.json', JSON.stringify({ run_id: 'T-STAGE3A-NEW', task_id: 'T-STAGE3A-NEW', verdict: 'pass' }, null, 2) + '\n');
+    write(f.repo, 'scheduler/spec/gate-waivers.json', JSON.stringify({
+      schema: 'gate-waivers/v1',
+      waivers: [{ gate: 'G9', task_id: 'T-GAME-OLD-1', reason: '历史遗留任务已完成，未落 review 记录', registered_at: '2026-12-29', registered_by: 'gate-fix-test' }],
+    }, null, 2) + '\n');
+    const r = runGate(f.repo);
+    assert.equal(gateOf(r.json, 'G9').status, 'FAIL');
+    assert.match(gateOf(r.json, 'G9').evidence, /waived=1/);
+    assert.match(gateOf(r.json, 'G9').evidence, /missing=\[T-STAGE3A-NEW\]/);
+  } finally { fs.rmSync(f.dir, { recursive: true, force: true }); }
+});
+
+test('G9: 新任务 T-STAGE3A-* 即使写入豁免文件也不生效（非 legacy 任务不可豁免）→ 仍 FAIL', () => {
+  const f = buildFixture();
+  try {
+    write(f.repo, 'docs/evidence/scheduler/run-T-STAGE3A-NEW.json', JSON.stringify({ run_id: 'T-STAGE3A-NEW', task_id: 'T-STAGE3A-NEW', verdict: 'pass' }, null, 2) + '\n');
+    write(f.repo, 'scheduler/spec/gate-waivers.json', JSON.stringify({
+      schema: 'gate-waivers/v1',
+      waivers: [{ gate: 'G9', task_id: 'T-STAGE3A-NEW', reason: '尝试豁免新任务', registered_at: '2026-12-29', registered_by: 'gate-fix-test' }],
+    }, null, 2) + '\n');
+    const r = runGate(f.repo);
+    assert.equal(gateOf(r.json, 'G9').status, 'FAIL');
+    assert.match(gateOf(r.json, 'G9').evidence, /waived=0/);
+    assert.match(gateOf(r.json, 'G9').evidence, /missing=\[T-STAGE3A-NEW\]/);
+    assert.match(gateOf(r.json, 'G9').evidence, /waiver_invalid=1/);
   } finally { fs.rmSync(f.dir, { recursive: true, force: true }); }
 });

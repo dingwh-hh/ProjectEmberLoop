@@ -1,0 +1,8 @@
+AC: AC-1
+result: pass
+command: node scripts/gate-recompute.mjs
+exit_code: 0
+observed: gate= pass; summary: pass=12 fail=0 skip=0; G1-G12 all PASS
+receipt: docs/evidence/scheduler/gate-recompute-IT-000-gate-fix.json
+tests: node --test scripts/gate-recompute.test.mjs scripts/auto-commit.test.mjs -> tests 16 pass 16 fail 0 exit_code 0
+counterexample: temporarily move scheduler/spec/gate-waivers.json away -> gate= fail exit_code= 1 G9 FAIL missing=14 waived=0 (file restored)

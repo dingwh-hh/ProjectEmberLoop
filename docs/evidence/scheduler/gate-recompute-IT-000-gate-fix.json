@@ -1,0 +1,101 @@
+{
+  "schema": "gate-recompute/v1",
+  "generated_at": "2026-12-29T08:38:52.430Z",
+  "root": "D:/dingwenhao/workbuddy/游戏服务器/Project/ProjectEmberLoop",
+  "iteration_id": "IT-000",
+  "contract": ".cache/iterations/IT-000-contract.md",
+  "contract_path_checked": "D:/dingwenhao/workbuddy/游戏服务器/Project/ProjectEmberLoop/.cache/iterations/IT-000-contract.md",
+  "gate": "pass",
+  "exit_code": 0,
+  "summary": {
+    "pass": 12,
+    "fail": 0,
+    "skip": 0
+  },
+  "gates": [
+    {
+      "id": "G1",
+      "name": "改动文件清单",
+      "status": "PASS",
+      "expression": "changed(git status --porcelain -uall，排除 .cache/ .delegations/ 临时目录) ⊆ contract.allowlist ∧ allowlist非空",
+      "evidence": "changed=5 allowlist=6 out_of_scope=0 files=[docs/evidence/scheduler/AC-1-IT-000-gate-fix.txt, docs/evidence/scheduler/gate-recompute-IT-000-gate-fix.json, scheduler/spec/gate-waivers.json, scripts/gate-recompute.mjs, scripts/gate-recompute.test.mjs]"
+    },
+    {
+      "id": "G2",
+      "name": "影响面覆盖",
+      "status": "PASS",
+      "expression": "symbols(changed code) 的消费方 ⊆ contract.影响面(impactFiles)",
+      "evidence": "symbols=222 consumer_pairs=710 impact_listed=136 uncovered=0"
+    },
+    {
+      "id": "G3",
+      "name": "常量一致性",
+      "status": "PASS",
+      "expression": "∀ c∈{COLS,ROWS,CELL_SIZE,MOVE_LIMIT,TILE_TYPES}: distinct(values in code/config/AC) ≤ 1；无定义时核对等价 map.width×map.height(配置=设计文档) 与 qa-triggers 声明",
+      "evidence": "five_constants_defined=0; equivalent map.width×map.height config=960x540 == design=960x540; qa-triggers_declared=[]"
+    },
+    {
+      "id": "G4",
+      "name": "规则版本",
+      "status": "PASS",
+      "expression": "rule_changed = changed ∩ rulePatterns(qa-triggers 除 rules-version 外的 patterns)；rule_changed≠∅ ⇒ rules_version > baseline(HEAD:version.json).rules_version；且交接声明 rules_version == version.json.rules_version",
+      "evidence": "rule_changed=0; baseline=1(HEAD:version.json); current=1; declared_in_handoff=1; rule_patterns=16"
+    },
+    {
+      "id": "G5",
+      "name": "QA 结论",
+      "status": "PASS",
+      "expression": "∃ qa-full-*.json: regression==pass ∨ (exit_code==0 ∧ failed==0 ∧ total>0)，且 output_ref 存在并含 regression= pass/exit_code: 0",
+      "evidence": "reports=1 latest=qa-full-T-STAGE3A-QA-FULL.json regression=pass exit_code=0 failed=0 passed=47/47 output_ref=exists"
+    },
+    {
+      "id": "G6",
+      "name": "编号连续性",
+      "status": "PASS",
+      "expression": "handoff 文件/README 索引/version.json 的 IT-### 集合 == {000..iteration_id}，无跳号无重号，next_iteration_id == iteration_id+1",
+      "evidence": "iteration=IT-000 next=IT-001 handoff_ids=[0] readme_ids=[0] gaps=0 duplicates=0"
+    },
+    {
+      "id": "G7",
+      "name": "验证债",
+      "status": "PASS",
+      "expression": "∀ debt∈{待 CI 验证,待人工看截图,未覆盖（待人工,验证债未清}: 命中项须位于设计文档 ### Open 或交接 §遗留与风险，或有豁免登记",
+      "evidence": "debt_hits=0 registered=0 unregistered=0 exempt=yes"
+    },
+    {
+      "id": "G8",
+      "name": "文档可读性",
+      "status": "PASS",
+      "expression": "交接: docs/handoff/IT-###-<kebab>.md ∧ ≤120 行 ∧ 六节齐全 ∧ 含新会话开工指令 ∧ README 索引登记；语雀设计文档缓存 .cache/yuque/*.md: workflow-doc-format v1.0 生命周期模板头 文档版本/状态/所属域/关联文档/最后更新/负责人（顺序固定）∧ 命名 <域>-kebab；仓库 docs/design/*.md: 头部含 状态/负责人/范围/版本 字段",
+      "evidence": "handoff=docs/handoff/IT-000-doc-flow.md lines=70 sections=6/6 open_cmd=yes design_docs=5/5 yuque_design_docs=1/1"
+    },
+    {
+      "id": "G9",
+      "name": "独立 Review 通过",
+      "status": "PASS",
+      "expression": "∀ task∈completed(遍历 docs/evidence/scheduler/run-*.json 且 verdict==pass 的 task_id): review-<task_id>.json 存在 ∧ verdict==PASS ∧ findings 无 Important/P0/P1 ∧ important_count==0 ∨ task∈gate-waivers.json G9 历史任务豁免(仅 legacy 任务 ID；新任务不可豁免)",
+      "evidence": "completed_tasks=16 reviews_ok=2 waived=14 waived_ids=[T-001,T-REDISPATCH,T-GAME-ART-1,T-GAME-ART-2,T-GAME-ART-3,T-GAME-DESIGN-1,T-GAME-DESIGN-2,T-GAME-FIX-1,T-GAME-FX-1,T-GAME-IMPL-1,T-GAME-IMPL-2,T-S1-NOAGENT,T-S1-SMOKE,T-SCHED-FLOW-1] missing=[] important=[] waiver_file=found waiver_invalid=0"
+    },
+    {
+      "id": "G10",
+      "name": "测试/QA 证据齐",
+      "status": "PASS",
+      "expression": "QA 报告含 command+exit_code+output_ref(文件含关键输出/退出码)；verdicts-*.json 每条含 command+exit_code+observed+output_ref(文件存在)；交接 §验证与证据 含退出码与证据路径",
+      "evidence": "qa_reports=1 verdict_files=22 records=52 triple_ok=52/52 handoff_triple=yes"
+    },
+    {
+      "id": "G11",
+      "name": "改动契约闭集一致",
+      "status": "PASS",
+      "expression": "contract 存在 ∧ changed ⊆ allowlist(out_of_scope=0) ∧ changed ∩ forbidden=∅ ∧ contract 含 AC-1 ∧ AC-1 有 pass 结论",
+      "evidence": "out_of_scope=0 forbidden_touched=0 allowlist=6 forbidden_list=12 has_AC-1=true ac1_pass=true"
+    },
+    {
+      "id": "G12",
+      "name": "版本/交接已更新",
+      "status": "PASS",
+      "expression": "version.json 可解析且必需字段齐；handoff 存在且与 README 索引/设计文档 ### Iteration（docs/design/*.md 与 .cache/yuque/*.md 语雀缓存）的 IT-### 三处一致；.cache/loop/next.json 存在时字段合法且 next_stage 与交接「下一次应复制阶段」一致",
+      "evidence": "version_ok=true iteration=IT-000 handoff=docs/handoff/IT-000-doc-flow.md readme_row=yes iteration_entry=yes(.cache/yuque/system-doc-flow-smoke.md) next_json=absent"
+    }
+  ]
+}
