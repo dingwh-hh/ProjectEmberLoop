@@ -1,6 +1,8 @@
 # 敌人受击（enemy-hit）
 
-状态：已评审
+> **已废止（2026-12-29）**：本文已被 `docs/design/enemy-hurt.md` 取代，仅作历史留档；正文全部口径不再生效（含「受击是否带击退（暂按无击退）」、单帧 `enemy_b_hit_01` 素材清单等），一律以 `docs/design/enemy-hurt.md`（0.4.0）为准。
+
+状态：已废止（被 `docs/design/enemy-hurt.md` 取代）
 负责人：策划段（编排器起草，人评审）
 范围：敌人被玩家子弹击中后的掉血、死亡判定与受击反馈；不含服务端逻辑
 关联配置：shared/data/combat.json

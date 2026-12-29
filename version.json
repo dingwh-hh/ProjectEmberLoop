@@ -2,15 +2,15 @@
   "schema_version": 1,
   "project": "ProjectEmberLoop",
   "branch": "main",
-  "iteration_id": "IT-001",
-  "internal_version": "v0.1.0-dev.1",
-  "next_iteration_id": "IT-002",
+  "iteration_id": "IT-002",
+  "internal_version": "v0.1.0-dev.2",
+  "next_iteration_id": "IT-003",
   "release_version": null,
   "last_released_internal_version": null,
   "rules_version": 1,
   "protocol_version": "0.1.0",
-  "stage": "S8",
-  "handoff": "docs/handoff/IT-001-art-neon-boss.md",
-  "updated_at": "2026-12-29T19:31:33+08:00",
-  "next_action": "IT-001 已收口；执行 S8 交接与归档（索引/状态一致复核）；下一迭代 IT-002 方向待用户选择"
+  "stage": "idle",
+  "handoff": "docs/handoff/IT-002-art-animation.md",
+  "updated_at": "2026-12-29T20:47:33+08:00",
+  "next_action": "下一迭代 IT-003 方向待用户拍板（候选见 docs/handoff/IT-002-art-animation.md §5，首推：章末 Boss 战程序实现 L2）"
 }

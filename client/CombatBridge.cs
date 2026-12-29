@@ -21,7 +21,10 @@ public partial class CombatBridge : RefCounted
     private const float WallMargin = 70f;
 
     private RoguelikeConfig? _rogueConfig;
+    private CombatConfig? _combatConfig;
     private RoguelikeRun? _run;
+    private readonly Dictionary<EnemyState, int> _enemyUids = new();
+    private int _nextEnemyUid = 1;
     private int _mapWidth;
     private int _mapHeight;
     private int _contactRadius;
@@ -59,6 +62,7 @@ public partial class CombatBridge : RefCounted
         CombatConfig combat = CombatConfig.Load(Path.Combine(dataDir, "combat.json"));
         RoguelikeConfig rogue = RoguelikeConfig.Load(Path.Combine(dataDir, "roguelike.json"));
         _rogueConfig = rogue;
+        _combatConfig = combat;
         _run = new RoguelikeRun(rogue, combat, seed);
         _mapWidth = combat.Map.Width;
         _mapHeight = combat.Map.Height;
@@ -370,6 +374,118 @@ public partial class CombatBridge : RefCounted
     public int EnemyMaxHp(int index) => RequireRun().Enemies[index].MaxHp;
 
     public bool EnemyFlashing(int index) => RequireRun().Enemies[index].HitFlashRemainingMs > 0f;
+
+    // ---------- presentation-only read-only queries (IT-002) ----------
+
+    /// <summary>Auto-aim horizontal direction (same rule as RoguelikeRun's nearest alive enemy; (1, 0) with no target). Read-only.</summary>
+    public float AimDirX()
+    {
+        (float dirX, _) = ComputeAimDirection();
+        return dirX;
+    }
+
+    /// <summary>Auto-aim vertical direction (same rule as RoguelikeRun's nearest alive enemy; (1, 0) with no target). Read-only.</summary>
+    public float AimDirY()
+    {
+        (_, float dirY) = ComputeAimDirection();
+        return dirY;
+    }
+
+    /// <summary>Remaining hit-flash milliseconds for the enemy at <paramref name="index"/> (read-only).</summary>
+    public float EnemyHitFlashRemainingMs(int index) => RequireRun().Enemies[index].HitFlashRemainingMs;
+
+    /// <summary>Configured hit-flash duration for the enemy at <paramref name="index" /> (0 = no white overlay). Read-only.</summary>
+    public int EnemyHitFlashMs(int index)
+    {
+        string enemyId = RequireRun().Enemies[index].Id;
+        if (_combatConfig is not null)
+        {
+            foreach (EnemyConfig enemy in _combatConfig.Enemies)
+            {
+                if (string.Equals(enemy.Id, enemyId, StringComparison.Ordinal))
+                {
+                    return enemy.HitFlashMs;
+                }
+            }
+        }
+
+        return 0;
+    }
+
+    /// <summary>Stable per-instance uid assigned by the bridge (survives list index shifts as enemies die).</summary>
+    public int EnemyUid(int index)
+    {
+        RoguelikeRun run = RequireRun();
+        EnemyState enemy = run.Enemies[index];
+        if (_enemyUids.Count > run.Enemies.Count + 16)
+        {
+            PruneEnemyUids(run);
+        }
+
+        if (!_enemyUids.TryGetValue(enemy, out int uid))
+        {
+            uid = _nextEnemyUid++;
+            _enemyUids[enemy] = uid;
+        }
+
+        return uid;
+    }
+
+    private (float DirX, float DirY) ComputeAimDirection()
+    {
+        RoguelikeRun run = RequireRun();
+        EnemyState? target = null;
+        float bestSquared = float.MaxValue;
+        foreach (EnemyState enemy in run.Enemies)
+        {
+            if (enemy.IsDead)
+            {
+                continue;
+            }
+
+            float dx = enemy.X - run.Player.X;
+            float dy = enemy.Y - run.Player.Y;
+            float squared = dx * dx + dy * dy;
+            if (squared < bestSquared)
+            {
+                bestSquared = squared;
+                target = enemy;
+            }
+        }
+
+        if (target is null)
+        {
+            return (1f, 0f);
+        }
+
+        float tx = target.X - run.Player.X;
+        float ty = target.Y - run.Player.Y;
+        float dist = MathF.Sqrt(tx * tx + ty * ty);
+        return dist > MinDistance ? (tx / dist, ty / dist) : (1f, 0f);
+    }
+
+    private void PruneEnemyUids(RoguelikeRun run)
+    {
+        var alive = new HashSet<EnemyState>();
+        foreach (EnemyState enemy in run.Enemies)
+        {
+            alive.Add(enemy);
+        }
+
+        var stale = new List<EnemyState>();
+        foreach (EnemyState key in _enemyUids.Keys)
+        {
+            if (!alive.Contains(key))
+            {
+                stale.Add(key);
+            }
+        }
+
+        foreach (EnemyState key in stale)
+        {
+            _enemyUids.Remove(key);
+        }
+    }
 
     public int BulletCount() => RequireRun().Bullets.Count;
 

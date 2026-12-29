@@ -5,7 +5,7 @@
 范围：俯视角 2D 肉鸽射击玩法的核心循环、房间制关卡与 Chapter 结构、章末 Boss 战（Boss 房与 Boss 敌人）、经验 / 升级 / 三选一技能、技能池、地面 buff 点、金币与商人（买武器 / 升级武器）、武器、失败与重开；数值均为 AI 初值，可调；不含美术资源、界面与服务端联机
 关联配置：shared/data/roguelike.json、shared/data/combat.json
 关联 proto：无
-版本：0.3.0
+版本：0.3.1
 
 ## 1. 需求摘要
 
@@ -27,7 +27,7 @@
 | `docs/design/enemy-hurt.md` | 命中扣血、闪白、击退、死亡 | 原样复用，不改规则；Boss 同样适用（不设无敌帧、击退不衰减、致死即死） |
 | `shared/data/combat.json` | `enemies[]` 基础生命 / 速度 / 接触伤害 / 冷却（含 Boss 敌人 `enemy.boss_c1` / `enemy.boss_c2` 及其 `boss` 段）；`map.width`、`map.height`；`player.maxHp`、`player.moveSpeed`、`player.contactRadius` | 原声明「只读取，不改动」自 IT-001 起改写：允许在 `enemies[]` 新增 2 条 Boss 敌人与 `boss` 段并递增 `version`（3 → 4，见第 6 章）；其余键不改动，本玩法只读取；房间倍率叠加在基础数值上（见 4.2） |
 | `shared/data/roguelike.json` + `shared/data/roguelike.schema.json` | chapter / room / skill / buff / merchant / weapon / enemyRewards / run 配置 | 本玩法配置；IT-001 新增 2 间 Boss 房与 2 条 Boss 奖励并递增 `version`（1 → 2，见第 6 章）；所有可调参数见第 6 章 |
-| `docs/design/roguelike-assets.md` | 素材唯一命名 / 路径 / 画布 / 视角契约（0.4.0，共 45 张）；美术风格见 `art/ART.md`（2.0.0 像素霓虹规格） | Boss 素材 `enemy_boss_c1_hit_01` / `enemy_boss_c2_hit_01`（128 × 128）见其 §7.2；素材清单见第 7 章 |
+| `docs/design/roguelike-assets.md` | 素材唯一命名 / 路径 / 画布 / 视角契约（0.5.0，共 460 张：IT-001 45 张 + IT-002 新增 415 张，已于 2026-12-29 S4 全部落盘）；美术风格见 `art/ART.md`（3.0.0 像素霓虹规格） | Boss 素材（旧固定名兼容别名 `enemy_boss_c1_hit_01` / `enemy_boss_c2_hit_01`，128 × 128；8 向动画帧 `enemy_boss_c<n>_<state>_<dir>_<NN>`）见其 §7.2；素材清单见第 7 章 |
 
 ## 3. 状态与数据
 
@@ -77,6 +77,7 @@
 - RG-2：进入房间即触发该房间内容：`battle` / `elite` 按 4.2 刷怪；`boss` 按 4.10 刷出 Boss；`shop` 不刷怪（见 4.7）。
 - RG-3：`battle` / `elite` / `boss` 房间的全部敌人死亡即房间清空，出口门开启；`shop` 房间门默认开启。
 - RG-4：门开启后，玩家中心与 `rooms[].exit` 坐标距离 ≤ `run.doorRadius` 即进入下一间；走完最后一个 Chapter 最后一间房（Boss 房）的出口即通关（见 4.9、4.10）。
+- 注（IT-002，纯表现映射）：章节主题门为纯表现映射：门绘制在 `rooms[].exit` 中心（`DoorOpen = false` 画 `door_<theme>_closed.png`、`DoorOpen = true` 画 `door_<theme>_open.png`，主题按当前章节 `street` / `subway`），进入判定仍按 RG-4 距离 ≤ `run.doorRadius`，规则不变（门素材见 `docs/design/roguelike-assets.md` §8.3、`art/ART.md` §2.6）。
 
 ### 4.2 Chapter 与房间制关卡
 
@@ -197,7 +198,7 @@
 #### 4.10.3 阶段
 
 - RG-20（两阶段）：Boss 有阶段 1 / 阶段 2。进入时为阶段 1；一次受击结算后，若 Boss 生命 > 0 且 ≤ 当前最大生命（房间倍率后）× `boss.phase2HpPercent` / 100（向下取整），同一 tick 立即进入阶段 2。
-  - 无无敌帧、不暂停受击判定：阶段切换沿用 `enemy-hurt.md`（存活期间每一发命中都按 2.1 结算）；阶段只切换一次，阶段 2 不回退；表现层以着色 / 闪白表达，不新增帧（见 `roguelike-assets.md` §7.2）。
+  - 无无敌帧、不暂停受击判定：阶段切换沿用 `enemy-hurt.md`（存活期间每一发命中都按 2.1 结算）；阶段只切换一次，阶段 2 不回退；表现层以着色 / 闪白表达，不新增阶段专用帧（见 `roguelike-assets.md` §7.2；IT-002 起 Boss 受击帧按 8 向 `hit` 3 帧出图，见 `art/ART.md` §2.4）。
   - 单次受击后生命 ≤ 0 → 直接死亡，不进入阶段 2（EX-18）。
 - RG-21（阶段差异）：阶段 1 按 `boss.phase1Attacks` 数组顺序循环攻击；阶段 2 按 `boss.phase2Attacks` 数组顺序循环攻击（同名字段取各自条目值，弹幕密度与速度由配置表达）。
 
@@ -400,23 +401,28 @@ Boss 房与奖励初值（`shared/data/roguelike.json`，AI 初值，可调）�
 
 ## 7. 素材清单
 
-素材按 `art/ART.md` 2.0.0 像素霓虹规格（原生像素小画布、深底霓虹色板）；素材名、路径、画布尺寸、视角与命名以 `docs/design/roguelike-assets.md`（0.4.0）为唯一契约，共 45 张：现有 21 张按新画布同名同路径重出 + 新增 24 张（Boss 敌人 2 张、场景图块 10 张、界面素材 12 张）。现状（2026-12-29，IT-001 交付后）：45 张已全部按像素霓虹画布落盘于 `client/Art/Sprites/`（21 张同名同路径重出 + 24 张新增，均配 `.png.import`，Godot 导入完成，`missing_import= 0`）；代码引用路径不变。
+素材按 `art/ART.md` 3.0.0 像素霓虹规格（原生像素小画布、深底霓虹色板、俯视 90° 8 向）；素材名、路径、画布尺寸、视角、帧数与锚点以 `docs/design/roguelike-assets.md`（0.5.0）为唯一契约：现状 **460 张**已全部按像素霓虹画布落盘于 `client/Art/Sprites/`（IT-001 45 张：21 张同名同路径重出 + 24 张新增；IT-002 新增 415 张：8 向动画帧 408 + 章节主题门 4 + 手部武器小图 3，已于 2026-12-29 S4 落盘），均配 `.png.import`，`png_files= 460`、`missing_import= 0`；旧固定名 7 张保留为兼容别名；4 张装饰图块已按俯视口径同名重出落盘（程序化 PIL `art/scripts/draw_tiles_decor.py`）。
 
 | 资产类别 | 数量 | 画布（px） | 视角 | 命名 | 状态 / 优先级 |
 |---|---|---|---|---|---|
 | 技能图标（`skill_<effect>`） | 10 张 | 32 × 32 | 正面图标 | `skill_<effect>.png` | 已落盘（像素霓虹） |
 | buff 图标（`buff_<effect>`） | 3 张 | 32 × 32 | 正面图标 | `buff_<effect>.png` | 已落盘（像素霓虹） |
-| 商人 `merchant_idle_01` | 1 张 | 64 × 64 | 俯视（8 向，默认朝 S） | `merchant_idle_01.png` | 已落盘（像素霓虹） |
-| 主角 `player_idle_01` | 1 张 | 64 × 64 | 俯视（8 向，默认朝 S） | `player_idle_01.png` | 已落盘（像素霓虹） |
-| 武器（`weapon_<id>`） | 3 张 | 64 × 32 | 侧面（枪口朝右） | `weapon_<id>.png` | 已落盘（像素霓虹） |
-| 常规敌人（`enemy_<x>_hit_01`） | 3 张 | 64 × 64 | 俯视（8 向，默认朝 S） | `enemy_a_hit_01.png` / `enemy_b_hit_01.png` / `enemy_c_hit_01.png` | 已落盘（像素霓虹） |
-| Boss 敌人（`enemy_boss_c<n>_hit_01`） | 2 张 | 128 × 128 | 俯视（8 向，默认朝 S） | `enemy_boss_c1_hit_01.png`（`enemy.boss_c1`）、`enemy_boss_c2_hit_01.png`（`enemy.boss_c2`） | 已落盘（像素霓虹，128 × 128） |
-| 场景图块（`tile_<theme>_<kind>_<NN>`） | 10 张 | 32 × 32 | 俯视（正上方 90°） | `tile_<theme>_<kind>_<NN>.png`（`<theme>` = `street` / `subway` 各 5 张） | 已落盘（像素霓虹） |
+| 商人 `merchant_idle_01` | 1 张 | 64 × 64 | 俯视（默认朝 S；本轮不参与 8 向） | `merchant_idle_01.png` | 已落盘（像素霓虹） |
+| 主角旧固定名兼容别名 `player_idle_01` | 1 张 | 64 × 64 | 俯视（默认朝 S） | `player_idle_01.png` | 已落盘（兼容别名，非渲染主路径） |
+| 主角动画帧（8 向 idle / walk） | 48 张 | 64 × 64 | 俯视 90°（8 向逐向独立帧） | `player_<state>_<dir>_<NN>.png`（`<state>` = idle / walk） | 48 张已落盘（像素霓虹；idle 16 + walk 32） |
+| 武器大图（`weapon_<id>`） | 3 张 | 64 × 32 | 侧面（枪口朝右） | `weapon_<id>.png` | 已落盘（像素霓虹） |
+| 手部武器小图（`weapon_<id>_hand`） | 3 张 | 16 × 16 | 侧面（枪口朝右，握把锚点 `(4, 8)`） | `weapon_<id>_hand.png` | 3 张已落盘（像素霓虹） |
+| 常规敌人旧固定名兼容别名（`enemy_<x>_hit_01`） | 3 张 | 64 × 64 | 俯视（默认朝 S） | `enemy_a_hit_01.png` / `enemy_b_hit_01.png` / `enemy_c_hit_01.png` | 已落盘（兼容别名，非渲染主路径） |
+| 常规敌人动画帧（8 向 idle / walk / hit） | 216 张（3 种 × 72） | 64 × 64 | 俯视 90°（8 向逐向独立帧） | `enemy_<x>_<state>_<dir>_<NN>.png` | 216 张已落盘（像素霓虹；每种 idle 16 + walk 32 + hit 24） |
+| Boss 敌人旧固定名兼容别名（`enemy_boss_c<n>_hit_01`） | 2 张 | 128 × 128 | 俯视（默认朝 S） | `enemy_boss_c1_hit_01.png`（`enemy.boss_c1`）、`enemy_boss_c2_hit_01.png`（`enemy.boss_c2`） | 已落盘（像素霓虹，128 × 128；兼容别名） |
+| Boss 敌人动画帧（8 向 idle / walk / hit） | 144 张（2 只 × 72） | 128 × 128 | 俯视 90°（8 向逐向独立帧） | `enemy_boss_c<n>_<state>_<dir>_<NN>.png` | 144 张已落盘（像素霓虹；每只 idle 16 + walk 32 + hit 24） |
+| 章节主题门（`door_<theme>_<state>`） | 4 张 | 64 × 64 | 俯视 90°（右墙门） | `door_<theme>_closed.png` / `door_<theme>_open.png` | 4 张已落盘（像素霓虹） |
+| 场景图块（`tile_<theme>_<kind>_<NN>`） | 10 张 | 32 × 32 | 俯视（正上方 90°） | `tile_<theme>_<kind>_<NN>.png`（`<theme>` = `street` / `subway` 各 5 张） | 已落盘（像素霓虹）；decor 4 张已按俯视口径同名重出落盘 |
 | 界面素材（`ui_<page>_<element>`） | 12 张 | 16 × 16 至 160 × 128（边长为 8 的整数倍） | 正面 | `ui_<page>_<element>.png`（含 Boss 血条 `ui_hud_boss_bar_frame` / `ui_hud_boss_bar_fill`） | 已落盘（像素霓虹） |
-| 合计 | 45 张 | — | — | — | 已全部落盘（45 张，像素霓虹；21 张重出 + 24 张新增） |
+| 合计 | 460 张 | — | — | — | 460 张已落盘（IT-001 45 张 + IT-002 新增 415 张） |
 
-- 路径与 `.import` 配对、命名细则、Boss 阶段表现（表现层着色 / 闪白表达，不新增帧）见 `docs/design/roguelike-assets.md` §2、§7.2、§10；提示词关键词见 `art/ART.md` §6 出图规范（像素霓虹）。
-- 素材重出与新增 24 张已落盘（2026-12-29，45 张均配 `.png.import`，实测见 `docs/evidence/art/it-001-acceptance.md`）；`pixel-art-xl` 许可证待确认见第 9 章 Q-14。
+- 路径与 `.import` 配对、命名细则、Boss 阶段表现（表现层着色 / 闪白表达，不新增阶段专用帧）见 `docs/design/roguelike-assets.md` §2、§7.2、§10；出图规范见 `art/ART.md` §6（IT-002 起角色 / 敌人 / Boss 帧、章节主题门、手部武器小图走程序化 PIL，见 `art/ART.md` §6.2）。
+- 素材重出与新增 24 张已落盘（2026-12-29，45 张均配 `.png.import`，实测见 `docs/evidence/art/it-001-acceptance.md`）；IT-002 新增 415 张与 4 张 decor 重出已于 2026-12-29 S4 落盘（合计 460 张，`missing_import= 0`，实测见 `docs/design/roguelike-assets.md` §12 与 `.cache/evidence/IT-002/acceptance-assets.txt`）；`pixel-art-xl` 许可证待确认见第 9 章 Q-14。
 
 ## 8. 验收与不做
 
@@ -431,7 +437,7 @@ Boss 房与奖励初值（`shared/data/roguelike.json`，AI 初值，可调）�
 | AC-R2（契约） | 执行 AC-R2 命令 | `cfg_exists= 1`、`schema_exists= 1`、`schema_errors= 0` |
 | AC-R3（契约） | 执行 AC-R3 命令 | `missing_fields= 0` |
 | AC-R4（契约） | 执行 AC-R4 命令 | `forbidden_hits= 0` |
-| AC-A2 / AC-A4（契约·素材清单 0.4.0） | 在仓库根执行 `docs/design/roguelike-assets.md` §12.1 的 AC-A2、AC-A4 命令 | `total_45= 1`、`enemy_listed= 1`、`boss_listed= 1` |
+| AC-A2 / AC-A4（契约·素材清单 0.5.0） | 在仓库根执行 `docs/design/roguelike-assets.md` §12.1 的 AC-A2、AC-A4 命令 | `total_460= 1`、`enemy_listed= 1`、`boss_listed= 1` |
 | AC-A8（契约·Boss 画布 128 × 128，素材已落盘） | 在仓库根执行 `docs/design/roguelike-assets.md` §12.1 的 AC-A8 命令 | `boss_128= 2` |
 | AC-B1（正常·Boss 设计口径，本轮可复跑） | 在仓库根执行 §8.3 的 AC-B1 命令 | `boss_room= 1`、`boss_ids= 1`、`boss_phase= 1`、`boss_reward_relax= 1`、`old_slogan_hits= 0` |
 | AC-B2（正常·Boss 房进入 / 击杀 / 通关，下一轮实现后） | 在仓库根执行 `dotnet test client\Core.Tests\Core.Tests.csproj --filter "FullyQualifiedName~Boss"`（或实机进入 `room.c1_boss`） | 进入 `room.c1_boss` 第 1 个 tick 刷出 1 只 `enemy.boss_c1`（出生点 480, 135、HP 900）；击杀后房间清空、门开启；走出口进入 `chapter.2` 第 1 间；击杀 `enemy.boss_c2` 后走出口判通关（`RunOutcome= Won`） |
@@ -443,7 +449,7 @@ Boss 房与奖励初值（`shared/data/roguelike.json`，AI 初值，可调）�
 
 ### 8.2 不做
 
-- 不做界面程序与音效（界面素材已纳入 `docs/design/roguelike-assets.md` 0.4.0 契约共 12 张，渲染接入与场景图块布局属下一轮程序实现；音效归音频方案）。
+- 不做界面程序与音效（界面素材已纳入 `docs/design/roguelike-assets.md` 0.5.0 契约共 12 张，界面渲染接入属后续程序实现；场景图块布局与章节主题门属 IT-002 表现层实现，见 `art/ART.md` 3.0.0 §4.3；音效归音频方案）。
 - 不做局外永久成长、解锁、图鉴与存档（每局重置，跨局不保留）。
 - 不做服务端联机、登录、上分、排行与多人玩法（服务器不跑战斗）。
 - 不做多角色（仅 1 名人类主角）。
@@ -494,3 +500,4 @@ python -c "t=open('docs/design/roguelike-core.md',encoding='utf-8').read(); prin
 | 本人 | 2026-12-29 | 变更记录（IT-001，0.2.0 → 0.3.0）：新增章末 Boss 战——`boss` 房类型、Boss 敌人 `enemy.boss_c1` / `enemy.boss_c2`（两阶段 / 4 种攻击 / 奖励 / 确定性）、配置键与 schema 放宽点、异常流程 EX-16 ~ EX-22、素材清单与验收同步至 `roguelike-assets.md` 0.4.0（45 张、Boss 128 × 128）、Q-11 改已裁定（Boss 战纳入本版）、登记 Q-14 许可证遗留（§2、§4.4、§4.10、§5、§6、§7、§8、§9） |
 | 本人 | 2026-12-29 | 变更记录（状态同步）：§7 素材清单状态列改为已落盘（45 张像素霓虹，均配 `.png.import`）；§8 验收说明同步为 AC-A8 已成立；玩法规则与数值未改 |
 | 本人 | 2026-12-29 | IT-001 收口：像素霓虹美术切换（`art/ART.md` 2.0.0、`roguelike-assets.md` 0.4.0，45 张素材 + 管线脚本落盘）与章末 Boss 战设计（本文件 0.3.0）；S5 复审通过 P0/P1=0；S6 qa-scoped 通过 10/10；G1–G12 通过；internal_version v0.1.0-dev.1 |
+| 本人 | 2026-12-29 | 变更记录（IT-002，0.3.0 → 0.3.1）：仅同步引用口径——§2 / §7 素材契约指向 `roguelike-assets.md` 0.5.0 与 `art/ART.md` 3.0.0（新增 8 向动画帧 408 + 章节主题门 4 + 手部武器小图 3，合计 460 张待 S4 落盘）；§4.1 RG-4 旁注章节主题门纯表现映射（门绘制在 `rooms[].exit` 中心，进入判定仍按 RG-4 距离 ≤ `run.doorRadius`，规则不变）；§4.10.3 / §8.1 / §8.2 引用同步；规则、数值、配置键与 schema 未改 |
