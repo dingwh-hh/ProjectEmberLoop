@@ -1,0 +1,30 @@
+# AC-STAGE3A-REGRESSION 回归检查（2026-12-29T06:07:30.003Z）
+
+command: node .opencode\plugins\scheduler\cli.mjs ac-lint --manifest scheduler/spec/ac.manifest.json
+## ac-lint 输出
+ac_lint= pass empty_desc= 0 incomplete_ac= 0 ac_count= 35 ac_global= 26 ac_project= 9 ac_override= 0
+exit_code: 0
+command: node .opencode\plugins\scheduler\cli.mjs flow-check
+## flow-check 输出
+flow_checked= 10
+flow_violations= 10
+flow_ok= 0
+task_id= T-GAME-ART-1 missing= 独立审查,实机验证
+task_id= T-GAME-ART-2 missing= 独立审查,实机验证
+task_id= T-GAME-ART-3 missing= 独立审查,实机验证
+task_id= T-GAME-DESIGN-1 missing= 独立审查,实机验证
+task_id= T-GAME-DESIGN-2 missing= 独立审查,实机验证
+task_id= T-GAME-FIX-1 missing= 独立审查,实机验证
+task_id= T-GAME-FX-1 missing= 独立审查
+task_id= T-GAME-IMPL-1 missing= 独立审查,实机验证
+task_id= T-GAME-IMPL-2 missing= 独立审查
+task_id= T-SCHED-FLOW-1 missing= 独立审查,实机验证
+exit_code: 1
+## 断言
+ac_lint_exit0= true
+ac_lint_pass= true
+flow_checked_10= true
+flow_violations_10= true
+flow_ok_0= true
+flow_exit1= true
+all_violations_include_review= true

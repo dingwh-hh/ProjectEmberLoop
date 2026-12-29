@@ -1,0 +1,20 @@
+AC: AC-R6
+result: pass
+run_id: T-GAME-FIX-1
+ac_rev: c5e439e
+executed_by_task: T-GAME-FIX-1
+owner_group: G-DESIGN
+ran_at: 2026-12-28T23:55:50+08:00
+build: head=771de61 dirty=true
+command: python -c "import copy,json,jsonschema; s=json.load(open('shared/data/roguelike.schema.json',encoding='utf-8')); d=json.load(open('shared/data/roguelike.json',encoding='utf-8')); m=copy.deepcopy(d); m['version']='x'; print('neg_errors= %d'%len(list(jsonschema.Draft202012Validator(s).iter_errors(m))))"
+expect: {"key": "neg_errors", "op": ">=", "value": 1}
+check: neg_errors: got=1 >= want=1 -> OK
+exit_code: 0
+duration_ms: 422
+observed: {"neg_errors": 1}
+
+--- stdout ---
+neg_errors= 1
+
+--- stderr ---
+

@@ -1,0 +1,13 @@
+{
+  "task_id": "T-STAGE3A-QA-FULL",
+  "status": "done",
+  "changed_files": [
+    "shared/data/combat.json",
+    "docs/evidence/scheduler/stage3a-qa-full-marker.txt"
+  ],
+  "verdict_refs": [
+    "AC-STAGE3A-QA-FULL: docs/evidence/scheduler/AC-STAGE3A-QA-FULL-T-STAGE3A-QA-FULL.txt"
+  ],
+  "blocker": null,
+  "summary": "T-STAGE3A-QA-FULL 重派后判据通过（attempt=1，verdict= pass）"
+}

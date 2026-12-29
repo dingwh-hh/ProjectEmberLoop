@@ -1,0 +1,22 @@
+# AC-STAGE3C-V6 提交后 push 失败 → auto-commit 回滚本地提交并切回原分支（保留工作区改动、删除新建 devAI 分支）
+# 执行时间: 2026-12-29T06:26:29.579Z
+command: node scripts/auto-commit.mjs --root <temp-repo> --contract .cache/iterations/IT-001-contract.md --message "push 失败应回滚" --files version.json,docs/handoff/IT-001-demo.md,docs/handoff/README.md,docs/design/demo.md,docs/evidence/scheduler/run-T-IT-001.json,docs/evidence/scheduler/review-T-IT-001.json,docs/evidence/scheduler/qa-full-T-IT-001.json,docs/evidence/scheduler/regression-T-IT-001.txt,docs/evidence/scheduler/verdicts-T-IT-001.json,docs/evidence/scheduler/AC-1-T-IT-001.txt,scheduler/spec/tasks/T-IT-001.json
+# 构造: 基线推送后把 origin 指向不存在路径，使 git push 失败
+exit_code: 9
+--- stderr ---
+[auto-commit] REFUSED (exit 9): git push origin devAI 失败（3 次，不 force）: fatal: 'C:/Users/b1229/AppData/Local/Temp/opencode/stage3c-ev-tU2GZd/missing-origin.git' does not appear to be a git repository
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+--- git 复核 ---
+branch_after= main
+head_before= a7a24029350b8be5b8bcaf015820cf53538f3d00
+head_after= a7a24029350b8be5b8bcaf015820cf53538f3d00
+devAI_branch_exists= false
+version_json_worktree_status= M version.json
+extra_unlisted_worktree_status= ?? docs/evidence/scheduler/extra-unlisted.txt
+--- git log --all --oneline ---
+a7a2402 baseline IT-000
+assert: exit_9=true branch_restored=true head_restored=true devAI_deleted=true worktree_kept=true no_new_commit=true => PASS
+# 临时仓已清理

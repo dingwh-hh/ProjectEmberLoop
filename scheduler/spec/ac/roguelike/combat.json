@@ -2,15 +2,26 @@
   {
     "id": "AC-M0-1",
     "group": "G-COMBAT",
-    "description": "在 Godot 无头模式下用 --autoplay 打完一整局，日志里出现 run_end 且该局时长 duration_ms 小于 300000",
-    "command": "python -c \"import glob,os,re,subprocess; g=glob.glob(r'D:\\dingwenhao\\Godot_v4.8*\\Godot_v4.8*\\*_console.exe'); r=subprocess.run([g[0],'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace') if g else None; out=r.stdout if r else ''; m=re.search(r'run_end duration_ms= (\\d+)',out); res=re.search(r'result= (\\w+)',out); lines=[l for l in open('client/Logs/run.log',encoding='utf-8') if 'run_end' in l] if os.path.exists('client/Logs/run.log') else []; print('godot_exit= %d'%(r.returncode if r else -1)); print('run_end_lines= %d'%len(lines)); print('autoplay_line_found= %d'%int(m is not None)); print('autoplay_duration_ms= %s'%(m.group(1) if m else '999999999')); print('autoplay_result= %s'%(res.group(1) if res else 'none'))\"",
-    "expect": {
-      "key": "autoplay_duration_ms",
-      "op": "<",
-      "value": 300000
-    },
+    "description": "在 Godot 无头模式下（Godot 路径读 scheduler/spec/config.json）用 --autoplay 打完一整局，日志里出现 run_end、该局时长 duration_ms 小于 300000，且结局 autoplay_result 为 Won 或 Lost",
+    "command": "python -c \"import glob,json,os,re,subprocess,sys; cfg='scheduler/spec/config.json'; ok=os.path.isfile(cfg); c=json.load(open(cfg,encoding='utf-8')) if ok else {}; gp=str(c.get('godot_path','') or '') if isinstance(c,dict) else ''; ms=(glob.glob(gp) if any(ch in gp for ch in '*?[') else [gp]) if gp else []; ms=[m for m in ms if os.path.isfile(m)]; g=ms[0] if ms else None; err=('config_missing' if not ok else ('config_invalid' if not isinstance(c,dict) else ('godot_path_missing' if not gp else ('godot_path_not_found' if not g else '')))); err and (print('godot_config_error= %s'%err), print('godot_exit= -1'), print('run_end_lines= 0'), print('autoplay_line_found= 0'), print('autoplay_duration_ms= 999999999'), print('autoplay_result= none'), sys.exit(1)); r=subprocess.run([g,'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=600); out=r.stdout if r else ''; m=re.search(r'run_end duration_ms= (\\d+)',out); res=re.search(r'result= (\\w+)',out); lines=[l for l in open('client/Logs/run.log',encoding='utf-8') if 'run_end' in l] if os.path.exists('client/Logs/run.log') else []; print('godot_exit= %d'%r.returncode); print('run_end_lines= %d'%len(lines)); print('autoplay_line_found= %d'%int(m is not None)); print('autoplay_duration_ms= %s'%(m.group(1) if m else '999999999')); print('autoplay_result= %s'%(res.group(1) if res else 'none'))\"",
+    "expect": [
+      {
+        "key": "autoplay_duration_ms",
+        "op": "<",
+        "value": 300000
+      },
+      {
+        "key": "autoplay_result",
+        "op": "in",
+        "value": [
+          "Won",
+          "Lost"
+        ]
+      }
+    ],
     "type": "正常",
-    "layer": "L5"
+    "layer": "L5",
+    "rev": "a8cb765"
   },
   {
     "id": "AC-M0-2",
@@ -23,7 +34,8 @@
       "value": 20
     },
     "type": "正常",
-    "layer": "L4"
+    "layer": "L4",
+    "rev": "01a539b"
   },
   {
     "id": "AC-M0-3",
@@ -37,6 +49,7 @@
     },
     "type": "失败",
     "layer": "L4",
+    "rev": "a7c00e7",
     "manual": true
   },
   {
@@ -50,7 +63,8 @@
       "value": 0
     },
     "type": "契约",
-    "layer": "L4"
+    "layer": "L4",
+    "rev": "235e779"
   },
   {
     "id": "AC-M0-5",
@@ -63,7 +77,8 @@
       "value": 0
     },
     "type": "边界",
-    "layer": "L4"
+    "layer": "L4",
+    "rev": "6caa24e"
   },
   {
     "id": "AC-E1",
@@ -76,7 +91,8 @@
       "value": 5
     },
     "type": "正常",
-    "layer": "L7"
+    "layer": "L7",
+    "rev": "b52f173"
   },
   {
     "id": "AC-E4",
@@ -90,6 +106,7 @@
     },
     "type": "失败",
     "layer": "L7",
+    "rev": "2edc0e5",
     "manual": true
   },
   {
@@ -104,6 +121,7 @@
     },
     "type": "边界",
     "layer": "L7",
+    "rev": "8338e5f",
     "manual": true
   },
   {
@@ -117,7 +135,8 @@
       "value": 0
     },
     "type": "契约",
-    "layer": "L7"
+    "layer": "L7",
+    "rev": "9b41523"
   },
   {
     "id": "AC-D1",
@@ -130,7 +149,8 @@
       "value": 0
     },
     "type": "正常",
-    "layer": "L7"
+    "layer": "L7",
+    "rev": "6d76039"
   },
   {
     "id": "AC-D2",
@@ -144,6 +164,7 @@
     },
     "type": "失败",
     "layer": "L7",
+    "rev": "8c8f3a4",
     "manual": true
   },
   {
@@ -158,6 +179,7 @@
     },
     "type": "边界",
     "layer": "L7",
+    "rev": "1873e20",
     "manual": true
   },
   {
@@ -172,6 +194,7 @@
     },
     "type": "契约",
     "layer": "L7",
+    "rev": "11b0e21",
     "manual": true
   },
   {
@@ -185,6 +208,7 @@
       "value": 0
     },
     "type": "正常",
-    "layer": "L4"
+    "layer": "L4",
+    "rev": "40e1b42"
   }
 ]

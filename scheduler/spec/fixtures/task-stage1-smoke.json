@@ -1,0 +1,20 @@
+{
+  "id": "T-S1-SMOKE",
+  "type": "feature",
+  "goal": "只回复一行 STAGE1_DISPATCH_OK，不要修改任何文件",
+  "inputs": [],
+  "depends_on": [],
+  "ac_refs": [],
+  "budget": {
+    "max_steps": 1,
+    "max_tokens": 20000,
+    "max_minutes": 5,
+    "max_retries": 0
+  },
+  "assignee": {
+    "agent": "scheduler-worker",
+    "model": "amr/deepseek-v4.1-flash#max",
+    "variant": "max"
+  },
+  "status": "pending"
+}

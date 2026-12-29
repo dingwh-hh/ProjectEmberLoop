@@ -71,18 +71,67 @@
       "rev": "d75aad1"
     },
     {
-      "id": "AC-R1",
-      "group": "G-DESIGN",
-      "description": "肉鸽核心玩法设计文档 docs/design/roguelike-core.md 存在、标注草稿 0.1.0，且核心循环/房间/升级/技能/buff 或增益/商人/武器/待确认等主题齐全（missing_topics= 0）",
-      "command": "python -c \"import os; doc='docs/design/roguelike-core.md'; print('doc_exists= %d'%int(os.path.exists(doc))); text=open(doc,encoding='utf-8').read() if os.path.exists(doc) else ''; print('draft_ok= %d'%int(('草稿' in text) and ('0.1.0' in text))); need=[['核心循环'],['房间'],['升级'],['技能'],['buff','增益'],['商人'],['武器'],['待确认']]; print('missing_topics= %d'%sum(1 for alt in need if not any(a in text for a in alt)))\"",
+      "id": "AC-A6",
+      "group": "G-ART",
+      "description": "契约：素材清单含主角——docs/design/roguelike-assets.md 含 player_idle_01（player_listed= 1）",
+      "command": "python -c \"import os; p='docs/design/roguelike-assets.md'; t=open(p,encoding='utf-8').read() if os.path.exists(p) else ''; print('player_listed= %d'%int('player_idle_01' in t))\"",
       "expect": {
-        "key": "missing_topics",
+        "key": "player_listed",
+        "op": "==",
+        "value": 1
+      },
+      "type": "契约",
+      "layer": "L7",
+      "rev": "08058de"
+    },
+    {
+      "id": "AC-A7",
+      "group": "G-ART",
+      "description": "契约：主角 + 3 把武器为写实素材（非占位）——player_idle_01.png 与 weapon_pistol/shotgun/smg.png 存在、>5KB 且 .import 成对（real_assets= 4）",
+      "command": "python -c \"import os; fs=['client/Art/Sprites/player_idle_01.png','client/Art/Sprites/weapon_pistol.png','client/Art/Sprites/weapon_shotgun.png','client/Art/Sprites/weapon_smg.png']; big=[f for f in fs if os.path.exists(f) and os.path.getsize(f)>5000 and os.path.exists(f+'.import')]; print('real_assets= %d'%len(big))\"",
+      "expect": {
+        "key": "real_assets",
+        "op": "==",
+        "value": 4
+      },
+      "type": "契约",
+      "layer": "L7",
+      "rev": "74c68f8"
+    },
+    {
+      "id": "AC-A8",
+      "group": "G-ART",
+      "description": "美术素材须注重风格统一、不要有 AI 味、审美要大众化：写实风一致（非像素 / 非卡通 / 非色块占位）、无畸形 / 多余物 / 文字水印、构图配色符合大众审美；素材非占位（文件大小 > 3 KB 且 .import 成对）",
+      "command": "python -c \"import glob,os; fs=glob.glob('client/Art/Sprites/*.png'); small=[f for f in fs if os.path.getsize(f)<3000]; miss=[f for f in fs if not os.path.exists(f+'.import')]; print('art_files= %d'%len(fs)); print('placeholder_like= %d'%(len(small)+len(miss)))\"",
+      "expect": {
+        "key": "placeholder_like",
         "op": "==",
         "value": 0
       },
+      "type": "契约",
+      "layer": "L7",
+      "rev": "65c2ff6"
+    },
+    {
+      "id": "AC-R1",
+      "group": "G-DESIGN",
+      "description": "肉鸽核心玩法设计文档 docs/design/roguelike-core.md 存在、文档头标注状态已评审与版本 0.2.0（draft_ok= 1），且核心循环/房间/升级/技能/buff 或增益/商人/武器/待确认等主题齐全（missing_topics= 0）",
+      "command": "python -c \"import os; doc='docs/design/roguelike-core.md'; print('doc_exists= %d'%int(os.path.exists(doc))); text=open(doc,encoding='utf-8').read() if os.path.exists(doc) else ''; print('draft_ok= %d'%int(('已评审' in text) and ('0.2.0' in text))); need=[['核心循环'],['房间'],['升级'],['技能'],['buff','增益'],['商人'],['武器'],['待确认']]; print('missing_topics= %d'%sum(1 for alt in need if not any(a in text for a in alt)))\"",
+      "expect": [
+        {
+          "key": "draft_ok",
+          "op": "==",
+          "value": 1
+        },
+        {
+          "key": "missing_topics",
+          "op": "==",
+          "value": 0
+        }
+      ],
       "type": "正常",
       "layer": "L7",
-      "rev": "0c8a4e8"
+      "rev": "162082a"
     },
     {
       "id": "AC-R2",
@@ -139,6 +188,34 @@
       "type": "契约",
       "layer": "L7",
       "rev": "22c19b9"
+    },
+    {
+      "id": "AC-R6",
+      "group": "G-DESIGN",
+      "description": "schema 拒绝非法配置：把 shared/data/roguelike.json 的 version 改成非法值 x 后 JSON Schema 校验报错数 >= 1（neg_errors>= 1）",
+      "command": "python -c \"import copy,json,jsonschema; s=json.load(open('shared/data/roguelike.schema.json',encoding='utf-8')); d=json.load(open('shared/data/roguelike.json',encoding='utf-8')); m=copy.deepcopy(d); m['version']='x'; print('neg_errors= %d'%len(list(jsonschema.Draft202012Validator(s).iter_errors(m))))\"",
+      "expect": {
+        "key": "neg_errors",
+        "op": ">=",
+        "value": 1
+      },
+      "type": "失败",
+      "layer": "L7",
+      "rev": "c5e439e"
+    },
+    {
+      "id": "AC-R7",
+      "group": "G-DESIGN",
+      "description": "边界值接受、越界拒绝：run.maxLevel 取边界 1 与 99 通过 schema 校验，越界 100 被拒绝（bound_ok= 1）",
+      "command": "python -c \"import copy,json,jsonschema; s=json.load(open('shared/data/roguelike.schema.json',encoding='utf-8')); d=json.load(open('shared/data/roguelike.json',encoding='utf-8')); V=jsonschema.Draft202012Validator(s); lo=copy.deepcopy(d); lo['run']['maxLevel']=1; hi=copy.deepcopy(d); hi['run']['maxLevel']=99; over=copy.deepcopy(d); over['run']['maxLevel']=100; ok=lambda x: len(list(V.iter_errors(x)))==0; print('bound_ok= %d'%int(ok(lo) and ok(hi) and (not ok(over))))\"",
+      "expect": {
+        "key": "bound_ok",
+        "op": "==",
+        "value": 1
+      },
+      "type": "边界",
+      "layer": "L7",
+      "rev": "a7e9348"
     },
     {
       "id": "AC-G1",
@@ -199,8 +276,8 @@
     {
       "id": "AC-I4",
       "group": "G-IMPL",
-      "description": "无头 autoplay 跑完一局：Godot 无头模式 --autoplay 正常退出且输出含 autoplay run_end（run_end= 1）",
-      "command": "python -c \"import glob,re,subprocess; g=glob.glob(r'D:\\dingwenhao\\Godot_v4.8*\\Godot_v4.8*\\*_console.exe'); r=subprocess.run([g[0],'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=600) if g else None; out=((r.stdout or '')+(r.stderr or '')) if r else ''; print('godot_exit= %d'%(r.returncode if r else -1)); print('run_end= %d'%int('autoplay run_end' in out))\"",
+      "description": "无头 autoplay 跑完一局：Godot 路径读 scheduler/spec/config.json，--autoplay 正常退出且输出含 autoplay run_end（run_end= 1）；配置缺失或路径不存在时报 godot_config_error 并判失败",
+      "command": "python -c \"import glob,json,os,re,subprocess,sys; cfg='scheduler/spec/config.json'; ok=os.path.isfile(cfg); c=json.load(open(cfg,encoding='utf-8')) if ok else {}; gp=str(c.get('godot_path','') or '') if isinstance(c,dict) else ''; ms=(glob.glob(gp) if any(ch in gp for ch in '*?[') else [gp]) if gp else []; ms=[m for m in ms if os.path.isfile(m)]; g=ms[0] if ms else None; err=('config_missing' if not ok else ('config_invalid' if not isinstance(c,dict) else ('godot_path_missing' if not gp else ('godot_path_not_found' if not g else '')))); err and (print('godot_config_error= %s'%err), print('godot_exit= -1'), print('run_end= 0'), sys.exit(1)); r=subprocess.run([g,'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=600); out=((r.stdout or '')+(r.stderr or '')); print('godot_exit= %d'%r.returncode); print('run_end= %d'%int('autoplay run_end' in out))\"",
       "expect": {
         "key": "run_end",
         "op": "==",
@@ -208,7 +285,7 @@
       },
       "type": "正常",
       "layer": "L5",
-      "rev": "d30a0e6"
+      "rev": "9ed3001"
     },
     {
       "id": "AC-I5",
@@ -227,8 +304,8 @@
     {
       "id": "AC-I6",
       "group": "G-IMPL",
-      "description": "契约：autoplay 输出含 5 个新玩法字段 rooms_cleared= / level_ups= / skills_picked= / buffs_picked= / merchant_buys=（rl_autoplay_fields= 5）",
-      "command": "python -c \"import glob,re,subprocess; g=glob.glob(r'D:\\dingwenhao\\Godot_v4.8*\\Godot_v4.8*\\*_console.exe'); r=subprocess.run([g[0],'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=600) if g else None; out=((r.stdout or '')+(r.stderr or '')) if r else ''; keys=['rooms_cleared=','level_ups=','skills_picked=','buffs_picked=','merchant_buys=']; print('rl_autoplay_fields= %d'%sum(1 for k in keys if k in out))\"",
+      "description": "契约：autoplay 输出含 5 个新玩法字段 rooms_cleared= / level_ups= / skills_picked= / buffs_picked= / merchant_buys=（rl_autoplay_fields= 5）；Godot 路径读 scheduler/spec/config.json，配置缺失或路径不存在时报 godot_config_error 并判失败",
+      "command": "python -c \"import glob,json,os,re,subprocess,sys; cfg='scheduler/spec/config.json'; ok=os.path.isfile(cfg); c=json.load(open(cfg,encoding='utf-8')) if ok else {}; gp=str(c.get('godot_path','') or '') if isinstance(c,dict) else ''; ms=(glob.glob(gp) if any(ch in gp for ch in '*?[') else [gp]) if gp else []; ms=[m for m in ms if os.path.isfile(m)]; g=ms[0] if ms else None; err=('config_missing' if not ok else ('config_invalid' if not isinstance(c,dict) else ('godot_path_missing' if not gp else ('godot_path_not_found' if not g else '')))); err and (print('godot_config_error= %s'%err), print('rl_autoplay_fields= 0'), sys.exit(1)); r=subprocess.run([g,'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=600); out=((r.stdout or '')+(r.stderr or '')); keys=['rooms_cleared=','level_ups=','skills_picked=','buffs_picked=','merchant_buys=']; print('rl_autoplay_fields= %d'%sum(1 for k in keys if k in out))\"",
       "expect": {
         "key": "rl_autoplay_fields",
         "op": "==",
@@ -236,21 +313,87 @@
       },
       "type": "契约",
       "layer": "L5",
-      "rev": "aa716c5"
+      "rev": "f37c523"
+    },
+    {
+      "id": "AC-I7",
+      "group": "G-IMPL",
+      "description": "Roguelike 边界用例测试通过：dotnet test 过滤 Roguelike 用例失败数为 0（rl_failed= 0）",
+      "command": "python -c \"import subprocess,os,re; env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj --filter FullyQualifiedName~Roguelike',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); out=(r.stdout or '')+(r.stderr or ''); m=re.search(r'Failed:\\s+(\\d+),\\s+Passed:\\s+(\\d+)',out); print('rl_failed= %d'%(int(m.group(1)) if m else -1)); print('rl_passed= %d'%(int(m.group(2)) if m else -1))\"",
+      "expect": {
+        "key": "rl_failed",
+        "op": "==",
+        "value": 0
+      },
+      "type": "边界",
+      "layer": "L4",
+      "rev": "eaf0e71"
+    },
+    {
+      "id": "AC-F3",
+      "group": "G-IMPL",
+      "description": "契约：表现层主角/武器改用贴图（client/main.gd 含 player_idle_01 与 weapon_ 贴图，uses_player_sprite= 1、uses_weapon_sprite= 1）",
+      "command": "python -c \"import os; t=open('client/main.gd',encoding='utf-8',errors='replace').read() if os.path.exists('client/main.gd') else ''; print('uses_player_sprite= %d'%int('player_idle_01' in t)); print('uses_weapon_sprite= %d'%int('weapon_' in t))\"",
+      "expect": {
+        "key": "uses_player_sprite",
+        "op": "==",
+        "value": 1
+      },
+      "type": "契约",
+      "layer": "L5",
+      "rev": "d1a7c1e"
+    },
+    {
+      "id": "AC-F4",
+      "group": "G-IMPL",
+      "description": "契约：敌人受伤闪白偏红高亮（client/main.gd 含 0.3, 0.3 颜色分量，red_flash= 1）",
+      "command": "python -c \"import os; t=open('client/main.gd',encoding='utf-8',errors='replace').read() if os.path.exists('client/main.gd') else ''; print('red_flash= %d'%int(('0.3, 0.3' in t) or ('0.3,0.3' in t)))\"",
+      "expect": {
+        "key": "red_flash",
+        "op": "==",
+        "value": 1
+      },
+      "type": "契约",
+      "layer": "L5",
+      "rev": "f749b74"
+    },
+    {
+      "id": "AC-F2",
+      "group": "G-SCHED",
+      "description": "契约：调度层流程规范 README 存在且含「独立审查」规则（readme= 1、has_review= 1）",
+      "command": "python -c \"import os; p=os.path.expanduser('~/.config/opencode/plugins/scheduler/README.md'); t=open(p,encoding='utf-8').read() if os.path.exists(p) else ''; print('readme= %d'%int(os.path.exists(p))); print('has_review= %d'%int('独立审查' in t))\"",
+      "expect": {
+        "key": "has_review",
+        "op": "==",
+        "value": 1
+      },
+      "type": "契约",
+      "layer": "L4",
+      "rev": "078db2b"
     },
     {
       "id": "AC-M0-1",
       "group": "G-COMBAT",
-      "description": "在 Godot 无头模式下用 --autoplay 打完一整局，日志里出现 run_end 且该局时长 duration_ms 小于 300000",
-      "command": "python -c \"import glob,os,re,subprocess; g=glob.glob(r'D:\\dingwenhao\\Godot_v4.8*\\Godot_v4.8*\\*_console.exe'); r=subprocess.run([g[0],'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace') if g else None; out=r.stdout if r else ''; m=re.search(r'run_end duration_ms= (\\d+)',out); res=re.search(r'result= (\\w+)',out); lines=[l for l in open('client/Logs/run.log',encoding='utf-8') if 'run_end' in l] if os.path.exists('client/Logs/run.log') else []; print('godot_exit= %d'%(r.returncode if r else -1)); print('run_end_lines= %d'%len(lines)); print('autoplay_line_found= %d'%int(m is not None)); print('autoplay_duration_ms= %s'%(m.group(1) if m else '999999999')); print('autoplay_result= %s'%(res.group(1) if res else 'none'))\"",
-      "expect": {
-        "key": "autoplay_duration_ms",
-        "op": "<",
-        "value": 300000
-      },
+      "description": "在 Godot 无头模式下（Godot 路径读 scheduler/spec/config.json）用 --autoplay 打完一整局，日志里出现 run_end、该局时长 duration_ms 小于 300000，且结局 autoplay_result 为 Won 或 Lost",
+      "command": "python -c \"import glob,json,os,re,subprocess,sys; cfg='scheduler/spec/config.json'; ok=os.path.isfile(cfg); c=json.load(open(cfg,encoding='utf-8')) if ok else {}; gp=str(c.get('godot_path','') or '') if isinstance(c,dict) else ''; ms=(glob.glob(gp) if any(ch in gp for ch in '*?[') else [gp]) if gp else []; ms=[m for m in ms if os.path.isfile(m)]; g=ms[0] if ms else None; err=('config_missing' if not ok else ('config_invalid' if not isinstance(c,dict) else ('godot_path_missing' if not gp else ('godot_path_not_found' if not g else '')))); err and (print('godot_config_error= %s'%err), print('godot_exit= -1'), print('run_end_lines= 0'), print('autoplay_line_found= 0'), print('autoplay_duration_ms= 999999999'), print('autoplay_result= none'), sys.exit(1)); r=subprocess.run([g,'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=600); out=r.stdout if r else ''; m=re.search(r'run_end duration_ms= (\\d+)',out); res=re.search(r'result= (\\w+)',out); lines=[l for l in open('client/Logs/run.log',encoding='utf-8') if 'run_end' in l] if os.path.exists('client/Logs/run.log') else []; print('godot_exit= %d'%r.returncode); print('run_end_lines= %d'%len(lines)); print('autoplay_line_found= %d'%int(m is not None)); print('autoplay_duration_ms= %s'%(m.group(1) if m else '999999999')); print('autoplay_result= %s'%(res.group(1) if res else 'none'))\"",
+      "expect": [
+        {
+          "key": "autoplay_duration_ms",
+          "op": "<",
+          "value": 300000
+        },
+        {
+          "key": "autoplay_result",
+          "op": "in",
+          "value": [
+            "Won",
+            "Lost"
+          ]
+        }
+      ],
       "type": "正常",
       "layer": "L5",
-      "rev": "7313ce0"
+      "rev": "a8cb765"
     },
     {
       "id": "AC-M0-2",
@@ -349,6 +492,20 @@
       "type": "正常",
       "layer": "L4",
       "rev": "40e1b42"
+    },
+    {
+      "id": "AC-F1",
+      "group": "G-SCHED",
+      "description": "正常：flow-check 检出违规：调度层 flow-check 检查已完成任务（run-<task_id>.json verdict= pass）的三关证据（独立审查 / 全量回归 / 实机验证），对现有 T-GAME-* 任务检出 flow_violations>= 1",
+      "command": "python -c \"import subprocess,re; r=subprocess.run('node .opencode/plugins/scheduler/cli.mjs flow-check',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace'); out=(r.stdout or '')+(r.stderr or ''); m=re.search(r'flow_violations= (\\d+)',out); print('flow_ok_line= %d'%int('flow_ok=' in out)); print('flow_violations= %s'%((m.group(1)) if m else '-1'))\"",
+      "expect": {
+        "key": "flow_violations",
+        "op": ">=",
+        "value": 1
+      },
+      "type": "正常",
+      "layer": "L4",
+      "rev": "25d4116"
     }
   ],
   "retired": [],
@@ -358,25 +515,35 @@
     "python -c \"import glob,os; png=glob.glob('client/Art/Sprites/*.png'); miss=[p for p in png if not os.path.exists(p+'.import')]; print('png_files= %d'%len(png)); print('missing_import= %d'%len(miss))\"",
     "python -c \"import os; p='docs/design/roguelike-assets.md'; t=open(p,encoding='utf-8').read() if os.path.exists(p) else ''; print('enemy_a= %d'%int('enemy_a' in t)); print('enemy_b= %d'%int('enemy_b' in t)); print('enemy_c= %d'%int('enemy_c' in t)); print('enemy_listed= %d'%int(all(k in t for k in ['enemy_a','enemy_b','enemy_c'])))\"",
     "python -c \"import os; fs=['client/Art/Sprites/enemy_a_hit_01.png','client/Art/Sprites/enemy_b_hit_01.png','client/Art/Sprites/enemy_c_hit_01.png']; print('enemy_pngs= %d'%sum(1 for f in fs if os.path.exists(f))); print('enemy_imports_ok= %d'%sum(1 for f in fs if os.path.exists(f) and os.path.exists(f+'.import')))\"",
-    "python -c \"import os; doc='docs/design/roguelike-core.md'; print('doc_exists= %d'%int(os.path.exists(doc))); text=open(doc,encoding='utf-8').read() if os.path.exists(doc) else ''; print('draft_ok= %d'%int(('草稿' in text) and ('0.1.0' in text))); need=[['核心循环'],['房间'],['升级'],['技能'],['buff','增益'],['商人'],['武器'],['待确认']]; print('missing_topics= %d'%sum(1 for alt in need if not any(a in text for a in alt)))\"",
+    "python -c \"import os; p='docs/design/roguelike-assets.md'; t=open(p,encoding='utf-8').read() if os.path.exists(p) else ''; print('player_listed= %d'%int('player_idle_01' in t))\"",
+    "python -c \"import os; fs=['client/Art/Sprites/player_idle_01.png','client/Art/Sprites/weapon_pistol.png','client/Art/Sprites/weapon_shotgun.png','client/Art/Sprites/weapon_smg.png']; big=[f for f in fs if os.path.exists(f) and os.path.getsize(f)>5000 and os.path.exists(f+'.import')]; print('real_assets= %d'%len(big))\"",
+    "python -c \"import glob,os; fs=glob.glob('client/Art/Sprites/*.png'); small=[f for f in fs if os.path.getsize(f)<3000]; miss=[f for f in fs if not os.path.exists(f+'.import')]; print('art_files= %d'%len(fs)); print('placeholder_like= %d'%(len(small)+len(miss)))\"",
+    "python -c \"import os; doc='docs/design/roguelike-core.md'; print('doc_exists= %d'%int(os.path.exists(doc))); text=open(doc,encoding='utf-8').read() if os.path.exists(doc) else ''; print('draft_ok= %d'%int(('已评审' in text) and ('0.2.0' in text))); need=[['核心循环'],['房间'],['升级'],['技能'],['buff','增益'],['商人'],['武器'],['待确认']]; print('missing_topics= %d'%sum(1 for alt in need if not any(a in text for a in alt)))\"",
     "python -c \"import json,jsonschema,os; d='shared/data/roguelike.json'; s='shared/data/roguelike.schema.json'; print('cfg_exists= %d'%int(os.path.exists(d))); print('schema_exists= %d'%int(os.path.exists(s))); errs=len(list(jsonschema.Draft202012Validator(json.load(open(s,encoding='utf-8'))).iter_errors(json.load(open(d,encoding='utf-8'))))) if (os.path.exists(d) and os.path.exists(s)) else -1; print('schema_errors= %d'%errs)\"",
     "python -c \"import os; doc='docs/design/roguelike-core.md'; text=open(doc,encoding='utf-8').read() if os.path.exists(doc) else ''; need=['状态：','负责人：','范围：','关联配置：','版本：','需求摘要','玩法规则','数值与配置','素材清单','验收与不做','待确认']; print('missing_fields= %d'%sum(1 for n in need if n not in text))\"",
     "python -c \"import glob,re; pat=re.compile(r'Godot|Node2D|func main\\(|CREATE TABLE'); print('forbidden_hits= %d'%sum(1 for p in glob.glob('docs/design/*.md') for line in open(p,encoding='utf-8',errors='replace') if pat.search(line)))\"",
     "python -c \"import os; doc='docs/design/roguelike-core.md'; text=open(doc,encoding='utf-8').read() if os.path.exists(doc) else ''; print('reviewed= %d'%int('已评审' in text)); print('v020= %d'%int('0.2.0' in text))\"",
+    "python -c \"import copy,json,jsonschema; s=json.load(open('shared/data/roguelike.schema.json',encoding='utf-8')); d=json.load(open('shared/data/roguelike.json',encoding='utf-8')); m=copy.deepcopy(d); m['version']='x'; print('neg_errors= %d'%len(list(jsonschema.Draft202012Validator(s).iter_errors(m))))\"",
+    "python -c \"import copy,json,jsonschema; s=json.load(open('shared/data/roguelike.schema.json',encoding='utf-8')); d=json.load(open('shared/data/roguelike.json',encoding='utf-8')); V=jsonschema.Draft202012Validator(s); lo=copy.deepcopy(d); lo['run']['maxLevel']=1; hi=copy.deepcopy(d); hi['run']['maxLevel']=99; over=copy.deepcopy(d); over['run']['maxLevel']=100; ok=lambda x: len(list(V.iter_errors(x)))==0; print('bound_ok= %d'%int(ok(lo) and ok(hi) and (not ok(over))))\"",
     "python -c \"print('global_ver= 1')\"",
     "python -c \"import subprocess,os,re; env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); out=r.stdout+r.stderr; m=re.search(r'Failed:\\s+(\\d+),\\s+Passed:\\s+(\\d+)',out); print('failed= %d'%(int(m.group(1)) if m else -1)); print('passed= %d'%(int(m.group(2)) if m else -1))\"",
     "python -c \"import glob,re,os; files=[f for f in glob.glob('client/Core/**/*.cs',recursive=True) if os.sep+'obj'+os.sep not in f]; text='\\n'.join(open(f,encoding='utf-8',errors='replace').read() for f in files); print('godot_hits= %d'%len(re.findall(r'Godot',text))); print('nondet_hits= %d'%len(re.findall(r'DateTime\\.UtcNow|new Random\\(',text)))\"",
     "python -c \"import subprocess,os,re; env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); out=r.stdout+r.stderr; keys=['rl_room_clear','rl_levelup','rl_skill_choices','rl_buff_pick','rl_merchant_buy','rl_weapon_upgrade','rl_restart','rl_run_end']; hit=[k for k in keys if re.search(k+r'= ',out)]; print('rl_markers= %d'%len(hit)); print('rl_markers_ok= %d'%int(len(hit)==len(keys)))\"",
-    "python -c \"import glob,re,subprocess; g=glob.glob(r'D:\\dingwenhao\\Godot_v4.8*\\Godot_v4.8*\\*_console.exe'); r=subprocess.run([g[0],'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=600) if g else None; out=((r.stdout or '')+(r.stderr or '')) if r else ''; print('godot_exit= %d'%(r.returncode if r else -1)); print('run_end= %d'%int('autoplay run_end' in out))\"",
+    "python -c \"import glob,json,os,re,subprocess,sys; cfg='scheduler/spec/config.json'; ok=os.path.isfile(cfg); c=json.load(open(cfg,encoding='utf-8')) if ok else {}; gp=str(c.get('godot_path','') or '') if isinstance(c,dict) else ''; ms=(glob.glob(gp) if any(ch in gp for ch in '*?[') else [gp]) if gp else []; ms=[m for m in ms if os.path.isfile(m)]; g=ms[0] if ms else None; err=('config_missing' if not ok else ('config_invalid' if not isinstance(c,dict) else ('godot_path_missing' if not gp else ('godot_path_not_found' if not g else '')))); err and (print('godot_config_error= %s'%err), print('godot_exit= -1'), print('run_end= 0'), sys.exit(1)); r=subprocess.run([g,'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=600); out=((r.stdout or '')+(r.stderr or '')); print('godot_exit= %d'%r.returncode); print('run_end= %d'%int('autoplay run_end' in out))\"",
     "python -c \"import subprocess; r=subprocess.run('dotnet build client/Client.csproj',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace'); out=(r.stdout or '')+(r.stderr or ''); print('build_exit= %d'%r.returncode); print('build_errors= %d'%len([l for l in out.splitlines() if ' error ' in l.lower()]))\"",
-    "python -c \"import glob,re,subprocess; g=glob.glob(r'D:\\dingwenhao\\Godot_v4.8*\\Godot_v4.8*\\*_console.exe'); r=subprocess.run([g[0],'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=600) if g else None; out=((r.stdout or '')+(r.stderr or '')) if r else ''; keys=['rooms_cleared=','level_ups=','skills_picked=','buffs_picked=','merchant_buys=']; print('rl_autoplay_fields= %d'%sum(1 for k in keys if k in out))\"",
-    "python -c \"import glob,os,re,subprocess; g=glob.glob(r'D:\\dingwenhao\\Godot_v4.8*\\Godot_v4.8*\\*_console.exe'); r=subprocess.run([g[0],'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace') if g else None; out=r.stdout if r else ''; m=re.search(r'run_end duration_ms= (\\d+)',out); res=re.search(r'result= (\\w+)',out); lines=[l for l in open('client/Logs/run.log',encoding='utf-8') if 'run_end' in l] if os.path.exists('client/Logs/run.log') else []; print('godot_exit= %d'%(r.returncode if r else -1)); print('run_end_lines= %d'%len(lines)); print('autoplay_line_found= %d'%int(m is not None)); print('autoplay_duration_ms= %s'%(m.group(1) if m else '999999999')); print('autoplay_result= %s'%(res.group(1) if res else 'none'))\"",
+    "python -c \"import glob,json,os,re,subprocess,sys; cfg='scheduler/spec/config.json'; ok=os.path.isfile(cfg); c=json.load(open(cfg,encoding='utf-8')) if ok else {}; gp=str(c.get('godot_path','') or '') if isinstance(c,dict) else ''; ms=(glob.glob(gp) if any(ch in gp for ch in '*?[') else [gp]) if gp else []; ms=[m for m in ms if os.path.isfile(m)]; g=ms[0] if ms else None; err=('config_missing' if not ok else ('config_invalid' if not isinstance(c,dict) else ('godot_path_missing' if not gp else ('godot_path_not_found' if not g else '')))); err and (print('godot_config_error= %s'%err), print('rl_autoplay_fields= 0'), sys.exit(1)); r=subprocess.run([g,'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=600); out=((r.stdout or '')+(r.stderr or '')); keys=['rooms_cleared=','level_ups=','skills_picked=','buffs_picked=','merchant_buys=']; print('rl_autoplay_fields= %d'%sum(1 for k in keys if k in out))\"",
+    "python -c \"import subprocess,os,re; env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj --filter FullyQualifiedName~Roguelike',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); out=(r.stdout or '')+(r.stderr or ''); m=re.search(r'Failed:\\s+(\\d+),\\s+Passed:\\s+(\\d+)',out); print('rl_failed= %d'%(int(m.group(1)) if m else -1)); print('rl_passed= %d'%(int(m.group(2)) if m else -1))\"",
+    "python -c \"import os; t=open('client/main.gd',encoding='utf-8',errors='replace').read() if os.path.exists('client/main.gd') else ''; print('uses_player_sprite= %d'%int('player_idle_01' in t)); print('uses_weapon_sprite= %d'%int('weapon_' in t))\"",
+    "python -c \"import os; t=open('client/main.gd',encoding='utf-8',errors='replace').read() if os.path.exists('client/main.gd') else ''; print('red_flash= %d'%int(('0.3, 0.3' in t) or ('0.3,0.3' in t)))\"",
+    "python -c \"import os; p=os.path.expanduser('~/.config/opencode/plugins/scheduler/README.md'); t=open(p,encoding='utf-8').read() if os.path.exists(p) else ''; print('readme= %d'%int(os.path.exists(p))); print('has_review= %d'%int('独立审查' in t))\"",
+    "python -c \"import glob,json,os,re,subprocess,sys; cfg='scheduler/spec/config.json'; ok=os.path.isfile(cfg); c=json.load(open(cfg,encoding='utf-8')) if ok else {}; gp=str(c.get('godot_path','') or '') if isinstance(c,dict) else ''; ms=(glob.glob(gp) if any(ch in gp for ch in '*?[') else [gp]) if gp else []; ms=[m for m in ms if os.path.isfile(m)]; g=ms[0] if ms else None; err=('config_missing' if not ok else ('config_invalid' if not isinstance(c,dict) else ('godot_path_missing' if not gp else ('godot_path_not_found' if not g else '')))); err and (print('godot_config_error= %s'%err), print('godot_exit= -1'), print('run_end_lines= 0'), print('autoplay_line_found= 0'), print('autoplay_duration_ms= 999999999'), print('autoplay_result= none'), sys.exit(1)); r=subprocess.run([g,'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=600); out=r.stdout if r else ''; m=re.search(r'run_end duration_ms= (\\d+)',out); res=re.search(r'result= (\\w+)',out); lines=[l for l in open('client/Logs/run.log',encoding='utf-8') if 'run_end' in l] if os.path.exists('client/Logs/run.log') else []; print('godot_exit= %d'%r.returncode); print('run_end_lines= %d'%len(lines)); print('autoplay_line_found= %d'%int(m is not None)); print('autoplay_duration_ms= %s'%(m.group(1) if m else '999999999')); print('autoplay_result= %s'%(res.group(1) if res else 'none'))\"",
     "python -c \"import os,re,subprocess; env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj --filter FullyQualifiedName~Combat',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); o=r.stdout+r.stderr; m=re.search(r'Failed:\\s+(\\d+), Passed:\\s+(\\d+)',o); a=re.search(r'enemy_hurt_hp= (\\d+)',o); b=re.search(r'hp_from_config= (\\w+)',o); print('test_exit= %d'%r.returncode); print('failed= %s'%(m.group(1) if m else 'unparsed')); print('passed= %s'%(m.group(2) if m else 'unparsed')); print('enemy_hurt_hp= %s'%(a.group(1) if a else 'missing')); print('hp_from_config= %s'%(b.group(1) if b else 'missing'))\"",
     "python -c \"import glob,os,re,subprocess; cs=[p.replace(os.sep,'/') for p in glob.glob('client/Core/**/*.cs',recursive=True)]; cs=[p for p in cs if '/obj/' not in p and '/bin/' not in p]; print('godot_hits_in_core= %d'%sum(1 for p in cs for line in open(p,encoding='utf-8',errors='replace') if 'Godot' in line)); env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); o=r.stdout+r.stderr; m=re.search(r'Failed:\\s+(\\d+), Passed:\\s+(\\d+)',o); print('test_exit= %d'%r.returncode); print('failed= %s'%(m.group(1) if m else 'unparsed')); print('passed= %s'%(m.group(2) if m else 'unparsed'))\"",
     "python -c \"import os,re,subprocess; env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj --filter FullyQualifiedName~Combat',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); o=r.stdout+r.stderr; m=re.search(r'Failed:\\s+(\\d+), Passed:\\s+(\\d+)',o); a=re.search(r'hp_floor= (\\d+)',o); b=re.search(r'hit_after_death= (\\d+)',o); c=re.search(r'killed= (\\w+)',o); print('test_exit= %d'%r.returncode); print('failed= %s'%(m.group(1) if m else 'unparsed')); print('passed= %s'%(m.group(2) if m else 'unparsed')); print('hp_floor= %s'%(a.group(1) if a else 'missing')); print('hit_after_death= %s'%(b.group(1) if b else 'missing')); print('killed= %s'%(c.group(1) if c else 'missing'))\"",
     "python -c \"import json,jsonschema,os,re,subprocess; paths=['docs/design/enemy-hurt.md','shared/data/combat.json','shared/data/combat.schema.json','client/Art/Sprites/enemy_a_hit_01.png','client/Core/Combat/EnemyHurt.cs']; print('artifacts_found= %d'%sum(1 for p in paths if os.path.exists(p))); s=json.load(open('shared/data/combat.schema.json',encoding='utf-8')); d=json.load(open('shared/data/combat.json',encoding='utf-8')); print('schema_errors= %d'%len(list(jsonschema.Draft202012Validator(s).iter_errors(d)))); env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); o=r.stdout+r.stderr; m=re.search(r'Failed:\\s+(\\d+), Passed:\\s+(\\d+)',o); print('test_exit= %d'%r.returncode); print('failed= %s'%(m.group(1) if m else 'unparsed')); print('passed= %s'%(m.group(2) if m else 'unparsed')); g=subprocess.run('git status --porcelain',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace'); print('git_status_lines= %d'%sum(1 for l in g.stdout.splitlines() if l.strip()))\"",
     "python -c \"import glob,os; j=[p.replace(os.sep,'/') for p in glob.glob('shared/data/*.json')]; j=[p for p in j if not p.endswith('.schema.json')]; m=[p for p in j if not os.path.exists(p[:-5]+'.schema.json')]; print('json_files= %d'%len(j)); print('missing_schema= %d'%len(m)); mentions=sum(1 for p in glob.glob('docs/design/*.md') for line in open(p,encoding='utf-8',errors='replace') if 'shared/data/' in line); print('shared_data_mentions= %d'%mentions)\"",
     "python -c \"import glob,json,jsonschema,os,re; doc='docs/design/enemy-hurt.md'; print('doc_exists= %d'%int(os.path.exists(doc))); s=json.load(open('shared/data/combat.schema.json',encoding='utf-8')); d=json.load(open('shared/data/combat.json',encoding='utf-8')); print('schema_errors= %d'%len(list(jsonschema.Draft202012Validator(s).iter_errors(d)))); text=open(doc,encoding='utf-8').read() if os.path.exists(doc) else ''; need=['状态：','负责人：','范围：','关联配置：','关联 proto：','版本：','需求摘要','玩法规则','数值与配置','素材清单','验收与不做','待确认']; print('missing_fields= %d'%sum(1 for n in need if n not in text)); pat=re.compile(r'Godot|Node2D|func main\\(|CREATE TABLE'); print('forbidden_hits= %d'%sum(1 for p in glob.glob('docs/design/*.md') for line in open(p,encoding='utf-8',errors='replace') if pat.search(line)))\"",
-    "python -c \"import glob,json,jsonschema,os,re,subprocess; cs=[p.replace(os.sep,'/') for p in glob.glob('client/Core/**/*.cs',recursive=True)]; cs=[p for p in cs if '/obj/' not in p and '/bin/' not in p]; print('godot_hits_in_core= %d'%sum(1 for p in cs for line in open(p,encoding='utf-8',errors='replace') if 'Godot' in line)); s=json.load(open('shared/data/combat.schema.json',encoding='utf-8')); d=json.load(open('shared/data/combat.json',encoding='utf-8')); print('schema_errors= %d'%len(list(jsonschema.Draft202012Validator(s).iter_errors(d)))); env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); o=r.stdout+r.stderr; m=re.search(r'Failed:\\s+(\\d+), Passed:\\s+(\\d+)',o); print('test_exit= %d'%r.returncode); print('failed= %s'%(m.group(1) if m else 'unparsed')); print('passed= %s'%(m.group(2) if m else 'unparsed'))\""
+    "python -c \"import glob,json,jsonschema,os,re,subprocess; cs=[p.replace(os.sep,'/') for p in glob.glob('client/Core/**/*.cs',recursive=True)]; cs=[p for p in cs if '/obj/' not in p and '/bin/' not in p]; print('godot_hits_in_core= %d'%sum(1 for p in cs for line in open(p,encoding='utf-8',errors='replace') if 'Godot' in line)); s=json.load(open('shared/data/combat.schema.json',encoding='utf-8')); d=json.load(open('shared/data/combat.json',encoding='utf-8')); print('schema_errors= %d'%len(list(jsonschema.Draft202012Validator(s).iter_errors(d)))); env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); o=r.stdout+r.stderr; m=re.search(r'Failed:\\s+(\\d+), Passed:\\s+(\\d+)',o); print('test_exit= %d'%r.returncode); print('failed= %s'%(m.group(1) if m else 'unparsed')); print('passed= %s'%(m.group(2) if m else 'unparsed'))\"",
+    "python -c \"import subprocess,re; r=subprocess.run('node .opencode/plugins/scheduler/cli.mjs flow-check',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace'); out=(r.stdout or '')+(r.stderr or ''); m=re.search(r'flow_violations= (\\d+)',out); print('flow_ok_line= %d'%int('flow_ok=' in out)); print('flow_violations= %s'%((m.group(1)) if m else '-1'))\""
   ]
 }

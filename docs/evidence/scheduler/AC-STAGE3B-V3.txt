@@ -1,0 +1,24 @@
+# AC-STAGE3B-V3 视觉取证验证
+# 执行时间: 2026-12-29T06:01:18.615Z
+命令: node .opencode/plugins/scheduler/cli.mjs visual-capture --iteration IT-001
+退出码: 0
+--- stdout ---
+iteration_id= IT-001
+capture_ok= 1
+visual_status= 未覆盖（待人工看截图）
+frame_count= 20/20 dimensions= 1152x648 dimensions_ok= 1
+screenshot= .cache/shots/IT-001/frame.png
+evidence= docs/evidence/scheduler/visual-IT-001.json
+--- stderr ---
+
+--- 校验 ---
+截图目录: .cache/shots/IT-001/
+frame.png 存在: true
+编号帧数: 20（期望 20）
+证据文件: docs/evidence/scheduler/visual-IT-001.json
+status: 未覆盖（待人工看截图）
+status 非 pass: true
+assertions.frame_count_ok=true dimensions_ok=true non_empty_ok=true dimensions=1152x648
+adjacent_md5={"pairs":19,"equal_pairs":0,"all_adjacent_distinct":true,"unique_md5_count":20}
+protocol_expectation={"width":320,"height":480,"matches_protocol":false}
+结论: PASS（截图生成且判定为「未覆盖（待人工看截图）」，非 pass）

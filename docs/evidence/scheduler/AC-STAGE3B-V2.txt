@@ -1,0 +1,23 @@
+# AC-STAGE3B-V2 Godot 路径读配置验证
+# 执行时间: 2026-12-29T06:01:10.423Z
+
+## 2a 配置 godot_path 指向不存在路径
+配置: {"godot_path":"D:\\dingwenhao\\__no_such_godot_dir__\\Godot_v4.8_console.exe"}
+命令: python scheduler/verify.py --manifest .delegations/stage3b-tmp/v2-godot.manifest.json --out .delegations/stage3b-tmp/v2-broken.verdicts.json --run-id run-stage3b-v2-broken
+  AC-I4: result=fail godot_config_error=godot_path_not_found observed={"godot_config_error":"godot_path_not_found","godot_exit":-1,"run_end":0}
+  AC-I6: result=fail godot_config_error=godot_path_not_found observed={"godot_config_error":"godot_path_not_found","rl_autoplay_fields":0}
+  AC-M0-1: result=fail godot_config_error=godot_path_not_found observed={"godot_config_error":"godot_path_not_found","godot_exit":-1,"run_end_lines":0,"autoplay_line_found":0,"autoplay_duration_ms":999999999,"autoplay_result":"none"}
+
+## 2b 配置文件缺失（临时移走 scheduler/spec/config.json）
+命令: python scheduler/verify.py --manifest .delegations/stage3b-tmp/v2-godot.manifest.json --out .delegations/stage3b-tmp/v2-missing.verdicts.json --run-id run-stage3b-v2-missing
+  AC-I4: result=fail godot_config_error=config_missing observed={"godot_config_error":"config_missing","godot_exit":-1,"run_end":0}
+  AC-I6: result=fail godot_config_error=config_missing observed={"godot_config_error":"config_missing","rl_autoplay_fields":0}
+  AC-M0-1: result=fail godot_config_error=config_missing observed={"godot_config_error":"config_missing","godot_exit":-1,"run_end_lines":0,"autoplay_line_found":0,"autoplay_duration_ms":999999999,"autoplay_result":"none"}
+
+## 2c 恢复 scheduler/spec/config.json 后重跑
+命令: python scheduler/verify.py --manifest .delegations/stage3b-tmp/v2-godot.manifest.json --out .delegations/stage3b-tmp/v2-restored.verdicts.json --run-id run-stage3b-v2-restored
+  AC-I4: result=pass observed={"godot_exit":0,"run_end":1}
+  AC-I6: result=pass observed={"rl_autoplay_fields":5}
+  AC-M0-1: result=pass observed={"godot_exit":0,"run_end_lines":37,"autoplay_line_found":1,"autoplay_duration_ms":162580,"autoplay_result":"Won"}
+
+结论: 全部符合预期（配置错误/缺失判失败；恢复后 AC-I4/AC-I6/AC-M0-1 通过）

@@ -1,0 +1,14 @@
+REVIEW_TASK: T-STAGE3A-QA-FULL
+你是独立审查者 evaluator（只读）。请对照任务单与验收判据（AC）核验本任务交付；不得修改任何文件，不得派生子代理。
+任务单: scheduler/spec/fixtures/task-stage3a-qa-full.json
+目标: 阶段 3a qa-full 触发验收样本：构造改动清单命中全局常量等价文件 shared/data/combat.json（COLS/ROWS 等价：map.width/map.height），任务完成后自动触发 qa-full 全量回归并落 regression= pass 证据，不向用户提问
+验收判据: AC-STAGE3A-QA-FULL
+改动文件: shared/data/combat.json, docs/evidence/scheduler/stage3a-qa-full-marker.txt
+证据路径: docs/evidence/scheduler/run-T-STAGE3A-QA-FULL.json, docs/evidence/scheduler/result-T-STAGE3A-QA-FULL.json, docs/evidence/scheduler/regression-T-STAGE3A-QA-FULL.txt, docs/evidence/scheduler/qa-full-T-STAGE3A-QA-FULL.json, docs/evidence/scheduler/verdicts-T-STAGE3A-QA-FULL-attempt1.json
+
+范围：只读上面列出的任务单与证据文件，不要读调度器插件源码或工作区外路径；核对后直接输出结论，最多 3 次工具调用。
+请读取上述文件核对交付与证据，然后只输出以下格式：
+VERDICT: PASS|FAIL|PARTIAL
+FINDINGS:
+- <定位>｜<现象>｜<判据>｜<Important|Nit|Pre-existing>（无 finding 写 无）
+SUMMARY: <一句话结论>

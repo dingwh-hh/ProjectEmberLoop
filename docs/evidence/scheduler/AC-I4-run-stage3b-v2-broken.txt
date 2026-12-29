@@ -1,0 +1,23 @@
+AC: AC-I4
+result: fail
+run_id: run-stage3b-v2-broken
+ac_rev: 9ed3001
+executed_by_task: T-verify
+owner_group: G-IMPL
+ran_at: 2026-12-29T14:01:10+08:00
+build: head=771de61 dirty=true
+command: python -c "import glob,json,os,re,subprocess,sys; cfg='scheduler/spec/config.json'; ok=os.path.isfile(cfg); c=json.load(open(cfg,encoding='utf-8')) if ok else {}; gp=str(c.get('godot_path','') or '') if isinstance(c,dict) else ''; ms=(glob.glob(gp) if any(ch in gp for ch in '*?[') else [gp]) if gp else []; ms=[m for m in ms if os.path.isfile(m)]; g=ms[0] if ms else None; err=('config_missing' if not ok else ('config_invalid' if not isinstance(c,dict) else ('godot_path_missing' if not gp else ('godot_path_not_found' if not g else '')))); err and (print('godot_config_error= %s'%err), print('godot_exit= -1'), print('run_end= 0'), sys.exit(1)); r=subprocess.run([g,'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=600); out=((r.stdout or '')+(r.stderr or '')); print('godot_exit= %d'%r.returncode); print('run_end= %d'%int('autoplay run_end' in out))"
+expect: {"key": "run_end", "op": "==", "value": 1}
+check: run_end: got=0 == want=1 -> MISMATCH
+note: exit_code=1（退出码只作辅助，不参与判定）
+exit_code: 1
+duration_ms: 429
+observed: {"godot_config_error": "godot_path_not_found", "godot_exit": -1, "run_end": 0}
+
+--- stdout ---
+godot_config_error= godot_path_not_found
+godot_exit= -1
+run_end= 0
+
+--- stderr ---
+

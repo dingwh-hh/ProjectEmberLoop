@@ -1,0 +1,138 @@
+{
+  "run_id": "T-STAGE3A-QA-FULL",
+  "task_id": "T-STAGE3A-QA-FULL",
+  "session_id": "ses_local_3c08b571_T-STAGE3A-QA-FULL_a1",
+  "plan": {
+    "steps": [
+      {
+        "id": "step-01",
+        "tool": "claim_change",
+        "description": "构造改动清单命中全局常量等价文件 shared/data/combat.json（不实际写盘）",
+        "depends_on": []
+      },
+      {
+        "id": "step-02",
+        "tool": "write",
+        "description": "写样本标记 docs/evidence/scheduler/stage3a-qa-full-marker.txt 供判据 AC-STAGE3A-QA-FULL 校验",
+        "depends_on": []
+      },
+      {
+        "id": "step-03",
+        "tool": "smoke",
+        "description": "实机验证：跑无头 autoplay 并落任务专属证据 docs/evidence/scheduler/smoke-T-STAGE3A-QA-FULL.txt（含 run_end + autoplay_result）",
+        "depends_on": []
+      }
+    ],
+    "depends_on": []
+  },
+  "steps": [
+    {
+      "id": "a1:step-01",
+      "tool": "claim_change",
+      "state": "done",
+      "result": "claim_change shared/data/combat.json"
+    },
+    {
+      "id": "a1:step-02",
+      "tool": "write",
+      "state": "done",
+      "result": "wrote docs/evidence/scheduler/stage3a-qa-full-marker.txt"
+    },
+    {
+      "id": "a1:step-03",
+      "tool": "smoke",
+      "state": "done",
+      "result": "smoke= pass (exit=0 result=Won run_end=true evidence=docs/evidence/scheduler/smoke-T-STAGE3A-QA-FULL.txt)"
+    },
+    {
+      "id": "qa-full",
+      "tool": "qa-full",
+      "state": "done",
+      "result": "qa-full triggered by protocol-definition:shared/data/combat.json, global-constants:shared/data/combat.json; regression= pass (passed=47 failed=0 total=47)"
+    },
+    {
+      "id": "evaluator-review",
+      "tool": "evaluator",
+      "state": "done",
+      "result": "review= PASS reviewer= evaluator session=ses_d3f989fd3ffexOHsYOV5eN70bO review_file= docs/evidence/scheduler/review-T-STAGE3A-QA-FULL.json"
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool": "claim_change",
+      "args": "{\"task_id\":\"T-STAGE3A-QA-FULL\",\"path\":\"shared/data/combat.json\"}",
+      "status": "success",
+      "result": "claim_change shared/data/combat.json"
+    },
+    {
+      "tool": "write",
+      "args": "{\"task_id\":\"T-STAGE3A-QA-FULL\",\"path\":\"docs/evidence/scheduler/stage3a-qa-full-marker.txt\"}",
+      "status": "success",
+      "result": "wrote docs/evidence/scheduler/stage3a-qa-full-marker.txt"
+    },
+    {
+      "tool": "smoke",
+      "args": "{\"task_id\":\"T-STAGE3A-QA-FULL\"}",
+      "status": "success",
+      "result": "smoke= pass (exit=0 result=Won run_end=true evidence=docs/evidence/scheduler/smoke-T-STAGE3A-QA-FULL.txt)"
+    }
+  ],
+  "verdicts": [
+    {
+      "ac_id": "AC-STAGE3A-QA-FULL",
+      "result": "pass",
+      "executed_by_task": "T-STAGE3A-QA-FULL",
+      "owner_group": "G-QA",
+      "ac_rev": "a0c8c0c",
+      "run_id": "T-STAGE3A-QA-FULL",
+      "build_head": "771de61",
+      "ran_at": "2026-12-29T14:05:27+08:00",
+      "output_ref": "docs/evidence/scheduler/AC-STAGE3A-QA-FULL-T-STAGE3A-QA-FULL.txt",
+      "source": "scheduler/spec/ac.manifest.json",
+      "command": "python -c \"import os; print('ok= %d' % (1 if os.path.exists('docs/evidence/scheduler/stage3a-qa-full-marker.txt') else 0))\"",
+      "expect": {
+        "key": "ok",
+        "op": "==",
+        "value": 1
+      },
+      "exit_code": 0,
+      "observed": {
+        "ok": 1
+      },
+      "build": {
+        "head": "771de61",
+        "dirty": true
+      }
+    }
+  ],
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0,
+    "cost_usd": 0
+  },
+  "timings": {
+    "total_ms": 22614,
+    "steps": [
+      {
+        "id": "deterministic-redispatch",
+        "duration_ms": 22614
+      }
+    ]
+  },
+  "build": {
+    "head": "771de61",
+    "dirty": true
+  },
+  "escalations": [],
+  "stuck": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "session_id": "ses_local_3c08b571_T-STAGE3A-QA-FULL_a1",
+      "verdict": "pass",
+      "failed_acs": [],
+      "brief_path": "scheduler/spec/fixtures/task-stage3a-qa-full.json"
+    }
+  ]
+}

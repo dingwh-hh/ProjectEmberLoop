@@ -1,0 +1,83 @@
+{
+  "schema": "qa-triggers/v1",
+  "updated": "2026-12-29",
+  "protocol_ref": "workflow-iteration-protocol v2.4 §6.4 全量回归自动触发清单",
+  "description": "任务改动命中 triggers[].patterns（glob，仓库根相对路径）任一 → 自动执行 qa-full 全量回归（无过滤 dotnet test，只读），写 regression= pass 证据，不向用户提问。protocol §6.4 的条目按本仓库实际路径映射见各 trigger 的 repo_mapping。",
+  "regression": {
+    "default_project": "client/Core.Tests/Core.Tests.csproj",
+    "default_filter": "",
+    "note": "task-graph dotnet_test 步骤的过滤范围：step.filter 优先（空串=全量）；未写 filter 时读本项 default_filter（空串=全量，不再写死 FullyQualifiedName~Combat）"
+  },
+  "qa_full": {
+    "project": "client/Core.Tests/Core.Tests.csproj",
+    "timeout_ms": 600000,
+    "evidence_template": "docs/evidence/scheduler/regression-<task_id>.txt",
+    "report_template": "docs/evidence/scheduler/qa-full-<task_id>.json"
+  },
+  "triggers": [
+    {
+      "id": "core-logic",
+      "protocol_item": "scripts/core/ 任意文件",
+      "repo_mapping": "本仓库无 scripts/core/；核心逻辑为 C# Core，位于 client/Core/**（由 client/Core.Tests 覆盖）",
+      "patterns": ["client/Core/**"]
+    },
+    {
+      "id": "settlement-order",
+      "protocol_item": "结算顺序",
+      "repo_mapping": "战斗 tick 推进与结算顺序：client/Core/Combat/CombatLoop.cs（Step：时间→刷怪→玩家移动→开火→子弹→敌人移动→接触→结束判定）；肉鸽击杀奖励/升级/房间结算：client/Core/Roguelike/RoguelikeRun.cs；设计口径 docs/design/combat-loop.md §2.2",
+      "patterns": [
+        "client/Core/Combat/CombatLoop.cs",
+        "client/Core/Roguelike/RoguelikeRun.cs",
+        "docs/design/combat-loop.md"
+      ]
+    },
+    {
+      "id": "rules-version",
+      "protocol_item": "rules_version",
+      "repo_mapping": "规则版本号：version.json 的 rules_version 字段（触规则/数值/随机/关卡配置必须 +1）",
+      "patterns": ["version.json"]
+    },
+    {
+      "id": "rng-seed",
+      "protocol_item": "随机种子机制",
+      "repo_mapping": "确定性随机数：client/Core/Combat/DeterministicRng.cs（xorshift32）；种子入口 client/CombatBridge.cs（DefaultSeed / InitWithSeed）与 client/main.gd（SEED）",
+      "patterns": [
+        "client/Core/Combat/DeterministicRng.cs",
+        "client/CombatBridge.cs",
+        "client/main.gd"
+      ]
+    },
+    {
+      "id": "save-format",
+      "protocol_item": "存档格式",
+      "repo_mapping": "本仓库无存档文件；唯一持久化产物为 run.log（WriteRunLog）与状态摘要（BuildStateHash），位于 client/Core/Roguelike/RoguelikeRun.cs 与 client/CombatBridge.cs",
+      "patterns": [
+        "client/Core/Roguelike/RoguelikeRun.cs",
+        "client/CombatBridge.cs"
+      ]
+    },
+    {
+      "id": "protocol-definition",
+      "protocol_item": "协议定义（proto/）",
+      "repo_mapping": "本仓库无 proto/ 与联机服务端；协议等价物为配置契约 shared/data/*.schema.json 与共享数据 shared/data/*.json",
+      "patterns": [
+        "shared/data/*.schema.json",
+        "shared/data/*.json"
+      ]
+    },
+    {
+      "id": "global-constants",
+      "protocol_item": "全局常量 COLS/ROWS/CELL_SIZE/MOVE_LIMIT/TILE_TYPES",
+      "repo_mapping": "已检索全仓库：COLS/ROWS/CELL_SIZE/MOVE_LIMIT/TILE_TYPES 均 0 命中（本仓库为 2D 像素坐标肉鸽，非瓦片网格）。等价全局常量/可调全局参数：CombatLoop.TickMs、CombatBridge.DefaultSeed、main.gd SEED/TICK_SECONDS、shared/data/combat.json map.width/map.height、shared/data/roguelike.json run.*",
+      "constants": ["COLS", "ROWS", "CELL_SIZE", "MOVE_LIMIT", "TILE_TYPES"],
+      "constants_found_in_repo": [],
+      "patterns": [
+        "client/Core/Combat/CombatLoop.cs",
+        "client/CombatBridge.cs",
+        "client/main.gd",
+        "shared/data/combat.json",
+        "shared/data/roguelike.json"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "id": "T-STAGE3A-QA-FULL",
+  "type": "feature",
+  "goal": "阶段 3a qa-full 触发验收样本：构造改动清单命中全局常量等价文件 shared/data/combat.json（COLS/ROWS 等价：map.width/map.height），任务完成后自动触发 qa-full 全量回归并落 regression= pass 证据，不向用户提问",
+  "inputs": [],
+  "depends_on": [],
+  "ac_refs": ["AC-STAGE3A-QA-FULL"],
+  "steps": [
+    {
+      "id": "step-01",
+      "tool": "claim_change",
+      "path": "shared/data/combat.json",
+      "description": "构造改动清单命中全局常量等价文件 shared/data/combat.json（不实际写盘）"
+    },
+    {
+      "id": "step-02",
+      "tool": "write",
+      "path": "docs/evidence/scheduler/stage3a-qa-full-marker.txt",
+      "content": "stage3a qa-full trigger sample marker\n",
+      "description": "写样本标记 docs/evidence/scheduler/stage3a-qa-full-marker.txt 供判据 AC-STAGE3A-QA-FULL 校验"
+    },
+    {
+      "id": "step-03",
+      "tool": "smoke",
+      "description": "实机验证：跑无头 autoplay 并落任务专属证据 docs/evidence/scheduler/smoke-T-STAGE3A-QA-FULL.txt（含 run_end + autoplay_result）"
+    }
+  ],
+  "budget": {
+    "max_steps": 4,
+    "max_tokens": 150000,
+    "max_minutes": 5,
+    "max_retries": 0
+  },
+  "assignee": {
+    "agent": "scheduler-worker",
+    "model": "amr/deepseek-v4.1-flash#max",
+    "variant": "max"
+  },
+  "summary": "T-STAGE3A-QA-FULL 改动清单命中 qa-triggers（global-constants），自动触发 qa-full 全量回归 regression= pass",
+  "status": "pending"
+}

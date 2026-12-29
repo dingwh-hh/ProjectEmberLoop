@@ -1,0 +1,35 @@
+# AC-STAGE3A-V1 失败重派真连 agent（2026-12-29T06:02:49.523Z）
+
+command: node .opencode\plugins\scheduler\cli.mjs dispatch --task scheduler/spec/fixtures/task-stage3a-redispatch.json --out docs/evidence/scheduler/run-T-STAGE3A-REDISPATCH.json --timeout 180
+## 输出
+run_id= T-STAGE3A-REDISPATCH
+task_id= T-STAGE3A-REDISPATCH
+attempt= 2
+attempts= 2
+verdict= pass
+task_status= done
+[scheduler] opencode 服务未就绪，启动: C:\Users\b1229\AppData\Roaming\rune-opencode.stable\cli\2.6.7-x64-28499b3e75ea\opencode-cli.exe serve --hostname 127.0.0.1 --port 4096 (cwd=D:\dingwenhao\workbuddy\游戏服务器\Project\ProjectEmberLoop)
+[review] task=T-STAGE3A-REDISPATCH verdict=PASS session=ses_d3f9932d6ffeAv4BfdEKdQiJu4 out=docs/evidence/scheduler/review-T-STAGE3A-REDISPATCH.json
+[dispatch] review=PASS task=T-STAGE3A-REDISPATCH
+[dispatch] redispatch out=docs/evidence/scheduler/run-T-STAGE3A-REDISPATCH.json attempts=2 verdict=pass
+exit_code: 0
+## 断言
+exit0= true
+attempts_len2= true
+attempt1_fail= true
+attempt2_pass= true
+attempt2_real_session= true
+attempt2_session_matches_redispatch= true
+redispatch_agent= true
+prompt_received= true
+prompt_has_failed_ac= true
+prompt_has_expected= true
+prompt_has_actual= true
+prompt_has_evidence_excerpt= true
+dispatch_log_redispatch= true
+result_changed_files_accumulated= true
+review_exists= true
+## 证据路径
+- docs/evidence/scheduler/run-T-STAGE3A-REDISPATCH.json（attempts[1].session_id = 真实会话）
+- docs/evidence/scheduler/redispatch-T-STAGE3A-REDISPATCH-attempt2.json（prompt_text + prompt_received=true）
+- docs/evidence/scheduler/dispatch-log.jsonl（event=redispatch）

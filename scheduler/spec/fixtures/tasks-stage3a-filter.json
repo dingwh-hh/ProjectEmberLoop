@@ -1,0 +1,91 @@
+{
+  "graph": "G-STAGE3A-FILTER",
+  "tasks": [
+    {
+      "id": "T-STAGE3A-FILTER-COMBAT",
+      "type": "feature",
+      "goal": "阶段 3a 回归参数化验收：dotnet_test 步骤带 filter=FullyQualifiedName~Combat（只跑 Combat 用例）",
+      "inputs": [],
+      "depends_on": [],
+      "ac_refs": [],
+      "steps": [
+        {
+          "id": "step-01",
+          "tool": "dotnet_test",
+          "filter": "FullyQualifiedName~Combat",
+          "description": "跑 dotnet test --filter FullyQualifiedName~Combat（参数化过滤）"
+        }
+      ],
+      "budget": {
+        "max_steps": 3,
+        "max_tokens": 150000,
+        "max_minutes": 5,
+        "max_retries": 0
+      },
+      "assignee": {
+        "agent": "scheduler-worker",
+        "model": "amr/deepseek-v4.1-flash#max",
+        "variant": "max"
+      },
+      "summary": "T-STAGE3A-FILTER-COMBAT 以参数 filter=FullyQualifiedName~Combat 执行 dotnet_test",
+      "status": "pending"
+    },
+    {
+      "id": "T-STAGE3A-FILTER-ROGUELIKE",
+      "type": "feature",
+      "goal": "阶段 3a 回归参数化验收：dotnet_test 步骤带 filter=FullyQualifiedName~Roguelike（只跑 Roguelike 用例）",
+      "inputs": [],
+      "depends_on": [],
+      "ac_refs": [],
+      "steps": [
+        {
+          "id": "step-01",
+          "tool": "dotnet_test",
+          "filter": "FullyQualifiedName~Roguelike",
+          "description": "跑 dotnet test --filter FullyQualifiedName~Roguelike（参数化过滤）"
+        }
+      ],
+      "budget": {
+        "max_steps": 3,
+        "max_tokens": 150000,
+        "max_minutes": 5,
+        "max_retries": 0
+      },
+      "assignee": {
+        "agent": "scheduler-worker",
+        "model": "amr/deepseek-v4.1-flash#max",
+        "variant": "max"
+      },
+      "summary": "T-STAGE3A-FILTER-ROGUELIKE 以参数 filter=FullyQualifiedName~Roguelike 执行 dotnet_test",
+      "status": "pending"
+    },
+    {
+      "id": "T-STAGE3A-FILTER-FULL",
+      "type": "feature",
+      "goal": "阶段 3a 回归参数化验收：dotnet_test 步骤不写 filter，走 qa-triggers.json regression.default_filter（空串=全量，不再写死 Combat）",
+      "inputs": [],
+      "depends_on": [],
+      "ac_refs": [],
+      "steps": [
+        {
+          "id": "step-01",
+          "tool": "dotnet_test",
+          "description": "跑 dotnet test 默认范围（读 regression.default_filter，当前为空=全量）"
+        }
+      ],
+      "budget": {
+        "max_steps": 3,
+        "max_tokens": 150000,
+        "max_minutes": 5,
+        "max_retries": 0
+      },
+      "assignee": {
+        "agent": "scheduler-worker",
+        "model": "amr/deepseek-v4.1-flash#max",
+        "variant": "max"
+      },
+      "summary": "T-STAGE3A-FILTER-FULL 不写 filter 执行 dotnet_test（默认全量）",
+      "status": "pending"
+    }
+  ]
+}

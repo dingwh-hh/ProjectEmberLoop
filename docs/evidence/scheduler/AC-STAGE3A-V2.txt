@@ -1,0 +1,23 @@
+# AC-STAGE3A-V2 独立审查自动触发（2026-12-29T06:02:49.523Z）
+
+command: node .opencode\plugins\scheduler\cli.mjs flow-check --tasks scheduler/spec/fixtures/task-stage3a-redispatch.json
+## flow-check 输出
+flow_checked= 1
+flow_violations= 0
+flow_ok= 1
+exit_code: 0
+## 断言
+review_exists= true
+verdict_pass= true
+no_important_finding= true
+reviewer_evaluator= true
+session_id_nonempty= true
+findings_array= true
+reviewed_at_nonempty= true
+task_specific_smoke_evidence= true
+flow_exit0= true
+flow_checked_1= true
+flow_ok_1= true
+## 证据路径
+- docs/evidence/scheduler/review-T-STAGE3A-REDISPATCH.json
+- docs/evidence/scheduler/smoke-T-STAGE3A-REDISPATCH.txt

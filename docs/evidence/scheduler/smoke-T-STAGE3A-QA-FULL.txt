@@ -1,0 +1,11 @@
+# smoke evidence (task=T-STAGE3A-QA-FULL)
+command: godot --headless --path client -- --autoplay
+exit_code: 0
+autoplay_result: Won
+smoke= pass
+--- stdout ---
+Godot Engine v4.8.stable.mono.official.6b1d9928d - https://godotengine.org
+
+autoplay run_end duration_ms= 162580 result= Won
+autoplay run_end result= Won rooms_cleared= 7 level_ups= 9 skills_picked= 9 buffs_picked= 9 merchant_buys= 4
+

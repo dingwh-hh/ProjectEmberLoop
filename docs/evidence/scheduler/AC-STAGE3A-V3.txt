@@ -1,0 +1,27 @@
+# AC-STAGE3A-V3 回归参数化 + qa-full 自动触发（2026-12-29T06:07:30.003Z）
+
+command(V3a): node .opencode\plugins\scheduler\cli.mjs dispatch --task scheduler/spec/fixtures/tasks-stage3a-filter.json --out docs/evidence/scheduler/run-stage3a-filter.json
+## V3a 输出
+run_id= stage3a-filter
+graph= G-STAGE3A-FILTER
+tasks= 3
+T-STAGE3A-FILTER-COMBAT status= done dotnet_test= pass brief_chars= 115
+T-STAGE3A-FILTER-ROGUELIKE status= done dotnet_test= pass brief_chars= 118
+T-STAGE3A-FILTER-FULL status= done dotnet_test= pass brief_chars= 113
+handoff_missing= 0
+asset_missing= 0
+dotnet_test= pass
+[dispatch] graph out=docs/evidence/scheduler/run-stage3a-filter.json tasks=3 handoff_missing=0 asset_missing=0
+exit_code: 0
+## V3a 断言
+step: T-STAGE3A-FILTER-COMBAT:step-01: dotnet_test= pass (exit=0 failed=0 passed=21 total=21 scope=filtered filter=FullyQualifiedName~Combat)
+step: T-STAGE3A-FILTER-ROGUELIKE:step-01: dotnet_test= pass (exit=0 failed=0 passed=27 total=27 scope=filtered filter=FullyQualifiedName~Roguelike)
+step: T-STAGE3A-FILTER-FULL:step-01: dotnet_test= pass (exit=0 failed=0 passed=47 total=47 scope=full)
+filter_exit0= true
+filter_combat_21= true
+filter_roguelike_27= true
+filter_full_47= true
+filter_counts_differ= true
+filter_not_hardcoded_combat= true
+qa_triggers_config_exists= true
+## V3b 跳过（--no-llm：不启动 4096 evaluator 会话）

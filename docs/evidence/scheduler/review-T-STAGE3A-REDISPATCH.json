@@ -1,0 +1,25 @@
+{
+  "task_id": "T-STAGE3A-REDISPATCH",
+  "verdict": "PASS",
+  "findings": [
+    "`scheduler/spec/fixtures/task-stage3a-redispatch.json` 的 retry_steps[0].description 与 `redispatch-T-STAGE3A-REDISPATCH-attempt2.json` 的 prompt_text 中「本次要求」段｜步骤以 tool=write 写入 `docs/evidence/scheduler/stage3a-redispatch-fixed.txt`，但 description 又写「不修改任何文件；修复由调度器确定性重跑步骤写入…」；同段还把目标路径重复写了两遍（括号嵌套）｜该步骤的描述与自身内容自相矛盾，派发出去的简报文本因此带有歧义和重复｜Nit",
+    "`docs/evidence/scheduler/run-T-STAGE3A-REDISPATCH.json` 的 usage｜attempt=2 通过 4096 实际创建了 scheduler-worker 会话，但 usage 的 input、output、total tokens 和 cost 全为 0，而同一文件里的 ran_at 与总时长（122735ms）能互相印证，说明这次会话确实发生过｜真实会话的费用统计结果归零，可能使成本记录偏低；这不影响本次 AC 判据｜Nit"
+  ],
+  "reviewer": "evaluator",
+  "session_id": "ses_d3f9932d6ffeAv4BfdEKdQiJu4",
+  "reviewed_at": "2026-12-29T14:05:22+08:00",
+  "summary": "2026-12-29 实测复现 AC 判据命令，结果为 `ok= 1`、exit=0；attempt1（14:02:49，ok=0，fail）与 attempt2（14:04:51，ok=1，pass）两份 verdict 文件及时间戳，与两个标记文件的修改时间（mtime）一致；run、result、redispatch、smoke、宏证据与简报所引用的证据文件都真实存在，且关键字段互相一致（session_id、agent=scheduler-worker、prompt_received=true、changed_files 与任务单一致、max_retries=1 未超出限制），因此 AC-STAGE3A-REDISPATCH-SAMPLE 通过；仅 2 条 Nit 不影响交付。",
+  "task_file": "scheduler/spec/fixtures/task-stage3a-redispatch.json",
+  "changed_files": [
+    "docs/evidence/scheduler/stage3a-redispatch-attempt1.txt",
+    "docs/evidence/scheduler/stage3a-redispatch-fixed.txt"
+  ],
+  "evidence_paths": [
+    "docs/evidence/scheduler/run-T-STAGE3A-REDISPATCH.json",
+    "docs/evidence/scheduler/result-T-STAGE3A-REDISPATCH.json",
+    "docs/evidence/scheduler/verdicts-T-STAGE3A-REDISPATCH-attempt1.json",
+    "docs/evidence/scheduler/verdicts-T-STAGE3A-REDISPATCH-attempt2.json"
+  ],
+  "prompt_path": "docs/evidence/scheduler/review-prompt-T-STAGE3A-REDISPATCH.txt",
+  "outcome": "succeeded"
+}

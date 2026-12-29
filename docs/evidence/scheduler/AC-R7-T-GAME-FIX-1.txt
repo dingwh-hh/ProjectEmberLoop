@@ -1,0 +1,20 @@
+AC: AC-R7
+result: pass
+run_id: T-GAME-FIX-1
+ac_rev: a7e9348
+executed_by_task: T-GAME-FIX-1
+owner_group: G-DESIGN
+ran_at: 2026-12-28T23:55:50+08:00
+build: head=771de61 dirty=true
+command: python -c "import copy,json,jsonschema; s=json.load(open('shared/data/roguelike.schema.json',encoding='utf-8')); d=json.load(open('shared/data/roguelike.json',encoding='utf-8')); V=jsonschema.Draft202012Validator(s); lo=copy.deepcopy(d); lo['run']['maxLevel']=1; hi=copy.deepcopy(d); hi['run']['maxLevel']=99; over=copy.deepcopy(d); over['run']['maxLevel']=100; ok=lambda x: len(list(V.iter_errors(x)))==0; print('bound_ok= %d'%int(ok(lo) and ok(hi) and (not ok(over))))"
+expect: {"key": "bound_ok", "op": "==", "value": 1}
+check: bound_ok: got=1 == want=1 -> OK
+exit_code: 0
+duration_ms: 450
+observed: {"bound_ok": 1}
+
+--- stdout ---
+bound_ok= 1
+
+--- stderr ---
+

@@ -1,0 +1,20 @@
+AC: AC-I6
+result: pass
+run_id: run-stage3b-godot-ok
+ac_rev: f37c523
+executed_by_task: T-verify
+owner_group: G-IMPL
+ran_at: 2026-12-29T13:59:53+08:00
+build: head=771de61 dirty=true
+command: python -c "import glob,json,os,re,subprocess,sys; cfg='scheduler/spec/config.json'; ok=os.path.isfile(cfg); c=json.load(open(cfg,encoding='utf-8')) if ok else {}; gp=str(c.get('godot_path','') or '') if isinstance(c,dict) else ''; ms=(glob.glob(gp) if any(ch in gp for ch in '*?[') else [gp]) if gp else []; ms=[m for m in ms if os.path.isfile(m)]; g=ms[0] if ms else None; err=('config_missing' if not ok else ('config_invalid' if not isinstance(c,dict) else ('godot_path_missing' if not gp else ('godot_path_not_found' if not g else '')))); err and (print('godot_config_error= %s'%err), print('rl_autoplay_fields= 0'), sys.exit(1)); r=subprocess.run([g,'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=600); out=((r.stdout or '')+(r.stderr or '')); keys=['rooms_cleared=','level_ups=','skills_picked=','buffs_picked=','merchant_buys=']; print('rl_autoplay_fields= %d'%sum(1 for k in keys if k in out))"
+expect: {"key": "rl_autoplay_fields", "op": "==", "value": 5}
+check: rl_autoplay_fields: got=5 == want=5 -> OK
+exit_code: 0
+duration_ms: 779
+observed: {"rl_autoplay_fields": 5}
+
+--- stdout ---
+rl_autoplay_fields= 5
+
+--- stderr ---
+

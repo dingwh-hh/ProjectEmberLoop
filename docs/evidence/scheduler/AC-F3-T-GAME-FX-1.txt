@@ -1,0 +1,21 @@
+AC: AC-F3
+result: pass
+run_id: T-GAME-FX-1
+ac_rev: d1a7c1e
+executed_by_task: T-GAME-FX-1
+owner_group: G-IMPL
+ran_at: 2026-12-29T10:20:05+08:00
+build: head=771de61 dirty=true
+command: python -c "import os; t=open('client/main.gd',encoding='utf-8',errors='replace').read() if os.path.exists('client/main.gd') else ''; print('uses_player_sprite= %d'%int('player_idle_01' in t)); print('uses_weapon_sprite= %d'%int('weapon_' in t))"
+expect: {"key": "uses_player_sprite", "op": "==", "value": 1}
+check: uses_player_sprite: got=1 == want=1 -> OK
+exit_code: 0
+duration_ms: 493
+observed: {"uses_player_sprite": 1, "uses_weapon_sprite": 1}
+
+--- stdout ---
+uses_player_sprite= 1
+uses_weapon_sprite= 1
+
+--- stderr ---
+

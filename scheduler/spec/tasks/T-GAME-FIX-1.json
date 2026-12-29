@@ -1,0 +1,31 @@
+{
+  "id": "T-GAME-FIX-1",
+  "type": "bugfix",
+  "goal": "评估器审查修复第 1 轮：修 6 条 Important",
+  "inputs": [
+    "docs/design/roguelike-assets.md",
+    "docs/design/roguelike-core.md",
+    "docs/design/enemy-hurt.md",
+    "client/project.godot",
+    "scripts/gate-checks.json"
+  ],
+  "depends_on": [],
+  "ac_refs": [
+    "AC-R4",
+    "AC-R6",
+    "AC-R7",
+    "AC-I7"
+  ],
+  "budget": {
+    "max_steps": 30,
+    "max_tokens": 150000,
+    "max_minutes": 45,
+    "max_retries": 1
+  },
+  "assignee": {
+    "agent": "scheduler-worker",
+    "model": "amr/deepseek-v4.1-flash#max",
+    "variant": "max"
+  },
+  "status": "pending"
+}

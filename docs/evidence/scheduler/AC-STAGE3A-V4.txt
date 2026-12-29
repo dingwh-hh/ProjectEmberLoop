@@ -1,0 +1,30 @@
+# AC-STAGE3A-V4 实机验证加严（2026-12-29T06:07:30.003Z）
+
+## 用例 1：仅含 autoplay 字样的假文本 → 判失败
+## flow-check 输出
+flow_checked= 1
+flow_violations= 1
+flow_ok= 0
+task_id= T-V4-FAKE missing= 实机验证
+exit_code: 1
+## 用例 2：通用证据（文件名不含任务号）含 run_end+autoplay_result → 不得满足本任务 smoke 检查
+## flow-check 输出
+flow_checked= 1
+flow_violations= 1
+flow_ok= 0
+task_id= T-V4-FAKE missing= 实机验证
+exit_code: 1
+## 用例 3：任务专属证据 smoke-T-V4-FAKE.txt 含 run_end + autoplay_result: Won → 判通过
+## flow-check 输出
+flow_checked= 1
+flow_violations= 0
+flow_ok= 1
+exit_code: 0
+## 断言
+fake_exit1= true
+fake_flow_ok_0= true
+fake_missing_smoke= true
+generic_evidence_not_counted= true
+task_specific_smoke_passes= true
+## 证据路径
+- docs/evidence/scheduler/AC-STAGE3A-V4.txt（临时夹具目录跑完即清理）

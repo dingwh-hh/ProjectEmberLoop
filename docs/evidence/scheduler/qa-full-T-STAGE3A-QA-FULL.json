@@ -1,0 +1,31 @@
+{
+  "task_id": "T-STAGE3A-QA-FULL",
+  "triggered": true,
+  "trigger_source": "qa-triggers.json",
+  "matched": [
+    {
+      "trigger_id": "protocol-definition",
+      "protocol_item": "协议定义（proto/）",
+      "pattern": "shared/data/*.json",
+      "file": "shared/data/combat.json"
+    },
+    {
+      "trigger_id": "global-constants",
+      "protocol_item": "全局常量 COLS/ROWS/CELL_SIZE/MOVE_LIMIT/TILE_TYPES",
+      "pattern": "shared/data/combat.json",
+      "file": "shared/data/combat.json"
+    }
+  ],
+  "command": "dotnet test client/Core.Tests/Core.Tests.csproj --nologo -v q",
+  "project": "client/Core.Tests/Core.Tests.csproj",
+  "filter": null,
+  "scope": "full",
+  "exit_code": 0,
+  "failed": 0,
+  "passed": 47,
+  "total": 47,
+  "regression": "pass",
+  "question_asked": false,
+  "ran_at": "2026-12-29T14:05:29+08:00",
+  "output_ref": "docs/evidence/scheduler/regression-T-STAGE3A-QA-FULL.txt"
+}

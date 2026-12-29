@@ -1,0 +1,23 @@
+{
+  "id": "T-SCHED-FLOW-1",
+  "type": "feature",
+  "goal": "调度层加流程规范检测 flow-check：检查已完成任务的三关证据（全量回归 / 独立审查 / 实机验证）",
+  "inputs": [],
+  "depends_on": [],
+  "ac_refs": [
+    "AC-F1",
+    "AC-F2"
+  ],
+  "budget": {
+    "max_steps": 30,
+    "max_tokens": 200000,
+    "max_minutes": 60,
+    "max_retries": 1
+  },
+  "assignee": {
+    "agent": "scheduler-worker",
+    "model": "amr/deepseek-v4.1-flash#max",
+    "variant": "max"
+  },
+  "status": "pending"
+}

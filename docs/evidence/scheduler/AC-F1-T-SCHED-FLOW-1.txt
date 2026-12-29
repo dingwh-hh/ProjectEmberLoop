@@ -1,0 +1,21 @@
+AC: AC-F1
+result: pass
+run_id: T-SCHED-FLOW-1
+ac_rev: 25d4116
+executed_by_task: T-SCHED-FLOW-1
+owner_group: G-SCHED
+ran_at: 2026-12-28T23:47:12+08:00
+build: head=771de61 dirty=true
+command: python -c "import subprocess,re; r=subprocess.run('node .opencode/plugins/scheduler/cli.mjs flow-check',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace'); out=(r.stdout or '')+(r.stderr or ''); m=re.search(r'flow_violations= (\d+)',out); print('flow_ok_line= %d'%int('flow_ok=' in out)); print('flow_violations= %s'%((m.group(1)) if m else '-1'))"
+expect: {"key": "flow_violations", "op": ">=", "value": 1}
+check: flow_violations: got=6 >= want=1 -> OK
+exit_code: 0
+duration_ms: 604
+observed: {"flow_ok_line": 1, "flow_violations": 6}
+
+--- stdout ---
+flow_ok_line= 1
+flow_violations= 6
+
+--- stderr ---
+

@@ -1,0 +1,407 @@
+{
+  "iteration_id": "IT-001",
+  "status": "未覆盖（待人工看截图）",
+  "note": "AI 不能看图，待人工看截图",
+  "captured_at": "2026-12-29T14:01:15+08:00",
+  "project": "client",
+  "screenshots": [
+    ".cache/shots/IT-001/frame00000000.png",
+    ".cache/shots/IT-001/frame00000001.png",
+    ".cache/shots/IT-001/frame00000002.png",
+    ".cache/shots/IT-001/frame00000003.png",
+    ".cache/shots/IT-001/frame00000004.png",
+    ".cache/shots/IT-001/frame00000005.png",
+    ".cache/shots/IT-001/frame00000006.png",
+    ".cache/shots/IT-001/frame00000007.png",
+    ".cache/shots/IT-001/frame00000008.png",
+    ".cache/shots/IT-001/frame00000009.png",
+    ".cache/shots/IT-001/frame00000010.png",
+    ".cache/shots/IT-001/frame00000011.png",
+    ".cache/shots/IT-001/frame00000012.png",
+    ".cache/shots/IT-001/frame00000013.png",
+    ".cache/shots/IT-001/frame00000014.png",
+    ".cache/shots/IT-001/frame00000015.png",
+    ".cache/shots/IT-001/frame00000016.png",
+    ".cache/shots/IT-001/frame00000017.png",
+    ".cache/shots/IT-001/frame00000018.png",
+    ".cache/shots/IT-001/frame00000019.png",
+    ".cache/shots/IT-001/frame.png"
+  ],
+  "assertions": {
+    "expected_frame_count": 20,
+    "actual_frame_count": 20,
+    "frame_count_ok": true,
+    "expected_dimensions": {
+      "width": 1152,
+      "height": 648,
+      "source": "Godot 默认视口（project.godot 未配置 display/window/size）"
+    },
+    "dimensions_ok": true,
+    "protocol_expectation": {
+      "width": 320,
+      "height": 480,
+      "matches_protocol": false
+    },
+    "non_empty_ok": true,
+    "adjacent_md5": {
+      "pairs": 19,
+      "equal_pairs": 0,
+      "all_adjacent_distinct": true,
+      "unique_md5_count": 20
+    },
+    "frames": [
+      {
+        "file": ".cache/shots/IT-001/frame00000000.png",
+        "bytes": 51228,
+        "md5": "d39943cb728872e53273a45a9378c16e",
+        "width": 1152,
+        "height": 648,
+        "png_ok": true
+      },
+      {
+        "file": ".cache/shots/IT-001/frame00000001.png",
+        "bytes": 51224,
+        "md5": "ce297932b9319460c823f03acbaa581f",
+        "width": 1152,
+        "height": 648,
+        "png_ok": true
+      },
+      {
+        "file": ".cache/shots/IT-001/frame00000002.png",
+        "bytes": 51452,
+        "md5": "21c9d96111006b36808ccfae221b16e7",
+        "width": 1152,
+        "height": 648,
+        "png_ok": true
+      },
+      {
+        "file": ".cache/shots/IT-001/frame00000003.png",
+        "bytes": 51442,
+        "md5": "6ed7d8b0683a89831e949e0bc15d8938",
+        "width": 1152,
+        "height": 648,
+        "png_ok": true
+      },
+      {
+        "file": ".cache/shots/IT-001/frame00000004.png",
+        "bytes": 51379,
+        "md5": "85b583e175b8bb56fd9c037b8cd79050",
+        "width": 1152,
+        "height": 648,
+        "png_ok": true
+      },
+      {
+        "file": ".cache/shots/IT-001/frame00000005.png",
+        "bytes": 51430,
+        "md5": "d95bff1bd22055ef25bcbb189ac19d3a",
+        "width": 1152,
+        "height": 648,
+        "png_ok": true
+      },
+      {
+        "file": ".cache/shots/IT-001/frame00000006.png",
+        "bytes": 51466,
+        "md5": "cf9043dd4be691273a3cbc2c2b1fafbb",
+        "width": 1152,
+        "height": 648,
+        "png_ok": true
+      },
+      {
+        "file": ".cache/shots/IT-001/frame00000007.png",
+        "bytes": 51384,
+        "md5": "e65470d4d3258c8c4e5a3c4c73bb9b0c",
+        "width": 1152,
+        "height": 648,
+        "png_ok": true
+      },
+      {
+        "file": ".cache/shots/IT-001/frame00000008.png",
+        "bytes": 51474,
+        "md5": "4e80c748b0399795b79c9557079f6d7a",
+        "width": 1152,
+        "height": 648,
+        "png_ok": true
+      },
+      {
+        "file": ".cache/shots/IT-001/frame00000009.png",
+        "bytes": 51477,
+        "md5": "597e26071035fe5c4083a1caf0e6e793",
+        "width": 1152,
+        "height": 648,
+        "png_ok": true
+      },
+      {
+        "file": ".cache/shots/IT-001/frame00000010.png",
+        "bytes": 51675,
+        "md5": "18be674f2eb1c4fff8ccadd151cf3271",
+        "width": 1152,
+        "height": 648,
+        "png_ok": true
+      },
+      {
+        "file": ".cache/shots/IT-001/frame00000011.png",
+        "bytes": 51515,
+        "md5": "9d4023074da15c75bf9d568c474db186",
+        "width": 1152,
+        "height": 648,
+        "png_ok": true
+      },
+      {
+        "file": ".cache/shots/IT-001/frame00000012.png",
+        "bytes": 51664,
+        "md5": "9b0f5accd1ebe8222ecf58b068663ae7",
+        "width": 1152,
+        "height": 648,
+        "png_ok": true
+      },
+      {
+        "file": ".cache/shots/IT-001/frame00000013.png",
+        "bytes": 51664,
+        "md5": "4bac60a9228989bd771addc481901fca",
+        "width": 1152,
+        "height": 648,
+        "png_ok": true
+      },
+      {
+        "file": ".cache/shots/IT-001/frame00000014.png",
+        "bytes": 51602,
+        "md5": "f87669312176a2da7ebefa249ee22676",
+        "width": 1152,
+        "height": 648,
+        "png_ok": true
+      },
+      {
+        "file": ".cache/shots/IT-001/frame00000015.png",
+        "bytes": 53560,
+        "md5": "2bc32ba039dabc148ed8455c2c9c3c64",
+        "width": 1152,
+        "height": 648,
+        "png_ok": true
+      },
+      {
+        "file": ".cache/shots/IT-001/frame00000016.png",
+        "bytes": 54257,
+        "md5": "962a12a17ebcc7f25c98f53235c4401f",
+        "width": 1152,
+        "height": 648,
+        "png_ok": true
+      },
+      {
+        "file": ".cache/shots/IT-001/frame00000017.png",
+        "bytes": 54390,
+        "md5": "19e9d16853b3554662ef7d3028fa18fe",
+        "width": 1152,
+        "height": 648,
+        "png_ok": true
+      },
+      {
+        "file": ".cache/shots/IT-001/frame00000018.png",
+        "bytes": 54387,
+        "md5": "8dfa5ec9bd947558cceb4761d64b932b",
+        "width": 1152,
+        "height": 648,
+        "png_ok": true
+      },
+      {
+        "file": ".cache/shots/IT-001/frame00000019.png",
+        "bytes": 54718,
+        "md5": "a805389dca9e250694ab792402692a98",
+        "width": 1152,
+        "height": 648,
+        "png_ok": true
+      }
+    ],
+    "pixel_samples": {
+      "first_frame": {
+        "ok": true,
+        "samples": [
+          {
+            "x": 2,
+            "y": 2,
+            "rgb": [
+              20,
+              23,
+              30
+            ]
+          },
+          {
+            "x": 576,
+            "y": 2,
+            "rgb": [
+              20,
+              23,
+              30
+            ]
+          },
+          {
+            "x": 1149,
+            "y": 2,
+            "rgb": [
+              20,
+              23,
+              30
+            ]
+          },
+          {
+            "x": 2,
+            "y": 324,
+            "rgb": [
+              20,
+              23,
+              30
+            ]
+          },
+          {
+            "x": 576,
+            "y": 324,
+            "rgb": [
+              15,
+              16,
+              20
+            ]
+          },
+          {
+            "x": 1149,
+            "y": 324,
+            "rgb": [
+              20,
+              23,
+              30
+            ]
+          },
+          {
+            "x": 2,
+            "y": 645,
+            "rgb": [
+              20,
+              23,
+              30
+            ]
+          },
+          {
+            "x": 576,
+            "y": 645,
+            "rgb": [
+              20,
+              23,
+              30
+            ]
+          },
+          {
+            "x": 1149,
+            "y": 645,
+            "rgb": [
+              20,
+              23,
+              30
+            ]
+          }
+        ]
+      },
+      "last_frame": {
+        "ok": true,
+        "samples": [
+          {
+            "x": 2,
+            "y": 2,
+            "rgb": [
+              20,
+              23,
+              30
+            ]
+          },
+          {
+            "x": 576,
+            "y": 2,
+            "rgb": [
+              20,
+              23,
+              30
+            ]
+          },
+          {
+            "x": 1149,
+            "y": 2,
+            "rgb": [
+              20,
+              23,
+              30
+            ]
+          },
+          {
+            "x": 2,
+            "y": 324,
+            "rgb": [
+              20,
+              23,
+              30
+            ]
+          },
+          {
+            "x": 576,
+            "y": 324,
+            "rgb": [
+              15,
+              16,
+              20
+            ]
+          },
+          {
+            "x": 1149,
+            "y": 324,
+            "rgb": [
+              20,
+              23,
+              30
+            ]
+          },
+          {
+            "x": 2,
+            "y": 645,
+            "rgb": [
+              20,
+              23,
+              30
+            ]
+          },
+          {
+            "x": 576,
+            "y": 645,
+            "rgb": [
+              20,
+              23,
+              30
+            ]
+          },
+          {
+            "x": 1149,
+            "y": 645,
+            "rgb": [
+              20,
+              23,
+              30
+            ]
+          }
+        ]
+      },
+      "note": "关键像素已采样，预期值待人工看截图确认（AI 不能看图）"
+    },
+    "representative_error": null,
+    "import": {
+      "exit_code": 0,
+      "error": null,
+      "stderr_tail": ""
+    },
+    "movie": {
+      "exit_code": 0,
+      "signal": null,
+      "error": null,
+      "stdout_tail": "Godot Engine v4.8.stable.mono.official.6b1d9928d - https://godotengine.org\r\nOpenGL API 3.3.0 NVIDIA 621.14 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 5090 D v2\r\n\r\nMovie Maker mode enabled, recording movie in 1152×648 @ 10 FPS...\r\ncontrols: WASD / arrows move, auto fire, 1/2/3 choose or buy, E merchant, U upgrade, R restart, Esc quit\r\n--------------------------------------------------------------------------------\r\nDone recording movie at path: D:\\dingwenhao\\workbuddy\\游戏服务器\\Project\\ProjectEmberLoop\\.cache\\shots\\IT-001\\frame.png\r\n20 frames at 10 FPS (movie length: 00:00:02:00), recorded in 00:00:00 (200% of real-time speed).\r\nCPU render time: 0.00 seconds (average: 0.16 ms/frame)\r\nGPU render time: 0.00 seconds (average: 0.02 ms/frame)\r\nEncoding time: 0.05 seconds (average: 2.47 ms/frame)\r\n--------------------------------------------------------------------------------\r\n",
+      "stderr_tail": ""
+    }
+  },
+  "capture_ok": true,
+  "godot_path": "D:\\dingwenhao\\Godot_v4.8-stable_mono_win64\\Godot_v4.8-stable_mono_win64\\Godot_v4.8-stable_mono_win64_console.exe",
+  "config": "scheduler/spec/config.json",
+  "representative_screenshot": ".cache/shots/IT-001/frame.png"
+}

@@ -13,7 +13,12 @@
   "test_surface": {
     "base": "v0.1.0",
     "paths": ["client/Core.Tests", "server"],
-    "allowed": [],
+    "allowed": [
+      "client/Core.Tests/RoguelikeRunTests.cs",
+      "client/Core.Tests/RoguelikeConfigTests.cs",
+      "client/Core.Tests/RoguelikeTestKit.cs",
+      "client/Core.Tests/TestSupport.cs"
+    ],
     "allowed_patterns": [],
     "note": "§4.8② test surface read-only: changes between base and worktree under test paths must be listed here (only an independent test task may add allowed entries)"
   },

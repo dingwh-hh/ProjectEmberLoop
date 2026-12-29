@@ -1,0 +1,34 @@
+# AC-STAGE3A-V2 审查门槛回归用例（2026-12-29T06:07:30.003Z）
+
+## 用例 1：review verdict=ERROR → 判失败
+## flow-check 输出
+flow_checked= 1
+flow_violations= 1
+flow_ok= 0
+task_id= T-V2-GATE missing= 独立审查
+exit_code: 1
+## 用例 2：review verdict=PARTIAL → 判失败
+## flow-check 输出
+flow_checked= 1
+flow_violations= 1
+flow_ok= 0
+task_id= T-V2-GATE missing= 独立审查
+exit_code: 1
+## 用例 3：review verdict=PASS 但含 Important finding → 判失败
+## flow-check 输出
+flow_checked= 1
+flow_violations= 1
+flow_ok= 0
+task_id= T-V2-GATE missing= 独立审查
+exit_code: 1
+## 用例 4：review verdict=PASS 且仅 Nit → 判通过
+## flow-check 输出
+flow_checked= 1
+flow_violations= 0
+flow_ok= 1
+exit_code: 0
+## 断言
+error_verdict_fails= true
+partial_verdict_fails= true
+important_finding_fails= true
+pass_with_nit_ok= true

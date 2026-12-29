@@ -1,0 +1,20 @@
+# AC-STAGE3C-V4 临时仓门禁未过（rules_version 不一致）→ auto-commit 拒绝提交：退出码非 0、无新提交、无 devAI 分支
+# 执行时间: 2026-12-29T06:26:28.399Z
+command: node scripts/auto-commit.mjs --root <temp-repo> --contract .cache/iterations/IT-001-contract.md --message "门禁未过应拒绝" --files version.json,docs/handoff/IT-001-demo.md,docs/handoff/README.md,docs/design/demo.md,docs/evidence/scheduler/run-T-IT-001.json,docs/evidence/scheduler/review-T-IT-001.json,docs/evidence/scheduler/qa-full-T-IT-001.json,docs/evidence/scheduler/regression-T-IT-001.txt,docs/evidence/scheduler/verdicts-T-IT-001.json,docs/evidence/scheduler/AC-1-T-IT-001.txt,scheduler/spec/tasks/T-IT-001.json
+exit_code: 3
+--- stdout ---
+
+--- stderr ---
+[auto-commit] REFUSED (exit 3): 门禁未过 gate=fail（3 项 FAIL）
+--- git 复核 ---
+head_before= 8e2bdd2e22151a4f79abadfbbcc87ebf19c160d4
+head_after= 8e2bdd2e22151a4f79abadfbbcc87ebf19c160d4
+branch_before= main
+branch_after= main
+devAI_branch_exists= false
+--- git ls-remote --heads origin (before) ---
+8e2bdd2e22151a4f79abadfbbcc87ebf19c160d4	refs/heads/main
+--- git ls-remote --heads origin (after) ---
+8e2bdd2e22151a4f79abadfbbcc87ebf19c160d4	refs/heads/main
+assert: exit_nonzero=true exit_3=true refused=true no_new_commit=true no_branch_switch=true no_devAI=true remote_unchanged=true => PASS
+# 临时仓已清理

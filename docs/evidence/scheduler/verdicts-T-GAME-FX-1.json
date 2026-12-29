@@ -1,0 +1,111 @@
+[
+  {
+    "ac_id": "AC-F3",
+    "result": "pass",
+    "executed_by_task": "T-GAME-FX-1",
+    "owner_group": "G-IMPL",
+    "ac_rev": "d1a7c1e",
+    "run_id": "T-GAME-FX-1",
+    "build_head": "771de61",
+    "ran_at": "2026-12-29T10:20:05+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-F3-T-GAME-FX-1.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import os; t=open('client/main.gd',encoding='utf-8',errors='replace').read() if os.path.exists('client/main.gd') else ''; print('uses_player_sprite= %d'%int('player_idle_01' in t)); print('uses_weapon_sprite= %d'%int('weapon_' in t))\"",
+    "expect": {
+      "key": "uses_player_sprite",
+      "op": "==",
+      "value": 1
+    },
+    "exit_code": 0,
+    "observed": {
+      "uses_player_sprite": 1,
+      "uses_weapon_sprite": 1
+    },
+    "build": {
+      "head": "771de61",
+      "dirty": true
+    },
+    "duration_ms": 493,
+    "history": [
+      {
+        "ac_id": "AC-F3",
+        "result": "fail",
+        "executed_by_task": "T-GAME-FX-1",
+        "owner_group": "G-IMPL",
+        "ac_rev": "95e5846",
+        "run_id": "T-GAME-FX-1",
+        "build_head": "771de61",
+        "ran_at": "2026-12-29T10:19:29+08:00",
+        "output_ref": "docs/evidence/scheduler/AC-F3-T-GAME-FX-1.txt",
+        "source": "scheduler/spec/ac.manifest.json",
+        "command": "python -c import",
+        "expect": {
+          "key": "uses_player_sprite",
+          "op": "==",
+          "value": 1
+        },
+        "exit_code": 1,
+        "observed": {},
+        "build": {
+          "head": "771de61",
+          "dirty": true
+        },
+        "duration_ms": 580
+      }
+    ]
+  },
+  {
+    "ac_id": "AC-F4",
+    "result": "pass",
+    "executed_by_task": "T-GAME-FX-1",
+    "owner_group": "G-IMPL",
+    "ac_rev": "f749b74",
+    "run_id": "T-GAME-FX-1",
+    "build_head": "771de61",
+    "ran_at": "2026-12-29T10:20:05+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-F4-T-GAME-FX-1.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import os; t=open('client/main.gd',encoding='utf-8',errors='replace').read() if os.path.exists('client/main.gd') else ''; print('red_flash= %d'%int(('0.3, 0.3' in t) or ('0.3,0.3' in t)))\"",
+    "expect": {
+      "key": "red_flash",
+      "op": "==",
+      "value": 1
+    },
+    "exit_code": 0,
+    "observed": {
+      "red_flash": 1
+    },
+    "build": {
+      "head": "771de61",
+      "dirty": true
+    },
+    "duration_ms": 1377,
+    "history": [
+      {
+        "ac_id": "AC-F4",
+        "result": "fail",
+        "executed_by_task": "T-GAME-FX-1",
+        "owner_group": "G-IMPL",
+        "ac_rev": "9522ff0",
+        "run_id": "T-GAME-FX-1",
+        "build_head": "771de61",
+        "ran_at": "2026-12-29T10:19:29+08:00",
+        "output_ref": "docs/evidence/scheduler/AC-F4-T-GAME-FX-1.txt",
+        "source": "scheduler/spec/ac.manifest.json",
+        "command": "python -c import",
+        "expect": {
+          "key": "red_flash",
+          "op": "==",
+          "value": 1
+        },
+        "exit_code": 1,
+        "observed": {},
+        "build": {
+          "head": "771de61",
+          "dirty": true
+        },
+        "duration_ms": 1396
+      }
+    ]
+  }
+]

@@ -1,0 +1,27 @@
+{
+  "id": "T-GAME-FX-1",
+  "type": "feature",
+  "goal": "表现层：主角/武器贴图替换圆点、受伤闪白改偏红",
+  "inputs": [
+    "client/main.gd"
+  ],
+  "depends_on": [
+    "T-GAME-ART-3"
+  ],
+  "ac_refs": [
+    "AC-F3",
+    "AC-F4"
+  ],
+  "budget": {
+    "max_steps": 25,
+    "max_tokens": 150000,
+    "max_minutes": 45,
+    "max_retries": 1
+  },
+  "assignee": {
+    "agent": "scheduler-worker",
+    "model": "amr/deepseek-v4.1-flash#max",
+    "variant": "max"
+  },
+  "status": "pending"
+}

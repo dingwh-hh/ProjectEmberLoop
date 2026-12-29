@@ -1,0 +1,24 @@
+AC: AC-M0-1
+result: fail
+run_id: run-stage3b-v1-case2
+ac_rev: a8cb765
+executed_by_task: T-verify
+owner_group: G-COMBAT
+ran_at: 2026-12-29T14:01:09+08:00
+build: head=771de61 dirty=true
+command: python -c "print('godot_exit= 0'); print('run_end_lines= 12'); print('autoplay_line_found= 1'); print('autoplay_duration_ms= 26480'); print('autoplay_result= none')"
+expect: [{"key": "autoplay_duration_ms", "op": "<", "value": 300000}, {"key": "autoplay_result", "op": "in", "value": ["Won", "Lost"]}]
+check: autoplay_duration_ms: got=26480 < want=300000 -> OK; autoplay_result: got='none' in want=['Won', 'Lost'] -> MISMATCH
+exit_code: 0
+duration_ms: 357
+observed: {"godot_exit": 0, "run_end_lines": 12, "autoplay_line_found": 1, "autoplay_duration_ms": 26480, "autoplay_result": "none"}
+
+--- stdout ---
+godot_exit= 0
+run_end_lines= 12
+autoplay_line_found= 1
+autoplay_duration_ms= 26480
+autoplay_result= none
+
+--- stderr ---
+

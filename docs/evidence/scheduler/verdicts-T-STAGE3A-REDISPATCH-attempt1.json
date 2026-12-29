@@ -1,0 +1,29 @@
+[
+  {
+    "ac_id": "AC-STAGE3A-REDISPATCH-SAMPLE",
+    "result": "fail",
+    "executed_by_task": "T-STAGE3A-REDISPATCH",
+    "owner_group": "G-REDISPATCH",
+    "ac_rev": "a7d455a",
+    "run_id": "T-STAGE3A-REDISPATCH",
+    "build_head": "771de61",
+    "ran_at": "2026-12-29T14:02:49+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-STAGE3A-REDISPATCH-SAMPLE-T-STAGE3A-REDISPATCH.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import os; print('ok= %d' % (1 if os.path.exists('docs/evidence/scheduler/stage3a-redispatch-fixed.txt') else 0))\"",
+    "expect": {
+      "key": "ok",
+      "op": "==",
+      "value": 1
+    },
+    "exit_code": 0,
+    "observed": {
+      "ok": 0
+    },
+    "build": {
+      "head": "771de61",
+      "dirty": true
+    },
+    "duration_ms": 469
+  }
+]

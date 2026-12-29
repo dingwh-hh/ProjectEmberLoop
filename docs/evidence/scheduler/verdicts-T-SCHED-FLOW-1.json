@@ -1,0 +1,58 @@
+[
+  {
+    "ac_id": "AC-F1",
+    "result": "pass",
+    "executed_by_task": "T-SCHED-FLOW-1",
+    "owner_group": "G-SCHED",
+    "ac_rev": "25d4116",
+    "run_id": "T-SCHED-FLOW-1",
+    "build_head": "771de61",
+    "ran_at": "2026-12-28T23:47:12+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-F1-T-SCHED-FLOW-1.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import subprocess,re; r=subprocess.run('node .opencode/plugins/scheduler/cli.mjs flow-check',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace'); out=(r.stdout or '')+(r.stderr or ''); m=re.search(r'flow_violations= (\\d+)',out); print('flow_ok_line= %d'%int('flow_ok=' in out)); print('flow_violations= %s'%((m.group(1)) if m else '-1'))\"",
+    "expect": {
+      "key": "flow_violations",
+      "op": ">=",
+      "value": 1
+    },
+    "exit_code": 0,
+    "observed": {
+      "flow_ok_line": 1,
+      "flow_violations": 6
+    },
+    "build": {
+      "head": "771de61",
+      "dirty": true
+    },
+    "duration_ms": 604
+  },
+  {
+    "ac_id": "AC-F2",
+    "result": "pass",
+    "executed_by_task": "T-SCHED-FLOW-1",
+    "owner_group": "G-SCHED",
+    "ac_rev": "078db2b",
+    "run_id": "T-SCHED-FLOW-1",
+    "build_head": "771de61",
+    "ran_at": "2026-12-28T23:47:12+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-F2-T-SCHED-FLOW-1.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import os; p=os.path.expanduser('~/.config/opencode/plugins/scheduler/README.md'); t=open(p,encoding='utf-8').read() if os.path.exists(p) else ''; print('readme= %d'%int(os.path.exists(p))); print('has_review= %d'%int('独立审查' in t))\"",
+    "expect": {
+      "key": "has_review",
+      "op": "==",
+      "value": 1
+    },
+    "exit_code": 0,
+    "observed": {
+      "readme": 1,
+      "has_review": 1
+    },
+    "build": {
+      "head": "771de61",
+      "dirty": true
+    },
+    "duration_ms": 432
+  }
+]

@@ -1,0 +1,56 @@
+[
+  {
+    "ac_id": "AC-A6",
+    "result": "pass",
+    "executed_by_task": "T-GAME-ART-3",
+    "owner_group": "G-ART",
+    "ac_rev": "08058de",
+    "run_id": "T-GAME-ART-3",
+    "build_head": "771de61",
+    "ran_at": "2026-12-29T10:47:12+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-A6-T-GAME-ART-3.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import os; p='docs/design/roguelike-assets.md'; t=open(p,encoding='utf-8').read() if os.path.exists(p) else ''; print('player_listed= %d'%int('player_idle_01' in t))\"",
+    "expect": {
+      "key": "player_listed",
+      "op": "==",
+      "value": 1
+    },
+    "exit_code": 0,
+    "observed": {
+      "player_listed": 1
+    },
+    "build": {
+      "head": "771de61",
+      "dirty": true
+    },
+    "duration_ms": 445
+  },
+  {
+    "ac_id": "AC-A7",
+    "result": "pass",
+    "executed_by_task": "T-GAME-ART-3",
+    "owner_group": "G-ART",
+    "ac_rev": "74c68f8",
+    "run_id": "T-GAME-ART-3",
+    "build_head": "771de61",
+    "ran_at": "2026-12-29T10:47:12+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-A7-T-GAME-ART-3.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import os; fs=['client/Art/Sprites/player_idle_01.png','client/Art/Sprites/weapon_pistol.png','client/Art/Sprites/weapon_shotgun.png','client/Art/Sprites/weapon_smg.png']; big=[f for f in fs if os.path.exists(f) and os.path.getsize(f)>5000 and os.path.exists(f+'.import')]; print('real_assets= %d'%len(big))\"",
+    "expect": {
+      "key": "real_assets",
+      "op": "==",
+      "value": 4
+    },
+    "exit_code": 0,
+    "observed": {
+      "real_assets": 4
+    },
+    "build": {
+      "head": "771de61",
+      "dirty": true
+    },
+    "duration_ms": 1368
+  }
+]

@@ -1,0 +1,26 @@
+﻿# AC-STAGE3B-REGRESSION 回归检查（ac-lint / precheck / flow-check）
+# 执行时间: 2026-12-29T14:02:14.6048806+08:00
+
+## ac-lint (exit=0)
+ac_lint= pass empty_desc= 0 incomplete_ac= 0 ac_count= 35 ac_global= 26 ac_project= 9 ac_override= 0
+
+## precheck (exit=0)
+ac_count= 35 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 26 missing_ac= ["AC-M0-1","AC-M0-2","AC-M0-4","AC-M0-5","AC-P1","AC-E1","AC-E8","AC-D1","AC-G1"] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 4 ac_global= 26 ac_project= 9 ac_override= 0
+[precheck] dispatch= allow 允许派发
+
+## flow-check (exit=1)
+flow_checked= 10
+flow_violations= 10
+flow_ok= 0
+task_id= T-GAME-ART-1 missing= 独立审查,实机验证
+task_id= T-GAME-ART-2 missing= 独立审查,实机验证
+task_id= T-GAME-ART-3 missing= 独立审查,实机验证
+task_id= T-GAME-DESIGN-1 missing= 独立审查,实机验证
+task_id= T-GAME-DESIGN-2 missing= 独立审查,实机验证
+task_id= T-GAME-FIX-1 missing= 独立审查,实机验证
+task_id= T-GAME-FX-1 missing= 独立审查
+task_id= T-GAME-IMPL-1 missing= 独立审查,实机验证
+task_id= T-GAME-IMPL-2 missing= 独立审查
+task_id= T-SCHED-FLOW-1 missing= 独立审查,实机验证
+
+说明: flow-check 的 10 条 flow_violations 均为既有任务缺 review-<task_id>.json（missing= 独立审查），与阶段 3b 改动无关，改动前后一致（无新增报错）。

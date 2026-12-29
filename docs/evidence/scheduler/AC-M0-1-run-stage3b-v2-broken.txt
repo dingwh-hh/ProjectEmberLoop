@@ -1,0 +1,26 @@
+AC: AC-M0-1
+result: fail
+run_id: run-stage3b-v2-broken
+ac_rev: a8cb765
+executed_by_task: T-verify
+owner_group: G-COMBAT
+ran_at: 2026-12-29T14:01:10+08:00
+build: head=771de61 dirty=true
+command: python -c "import glob,json,os,re,subprocess,sys; cfg='scheduler/spec/config.json'; ok=os.path.isfile(cfg); c=json.load(open(cfg,encoding='utf-8')) if ok else {}; gp=str(c.get('godot_path','') or '') if isinstance(c,dict) else ''; ms=(glob.glob(gp) if any(ch in gp for ch in '*?[') else [gp]) if gp else []; ms=[m for m in ms if os.path.isfile(m)]; g=ms[0] if ms else None; err=('config_missing' if not ok else ('config_invalid' if not isinstance(c,dict) else ('godot_path_missing' if not gp else ('godot_path_not_found' if not g else '')))); err and (print('godot_config_error= %s'%err), print('godot_exit= -1'), print('run_end_lines= 0'), print('autoplay_line_found= 0'), print('autoplay_duration_ms= 999999999'), print('autoplay_result= none'), sys.exit(1)); r=subprocess.run([g,'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=600); out=r.stdout if r else ''; m=re.search(r'run_end duration_ms= (\d+)',out); res=re.search(r'result= (\w+)',out); lines=[l for l in open('client/Logs/run.log',encoding='utf-8') if 'run_end' in l] if os.path.exists('client/Logs/run.log') else []; print('godot_exit= %d'%r.returncode); print('run_end_lines= %d'%len(lines)); print('autoplay_line_found= %d'%int(m is not None)); print('autoplay_duration_ms= %s'%(m.group(1) if m else '999999999')); print('autoplay_result= %s'%(res.group(1) if res else 'none'))"
+expect: [{"key": "autoplay_duration_ms", "op": "<", "value": 300000}, {"key": "autoplay_result", "op": "in", "value": ["Won", "Lost"]}]
+check: autoplay_duration_ms: got=999999999 < want=300000 -> MISMATCH; autoplay_result: got='none' in want=['Won', 'Lost'] -> MISMATCH
+note: exit_code=1（退出码只作辅助，不参与判定）
+exit_code: 1
+duration_ms: 375
+observed: {"godot_config_error": "godot_path_not_found", "godot_exit": -1, "run_end_lines": 0, "autoplay_line_found": 0, "autoplay_duration_ms": 999999999, "autoplay_result": "none"}
+
+--- stdout ---
+godot_config_error= godot_path_not_found
+godot_exit= -1
+run_end_lines= 0
+autoplay_line_found= 0
+autoplay_duration_ms= 999999999
+autoplay_result= none
+
+--- stderr ---
+

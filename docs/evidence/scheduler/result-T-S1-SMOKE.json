@@ -1,0 +1,10 @@
+{
+  "task_id": "T-S1-SMOKE",
+  "status": "done",
+  "changed_files": [],
+  "verdict_refs": [],
+  "blocker": null,
+  "summary": "§2§ STAGE1_DISPATCH_OK",
+  "session_id": "ses_d3fdfc3b0ffeohTTrDWv6F45y2",
+  "collected_at": "2026-12-29T12:47:55+08:00"
+}

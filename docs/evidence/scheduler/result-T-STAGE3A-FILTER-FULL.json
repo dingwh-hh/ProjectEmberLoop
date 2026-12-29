@@ -1,0 +1,8 @@
+{
+  "task_id": "T-STAGE3A-FILTER-FULL",
+  "status": "done",
+  "changed_files": [],
+  "verdict_refs": [],
+  "blocker": null,
+  "summary": "T-STAGE3A-FILTER-FULL 不写 filter 执行 dotnet_test（默认全量）"
+}

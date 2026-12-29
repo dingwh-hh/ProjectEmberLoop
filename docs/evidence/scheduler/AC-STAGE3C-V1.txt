@@ -1,0 +1,56 @@
+# AC-STAGE3C-V1 gate-recompute 在真实工作区运行（如实输出，不伪造 PASS）
+# 执行时间: 2026-12-29T06:26:26.021Z
+# 工作目录: D:/dingwenhao/workbuddy/游戏服务器/Project/ProjectEmberLoop
+command: node scripts/gate-recompute.mjs --out docs/evidence/scheduler/gate-recompute-IT-000.json
+exit_code: 1
+--- stdout ---
+# gate-recompute IT-000 @ 2026-12-29T06:26:26.013Z
+root= D:/dingwenhao/workbuddy/游戏服务器/Project/ProjectEmberLoop
+contract= (not found: D:/dingwenhao/workbuddy/游戏服务器/Project/ProjectEmberLoop/.cache/iterations/IT-000-contract.md)
+G1 FAIL 改动文件清单
+  expr: changed(git status --porcelain -uall) ⊆ contract.allowlist ∧ allowlist非空
+  evidence: contract=.cache/iterations/IT-000-contract.md 不存在；changed=192
+  reason: 未找到改动契约（--contract 或 .cache/iterations/<IT-###>-contract.md）
+G2 FAIL 影响面覆盖
+  expr: symbols(changed code) 的消费方 ⊆ contract.影响面(impactFiles)
+  evidence: symbols=1046 consumer_pairs=1153 impact_listed=0 uncovered=1153 [root@client/Core.Tests/CombatLoopTests.cs; root@client/Core.Tests/RoguelikeConfigTests.cs; root@client/Core.Tests/RoguelikeRunTests.cs; root@client/Core.Tests/RoguelikeTestKit.cs; root@client/Core.Tests/TestSupport.cs; root@scheduler/spec/fixtures/prep-asset-final.mjs]
+  reason: 存在未列入影响面的消费方 1153 处
+G3 PASS 常量一致性
+  expr: ∀ c∈{COLS,ROWS,CELL_SIZE,MOVE_LIMIT,TILE_TYPES}: distinct(values in code/config/AC) ≤ 1；无定义时核对等价 map.width×map.height(配置=设计文档) 与 qa-triggers 声明
+  evidence: five_constants_defined=0; equivalent map.width×map.height config=960x540 == design=960x540; qa-triggers_declared=[]
+G4 FAIL 规则版本
+  expr: rule_changed = changed ∩ rulePatterns(qa-triggers 除 rules-version 外的 patterns)；rule_changed≠∅ ⇒ rules_version > baseline(HEAD:version.json).rules_version；且交接声明 rules_version == version.json.rules_version
+  evidence: rule_changed=1 [client/main.gd]; baseline=null(HEAD:version.json 缺失); current=1; declared_in_handoff=1; rule_patterns=16
+  reason: 规则相关文件已改动(client/main.gd) 但基线无 version.json.rules_version，无法证明递增
+G5 PASS QA 结论
+  expr: ∃ qa-full-*.json: regression==pass ∨ (exit_code==0 ∧ failed==0 ∧ total>0)，且 output_ref 存在并含 regression= pass/exit_code: 0
+  evidence: reports=1 latest=qa-full-T-STAGE3A-QA-FULL.json regression=pass exit_code=0 failed=0 passed=47/47 output_ref=exists
+G6 PASS 编号连续性
+  expr: handoff 文件/README 索引/version.json 的 IT-### 集合 == {000..iteration_id}，无跳号无重号，next_iteration_id == iteration_id+1
+  evidence: iteration=IT-000 next=IT-001 handoff_ids=[0] readme_ids=[0] gaps=0 duplicates=0
+G7 PASS 验证债
+  expr: ∀ debt∈{待 CI 验证,待人工看截图,未覆盖（待人工,验证债未清}: 命中项须位于设计文档 ### Open 或交接 §遗留与风险，或有豁免登记
+  evidence: debt_hits=0 registered=0 unregistered=0 exempt=no
+G8 PASS 文档可读性
+  expr: 交接: docs/handoff/IT-###-<kebab>.md ∧ ≤120 行 ∧ 六节齐全 ∧ 含新会话开工指令 ∧ README 索引登记；语雀设计文档缓存 .cache/yuque/*.md: workflow-doc-format v1.0 生命周期模板头 文档版本/状态/所属域/关联文档/最后更新/负责人（顺序固定）∧ 命名 <域>-kebab；仓库 docs/design/*.md: 头部含 状态/负责人/范围/版本 字段
+  evidence: handoff=docs/handoff/IT-000-doc-flow.md lines=70 sections=6/6 open_cmd=yes design_docs=5/5 yuque_design_docs=1/1
+G9 FAIL 独立 Review 通过
+  expr: ∀ task∈completed(遍历 docs/evidence/scheduler/run-*.json 且 verdict==pass 的 task_id): review-<task_id>.json 存在 ∧ verdict==PASS ∧ findings 无 Important/P0/P1 ∧ important_count==0
+  evidence: completed_tasks=16 reviews_ok=2 missing=[T-001,T-REDISPATCH,T-GAME-ART-1,T-GAME-ART-2,T-GAME-ART-3,T-GAME-DESIGN-1,T-GAME-DESIGN-2,T-GAME-FIX-1] important=[]
+  reason: Review 缺失 14 个 / Important 阻塞 0 个
+G10 PASS 测试/QA 证据齐
+  expr: QA 报告含 command+exit_code+output_ref(文件含关键输出/退出码)；verdicts-*.json 每条含 command+exit_code+observed+output_ref(文件存在)；交接 §验证与证据 含退出码与证据路径
+  evidence: qa_reports=1 verdict_files=22 records=52 triple_ok=52/52 handoff_triple=yes
+G11 FAIL 改动契约闭集一致
+  expr: contract 存在 ∧ changed ⊆ allowlist(out_of_scope=0) ∧ changed ∩ forbidden=∅ ∧ contract 含 AC-1 ∧ AC-1 有 pass 结论
+  evidence: contract=.cache/iterations/IT-000-contract.md 不存在
+  reason: 未找到改动契约
+G12 PASS 版本/交接已更新
+  expr: version.json 可解析且必需字段齐；handoff 存在且与 README 索引/设计文档 ### Iteration（docs/design/*.md 与 .cache/yuque/*.md 语雀缓存）的 IT-### 三处一致；.cache/loop/next.json 存在时字段合法且 next_stage 与交接「下一次应复制阶段」一致
+  evidence: version_ok=true iteration=IT-000 handoff=docs/handoff/IT-000-doc-flow.md readme_row=yes iteration_entry=yes(.cache/yuque/system-doc-flow-smoke.md) next_json=absent
+summary: pass=7 fail=5 skip=0
+gate= fail
+--- stderr ---
+
+--- 说明 ---
+真实工作区无 .cache/iterations/IT-000-contract.md 契约、version.json 不在 HEAD、多个已完成任务缺 review-<task_id>.json、设计文档无 ### Iteration 条目，故 G1/G2/G4/G9/G11/G12 FAIL 如实输出；gate= fail、退出码 1。

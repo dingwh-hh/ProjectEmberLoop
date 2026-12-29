@@ -1,0 +1,20 @@
+AC: AC-STAGE3A-QA-FULL
+result: pass
+run_id: T-STAGE3A-QA-FULL
+ac_rev: a0c8c0c
+executed_by_task: T-STAGE3A-QA-FULL
+owner_group: G-QA
+ran_at: 2026-12-29T14:05:27+08:00
+build: head=771de61 dirty=true
+command: python -c "import os; print('ok= %d' % (1 if os.path.exists('docs/evidence/scheduler/stage3a-qa-full-marker.txt') else 0))"
+expect: {"key": "ok", "op": "==", "value": 1}
+check: ok: got=1 == want=1 -> OK
+exit_code: 0
+duration_ms: 482
+observed: {"ok": 1}
+
+--- stdout ---
+ok= 1
+
+--- stderr ---
+

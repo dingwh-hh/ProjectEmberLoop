@@ -1,0 +1,102 @@
+{
+  "run_id": "T-S1-SMOKE",
+  "task_id": "T-S1-SMOKE",
+  "session_id": "ses_d3fdfc3b0ffeohTTrDWv6F45y2",
+  "plan": {
+    "steps": [
+      {
+        "id": "p1",
+        "tool": "session",
+        "description": "在 4096 调度服务创建 scheduler-worker 会话并投递 T-S1-SMOKE 派发提示词",
+        "depends_on": []
+      },
+      {
+        "id": "p2",
+        "tool": "wait",
+        "description": "等待执行会话结束（POST /api/experimental/session/<id>/wait）",
+        "depends_on": [
+          "p1"
+        ]
+      },
+      {
+        "id": "p3",
+        "tool": "collect",
+        "description": "拉取会话最终 assistant 回复（cli collect / task_collect 落盘 result-T-S1-SMOKE.json）",
+        "depends_on": [
+          "p2"
+        ]
+      }
+    ],
+    "depends_on": []
+  },
+  "steps": [
+    {
+      "id": "step-01",
+      "tool": "session",
+      "state": "pending",
+      "result": "task= T-S1-SMOKE type= feature"
+    },
+    {
+      "id": "step-02",
+      "tool": "session",
+      "state": "dispatched",
+      "result": "session created=ses_d3fdfc3b0ffeohTTrDWv6F45y2 agent= scheduler-worker model= amr/deepseek-v4.1-flash#max; prompt accepted"
+    },
+    {
+      "id": "step-03",
+      "tool": "wait",
+      "state": "done",
+      "result": "session idle; messages=3; last assistant finished; outcome=succeeded"
+    },
+    {
+      "id": "step-04",
+      "tool": "collect",
+      "state": "done",
+      "result": "final_reply_chars=22; ready_for_collect= 1"
+    }
+  ],
+  "tool_calls": [],
+  "verdicts": [],
+  "usage": {
+    "input_tokens": 36529,
+    "output_tokens": 953,
+    "total_tokens": 37482,
+    "cost_usd": 0
+  },
+  "timings": {
+    "total_ms": 8008,
+    "steps": [
+      {
+        "id": "session-create",
+        "duration_ms": 67
+      },
+      {
+        "id": "prompt",
+        "duration_ms": 11
+      },
+      {
+        "id": "wait",
+        "duration_ms": 7917
+      },
+      {
+        "id": "context",
+        "duration_ms": 13
+      }
+    ]
+  },
+  "build": {
+    "head": "771de61",
+    "dirty": true
+  },
+  "escalations": [],
+  "stuck": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "session_id": "ses_d3fdfc3b0ffeohTTrDWv6F45y2",
+      "verdict": "pass",
+      "failed_acs": [],
+      "brief_path": "scheduler/spec/fixtures/task-stage1-smoke.json"
+    }
+  ]
+}

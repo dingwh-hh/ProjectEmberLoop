@@ -1,0 +1,4 @@
+{
+  "godot_path": "D:\\dingwenhao\\Godot_v4.8-stable_mono_win64\\Godot_v4.8-stable_mono_win64\\Godot_v4.8-stable_mono_win64_console.exe",
+  "_comment": "godot_path 可填 Godot 可执行文件的绝对路径，或含 * / ? 的 glob 模式（如 D:\\\\dingwenhao\\\\Godot_v4.8*\\\\Godot_v4.8*\\\\*_console.exe）；AC-I4 / AC-I6 / AC-M0-1 与 visual-capture 均只读本配置，缺失或路径不存在时报 godot_config_error 并判失败，不回退硬编码路径。"
+}

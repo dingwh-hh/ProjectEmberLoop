@@ -1,0 +1,13 @@
+{
+  "task_id": "T-STAGE3A-REDISPATCH",
+  "status": "done",
+  "changed_files": [
+    "docs/evidence/scheduler/stage3a-redispatch-attempt1.txt",
+    "docs/evidence/scheduler/stage3a-redispatch-fixed.txt"
+  ],
+  "verdict_refs": [
+    "AC-STAGE3A-REDISPATCH-SAMPLE: docs/evidence/scheduler/AC-STAGE3A-REDISPATCH-SAMPLE-T-STAGE3A-REDISPATCH.txt"
+  ],
+  "blocker": null,
+  "summary": "T-STAGE3A-REDISPATCH 重派后判据通过（attempt=2，verdict= pass）"
+}

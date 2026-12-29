@@ -1,0 +1,16 @@
+[
+  {
+    "id": "AC-F1",
+    "group": "G-SCHED",
+    "description": "正常：flow-check 检出违规：调度层 flow-check 检查已完成任务（run-<task_id>.json verdict= pass）的三关证据（独立审查 / 全量回归 / 实机验证），对现有 T-GAME-* 任务检出 flow_violations>= 1",
+    "command": "python -c \"import subprocess,re; r=subprocess.run('node .opencode/plugins/scheduler/cli.mjs flow-check',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace'); out=(r.stdout or '')+(r.stderr or ''); m=re.search(r'flow_violations= (\\d+)',out); print('flow_ok_line= %d'%int('flow_ok=' in out)); print('flow_violations= %s'%((m.group(1)) if m else '-1'))\"",
+    "expect": {
+      "key": "flow_violations",
+      "op": ">=",
+      "value": 1
+    },
+    "type": "正常",
+    "layer": "L4",
+    "rev": "25d4116"
+  }
+]

@@ -1,0 +1,150 @@
+{
+  "run_id": "stage3a-filter",
+  "task_id": "G-STAGE3A-FILTER",
+  "session_id": null,
+  "plan": {
+    "steps": [
+      {
+        "id": "task:T-STAGE3A-FILTER-COMBAT",
+        "tool": "task",
+        "description": "任务 T-STAGE3A-FILTER-COMBAT",
+        "depends_on": []
+      },
+      {
+        "id": "task:T-STAGE3A-FILTER-ROGUELIKE",
+        "tool": "task",
+        "description": "任务 T-STAGE3A-FILTER-ROGUELIKE",
+        "depends_on": []
+      },
+      {
+        "id": "task:T-STAGE3A-FILTER-FULL",
+        "tool": "task",
+        "description": "任务 T-STAGE3A-FILTER-FULL",
+        "depends_on": []
+      }
+    ],
+    "depends_on": []
+  },
+  "steps": [
+    {
+      "id": "T-STAGE3A-FILTER-COMBAT:step-01",
+      "tool": "dotnet_test",
+      "state": "done",
+      "result": "dotnet_test= pass (exit=0 failed=0 passed=21 total=21 scope=filtered filter=FullyQualifiedName~Combat)"
+    },
+    {
+      "id": "T-STAGE3A-FILTER-ROGUELIKE:step-01",
+      "tool": "dotnet_test",
+      "state": "done",
+      "result": "dotnet_test= pass (exit=0 failed=0 passed=27 total=27 scope=filtered filter=FullyQualifiedName~Roguelike)"
+    },
+    {
+      "id": "T-STAGE3A-FILTER-FULL:step-01",
+      "tool": "dotnet_test",
+      "state": "done",
+      "result": "dotnet_test= pass (exit=0 failed=0 passed=47 total=47 scope=full)"
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool": "dotnet_test",
+      "args": "{\"task_id\":\"T-STAGE3A-FILTER-COMBAT\"}",
+      "status": "success",
+      "result": "dotnet_test= pass (exit=0 failed=0 passed=21 total=21 scope=filtered filter=FullyQualifiedName~Combat)"
+    },
+    {
+      "tool": "dotnet_test",
+      "args": "{\"task_id\":\"T-STAGE3A-FILTER-ROGUELIKE\"}",
+      "status": "success",
+      "result": "dotnet_test= pass (exit=0 failed=0 passed=27 total=27 scope=filtered filter=FullyQualifiedName~Roguelike)"
+    },
+    {
+      "tool": "dotnet_test",
+      "args": "{\"task_id\":\"T-STAGE3A-FILTER-FULL\"}",
+      "status": "success",
+      "result": "dotnet_test= pass (exit=0 failed=0 passed=47 total=47 scope=full)"
+    }
+  ],
+  "verdicts": [],
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0,
+    "cost_usd": 0
+  },
+  "timings": {
+    "total_ms": 3782,
+    "steps": [
+      {
+        "id": "task-graph",
+        "duration_ms": 3782
+      }
+    ]
+  },
+  "build": {
+    "head": "771de61",
+    "dirty": true
+  },
+  "escalations": [],
+  "stuck": [],
+  "attempts": [],
+  "tasks": [
+    {
+      "task_id": "T-STAGE3A-FILTER-COMBAT",
+      "depends_on": [],
+      "brief": "T-STAGE3A-FILTER-COMBAT 简报 | 阶段 3a 回归参数化验收：dotnet_test 步骤带 filter=FullyQualifiedName~Combat（只跑 Com…\n只传路径与契约，不粘上游正文。",
+      "brief_path": ".delegations/T-STAGE3A-FILTER-COMBAT.md",
+      "brief_chars": 115,
+      "result_path": "docs/evidence/scheduler/result-T-STAGE3A-FILTER-COMBAT.json",
+      "changed_files": [],
+      "handoff_missing": 0,
+      "asset_missing": 0,
+      "dotnet_test": "pass",
+      "smoke": "",
+      "asset_replaced": false,
+      "status": "done",
+      "handoff_paths_in_brief": 0,
+      "blocker": null,
+      "summary": "T-STAGE3A-FILTER-COMBAT 以参数 filter=FullyQualifiedName~Combat 执行 dotnet_test"
+    },
+    {
+      "task_id": "T-STAGE3A-FILTER-ROGUELIKE",
+      "depends_on": [],
+      "brief": "T-STAGE3A-FILTER-ROGUELIKE 简报 | 阶段 3a 回归参数化验收：dotnet_test 步骤带 filter=FullyQualifiedName~Roguelike（只跑 …\n只传路径与契约，不粘上游正文。",
+      "brief_path": ".delegations/T-STAGE3A-FILTER-ROGUELIKE.md",
+      "brief_chars": 118,
+      "result_path": "docs/evidence/scheduler/result-T-STAGE3A-FILTER-ROGUELIKE.json",
+      "changed_files": [],
+      "handoff_missing": 0,
+      "asset_missing": 0,
+      "dotnet_test": "pass",
+      "smoke": "",
+      "asset_replaced": false,
+      "status": "done",
+      "handoff_paths_in_brief": 0,
+      "blocker": null,
+      "summary": "T-STAGE3A-FILTER-ROGUELIKE 以参数 filter=FullyQualifiedName~Roguelike 执行 dotnet_test"
+    },
+    {
+      "task_id": "T-STAGE3A-FILTER-FULL",
+      "depends_on": [],
+      "brief": "T-STAGE3A-FILTER-FULL 简报 | 阶段 3a 回归参数化验收：dotnet_test 步骤不写 filter，走 qa-triggers.json regression.d…\n只传路径与契约，不粘上游正文。",
+      "brief_path": ".delegations/T-STAGE3A-FILTER-FULL.md",
+      "brief_chars": 113,
+      "result_path": "docs/evidence/scheduler/result-T-STAGE3A-FILTER-FULL.json",
+      "changed_files": [],
+      "handoff_missing": 0,
+      "asset_missing": 0,
+      "dotnet_test": "pass",
+      "smoke": "",
+      "asset_replaced": false,
+      "status": "done",
+      "handoff_paths_in_brief": 0,
+      "blocker": null,
+      "summary": "T-STAGE3A-FILTER-FULL 不写 filter 执行 dotnet_test（默认全量）"
+    }
+  ],
+  "handoff_missing": 0,
+  "asset_missing": 0,
+  "dotnet_test": "pass"
+}

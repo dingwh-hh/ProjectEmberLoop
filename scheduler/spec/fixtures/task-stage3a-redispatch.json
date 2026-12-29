@@ -1,0 +1,44 @@
+{
+  "id": "T-STAGE3A-REDISPATCH",
+  "type": "feature",
+  "goal": "阶段 3a 重派验收样本：首次判据必 fail（ok= 0，期望 ok= 1），失败后经 4096 创建 scheduler-worker 会话发送失败证据文本，再执行确定性重跑步骤写修复标记使 attempt=2 判据 pass",
+  "inputs": [],
+  "depends_on": [],
+  "ac_refs": ["AC-STAGE3A-REDISPATCH-SAMPLE"],
+  "steps": [
+    {
+      "id": "step-01",
+      "tool": "write",
+      "path": "docs/evidence/scheduler/stage3a-redispatch-attempt1.txt",
+      "content": "attempt 1: 未修复（判据 AC-STAGE3A-REDISPATCH-SAMPLE 输出 ok= 0）\n",
+      "description": "首次尝试：写下未修复标记（判据仍 fail）"
+    }
+  ],
+  "retry_steps": [
+    {
+      "id": "step-fix",
+      "tool": "write",
+      "path": "docs/evidence/scheduler/stage3a-redispatch-fixed.txt",
+      "content": "attempt 2: 已按上次失败回执修复（判据 AC-STAGE3A-REDISPATCH-SAMPLE 输出 ok= 1）\n",
+      "description": "确认收到失败证据即可（不修改任何文件；修复由调度器确定性重跑步骤写入 docs/evidence/scheduler/stage3a-redispatch-fixed.txt）"
+    },
+    {
+      "id": "step-smoke",
+      "tool": "smoke",
+      "description": "实机验证：跑无头 autoplay 并落任务专属证据 docs/evidence/scheduler/smoke-T-STAGE3A-REDISPATCH.txt（含 run_end + autoplay_result）"
+    }
+  ],
+  "budget": {
+    "max_steps": 4,
+    "max_tokens": 150000,
+    "max_minutes": 5,
+    "max_retries": 1
+  },
+  "assignee": {
+    "agent": "scheduler-worker",
+    "model": "amr/deepseek-v4.1-flash#max",
+    "variant": "max"
+  },
+  "summary": "T-STAGE3A-REDISPATCH 首次判据 fail，重派会话（真实 agent）收到失败证据后 attempt=2 判据 pass",
+  "status": "pending"
+}

@@ -1,0 +1,21 @@
+{
+  "acs": [
+    {
+      "id": "AC-STAGE3A-QA-FULL",
+      "group": "G-QA",
+      "description": "阶段 3a qa-full 样本判据：标记 docs/evidence/scheduler/stage3a-qa-full-marker.txt 存在则 ok= 1，否则 ok= 0",
+      "command": "python -c \"import os; print('ok= %d' % (1 if os.path.exists('docs/evidence/scheduler/stage3a-qa-full-marker.txt') else 0))\"",
+      "expect": {
+        "key": "ok",
+        "op": "==",
+        "value": 1
+      },
+      "type": "正常",
+      "layer": "L4"
+    }
+  ],
+  "retired": [],
+  "allowed_commands": [
+    "python -c \"import os; print('ok= %d' % (1 if os.path.exists('docs/evidence/scheduler/stage3a-qa-full-marker.txt') else 0))\""
+  ]
+}

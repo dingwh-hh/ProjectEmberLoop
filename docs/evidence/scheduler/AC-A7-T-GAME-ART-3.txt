@@ -1,0 +1,20 @@
+AC: AC-A7
+result: pass
+run_id: T-GAME-ART-3
+ac_rev: 74c68f8
+executed_by_task: T-GAME-ART-3
+owner_group: G-ART
+ran_at: 2026-12-29T10:47:12+08:00
+build: head=771de61 dirty=true
+command: python -c "import os; fs=['client/Art/Sprites/player_idle_01.png','client/Art/Sprites/weapon_pistol.png','client/Art/Sprites/weapon_shotgun.png','client/Art/Sprites/weapon_smg.png']; big=[f for f in fs if os.path.exists(f) and os.path.getsize(f)>5000 and os.path.exists(f+'.import')]; print('real_assets= %d'%len(big))"
+expect: {"key": "real_assets", "op": "==", "value": 4}
+check: real_assets: got=4 == want=4 -> OK
+exit_code: 0
+duration_ms: 1368
+observed: {"real_assets": 4}
+
+--- stdout ---
+real_assets= 4
+
+--- stderr ---
+

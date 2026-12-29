@@ -1,0 +1,18 @@
+{
+  "task_id": "T-STAGE3A-REDISPATCH",
+  "attempt": 2,
+  "agent": "scheduler-worker",
+  "session_id": "ses_d3f9b0e0dffeclNI0rAuJ08oLV",
+  "brief_path": ".delegations/T-STAGE3A-REDISPATCH-attempt2.md",
+  "prompt_text": "# T-STAGE3A-REDISPATCH 第 2 次派发简报（重派，attempt= 2）\n\n## 目标\n阶段 3a 重派验收样本：首次判据必 fail（ok= 0，期望 ok= 1），失败后经 4096 创建 scheduler-worker 会话发送失败证据文本，再执行确定性重跑步骤写修复标记使 attempt=2 判据 pass\n\n## 上下文路径\n- 原简报：scheduler/spec/fixtures/task-stage3a-redispatch.json\n- 判据输出证据：docs/evidence/scheduler/（verdicts-T-STAGE3A-REDISPATCH-attempt1.json 与各 AC 证据）\n\n## 边界\n- 只在允许清单内改动；不得改任务样本与判据清单；不得顺手改无关文件。\n\n## 交付物\n- docs/evidence/scheduler/result-T-STAGE3A-REDISPATCH.json\n- docs/evidence/scheduler/stage3a-redispatch-fixed.txt\n\n## 验证\n- AC-STAGE3A-REDISPATCH-SAMPLE: python -c \"import os; print('ok= %d' % (1 if os.path.exists('docs/evidence/scheduler/stage3a-redispatch-fixed.txt') else 0))\"\n\n## 上次失败回执\nfailed_ac= [\"AC-STAGE3A-REDISPATCH-SAMPLE\"]\n失败命令: python -c \"import os; print('ok= %d' % (1 if os.path.exists('docs/evidence/scheduler/stage3a-redispatch-fixed.txt') else 0))\"\nexpected= {\"key\":\"ok\",\"op\":\"==\",\"value\":1}\nactual= {\"ok\":0}\n失败输出摘录: docs/evidence/scheduler/AC-STAGE3A-REDISPATCH-SAMPLE-T-STAGE3A-REDISPATCH.txt（≤10 行）\n  ok= 0\n上次改动文件: [\"docs/evidence/scheduler/stage3a-redispatch-attempt1.txt\"]\n本次要求: 只做一项修复：确认收到失败证据即可（不修改任何文件；修复由调度器确定性重跑步骤写入 docs/evidence/scheduler/stage3a-redispatch-fixed.txt）（docs/evidence/scheduler/stage3a-redispatch-fixed.txt），使 AC-STAGE3A-REDISPATCH-SAMPLE 判据回到 pass；不得改动 scheduler/spec/fixtures/task-stage3a-redispatch.json 与判据清单。\n",
+  "prompt_chars": 1336,
+  "prompt_received": true,
+  "received_prompt_chars": 1336,
+  "received_prompt_excerpt": "# T-STAGE3A-REDISPATCH 第 2 次派发简报（重派，attempt= 2）\n\n## 目标\n阶段 3a 重派验收样本：首次判据必 fail（ok= 0，期望 ok= 1），失败后经 4096 创建 scheduler-worker 会话发送失败证据文本，再执行确定性重跑步骤写修复标记使 attempt=2 判据 pass\n\n## 上下文路径\n- 原简报：scheduler/spec/fixtures/task-stage3a-redispatch.json\n- 判据输出证据：docs/evidence/scheduler/（verdicts-T-STAGE3A-REDISPATCH-attempt1.json 与各 AC 证据）\n\n## 边界\n- 只在允许清单内改动；不得改任务样本与判据清单；不得顺手改无关文件。\n\n## 交付物\n- docs/evidence/scheduler/result-T-STAGE3A-REDISPATCH.json\n- docs/evidence/scheduler/stage3a-redispatch-fixed.txt\n\n## 验证\n- AC-STAGE3A-REDISPATCH-SAMPLE: python -c \"import os; print('ok= %d' % (1 if os.path.exists('docs/e…",
+  "outcome": "succeeded",
+  "reply_excerpt": "§55§ TASK: T-STAGE3A-REDISPATCH（attempt= 2，重派）\nSTATUS: done — 已确认收到失败证据：AC-STAGE3A-REDISPATCH-SAMPLE 判据失败，实测 ok= 0，期望 ok= 1。按本次要求，我不修改任何文件；修复标记由调度器的确定性重跑步骤 step-fix 写入 docs/evidence/scheduler/stage3a-redispatch-fixed.txt。\nCHANGED_FILES: []\nEVIDENCE:\n- 已读取失败证据：docs/evidence/scheduler/verdicts-T-STAGE3A-REDISPATCH-attempt1.json（result= fail）、docs/evidence/scheduler/AC-STAGE3A-REDISPATCH-SAMPLE-T-STAGE3A-REDISPATCH.txt（stdout: ok= 0）、docs/evidence/scheduler/stage3a-redispatch-attempt1.txt\n- 验证命令：`python -c \"import os; print('ok= %d' % (1 if os.path.exists('docs/evidence/scheduler/stage3a-redispa…",
+  "messages": 18,
+  "status": "dispatched",
+  "error": "",
+  "ts": "2026-12-29T14:04:51+08:00"
+}

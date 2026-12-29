@@ -1,0 +1,109 @@
+{
+  "run_id": "T-S1-SLOW",
+  "task_id": "T-S1-SLOW",
+  "session_id": "ses_d3fe088b1ffeflOoa7YSbbhb9U",
+  "plan": {
+    "steps": [
+      {
+        "id": "p1",
+        "tool": "session",
+        "description": "在 4096 调度服务创建 scheduler-worker 会话并投递 T-S1-SLOW 派发提示词",
+        "depends_on": []
+      },
+      {
+        "id": "p2",
+        "tool": "wait",
+        "description": "等待执行会话结束（POST /api/experimental/session/<id>/wait）",
+        "depends_on": [
+          "p1"
+        ]
+      },
+      {
+        "id": "p3",
+        "tool": "collect",
+        "description": "拉取会话最终 assistant 回复（cli collect / task_collect 落盘 result-T-S1-SLOW.json）",
+        "depends_on": [
+          "p2"
+        ]
+      }
+    ],
+    "depends_on": []
+  },
+  "steps": [
+    {
+      "id": "step-01",
+      "tool": "session",
+      "state": "pending",
+      "result": "task= T-S1-SLOW type= feature"
+    },
+    {
+      "id": "step-02",
+      "tool": "session",
+      "state": "dispatched",
+      "result": "session created=ses_d3fe088b1ffeflOoa7YSbbhb9U agent= scheduler-worker model= amr/deepseek-v4.1-flash#max; prompt accepted"
+    },
+    {
+      "id": "step-03",
+      "tool": "wait",
+      "state": "done",
+      "result": "session idle; messages=2; last assistant missing; outcome=unknown"
+    },
+    {
+      "id": "step-04",
+      "tool": "collect",
+      "state": "failed",
+      "result": "final_reply_chars=0; ready_for_collect= 0"
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool": "shell",
+      "args": "{\"command\":\"sleep 30\",\"wait\":true,\"description\":\"Sleep 30 seconds\"}",
+      "status": "failed",
+      "result": "Tool execution interrupted"
+    }
+  ],
+  "verdicts": [],
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0,
+    "cost_usd": 0
+  },
+  "timings": {
+    "total_ms": 15131,
+    "steps": [
+      {
+        "id": "session-create",
+        "duration_ms": 73
+      },
+      {
+        "id": "prompt",
+        "duration_ms": 22
+      },
+      {
+        "id": "wait",
+        "duration_ms": 15030
+      },
+      {
+        "id": "context",
+        "duration_ms": 6
+      }
+    ]
+  },
+  "build": {
+    "head": "771de61",
+    "dirty": true
+  },
+  "escalations": [],
+  "stuck": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "session_id": "ses_d3fe088b1ffeflOoa7YSbbhb9U",
+      "verdict": "fail",
+      "failed_acs": [],
+      "brief_path": ".delegations/task-slow.json"
+    }
+  ]
+}

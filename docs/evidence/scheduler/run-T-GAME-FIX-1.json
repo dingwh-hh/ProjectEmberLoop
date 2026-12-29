@@ -1,0 +1,631 @@
+{
+  "run_id": "T-GAME-FIX-1",
+  "task_id": "T-GAME-FIX-1",
+  "session_id": "ses_d42a5bf16ffebCIk6C4s5NSPia",
+  "plan": {
+    "steps": [
+      {
+        "id": "p1",
+        "tool": "session",
+        "description": "在 4096 调度服务创建 scheduler-worker 会话并投递 T-GAME-FIX-1 简报",
+        "depends_on": []
+      },
+      {
+        "id": "p2",
+        "tool": "wait",
+        "description": "等待 scheduler-worker 会话结束（POST /api/experimental/session/<id>/wait）",
+        "depends_on": [
+          "p1"
+        ]
+      },
+      {
+        "id": "p3",
+        "tool": "verify",
+        "description": "执行 AC-R4、AC-R6、AC-R7、AC-I7 判据（scheduler/verify.py）并写 verdicts-T-GAME-FIX-1.json",
+        "depends_on": [
+          "p2"
+        ]
+      }
+    ],
+    "depends_on": []
+  },
+  "steps": [
+    {
+      "id": "step-01",
+      "tool": "session",
+      "state": "pending",
+      "result": "task= T-GAME-FIX-1 type= bugfix"
+    },
+    {
+      "id": "step-02",
+      "tool": "session",
+      "state": "dispatched",
+      "result": "session created=ses_d42a5bf16ffebCIk6C4s5NSPia agent= scheduler-worker; prompt accepted"
+    },
+    {
+      "id": "step-03",
+      "tool": "wait",
+      "state": "done",
+      "result": "session idle; messages=32; outcome=succeeded"
+    },
+    {
+      "id": "step-04",
+      "tool": "verify",
+      "state": "verifying",
+      "result": "verdicts= 4 (AC-R4..AC-R6..AC-R7..AC-I7)"
+    },
+    {
+      "id": "step-05",
+      "tool": "verify",
+      "state": "done",
+      "result": "verdict= pass; task_status= done"
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool": "read",
+      "args": "{\"path\":\"D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\\\\.delegations\\\\T-GAME-FIX-1.md\"}",
+      "status": "success",
+      "result": "1: # T-GAME-FIX-1 评估器审查修复（第 1 轮） 2: 3: ## 任务A 修 6 条 Important（scheduler-worker） 4: 5: **目标**：修评估器 2026-12-28 审查的 6 条 Important。 6: 7: **修复项**： 8: 1. `docs/design/roguelike-assets.md`：删掉 2 处「Godot」字样（改「引擎」或删词）→ AC-R4 `forbidden_hits= 0`。 9: 2. `scripts/gate-checks.json`：`test_surface.allowed` 加入 4 个新测试文件（`client/Core.Tests/RoguelikeRunTests.cs`、`client/Core.Tests/RoguelikeConfigTests.cs`、`client/Core.Tests/RoguelikeTestKit.cs`、`client/Core.Tests/TestSupport.cs`）→ `test_surface_changed= 0`。 10: 3.…"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"docs/design/roguelike-assets.md\"}",
+      "status": "success",
+      "result": "1: # roguelike-assets（肉鸽素材清单契约） 2: 3: 状态：已评审 4: 负责人：本人 5: 范围：roguelike 玩法（`docs/design/roguelike-core.md`）的五类素材——技能图标、buff 图标、商人、武器、敌人（受击帧）；美术风格、画布、视角与命名总规则见 `art/ART.md` 6: 关联设计：`docs/design/roguelike-core.md`、`art/ART.md`、`docs/design/enemy-hurt.md` 7: 版本：0.2.0 8: 9: ## 1. 契约说明 10: 11: - 本表是 roguelike 玩法素材的**唯一命名 / 路径 / 画布 / 视角契约**，程序、策划、美术并行开发均以本表为准。 12: - 落盘目录统一为 `client/Art/Sprites/`；下表路径以仓库根为基准，Godot 资源路径为 `res://Art/Sprites/<文件名>`。 13: - 每个 `<文件名>.png` 必须有同目录的 `<文件名>.png.import`（由 Godot 导…"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"scripts/gate-checks.json\"}",
+      "status": "success",
+      "result": "1: { 2: \"schema\": \"gate-checks/v1\", 3: \"updated\": \"2026-12-28\", 4: \"plan_ref\": \"md/游戏自动化-完整方案.md §4.4 / §4.8 ①④⑥\", 5: \"mode_values\": [\"off\", \"observe\", \"enforce\"], 6: \"observe_max_versions\": 2, 7: \"observe_rule\": \"stale_observe when code_version > observe_since (minor + 2); new checks start as observe and must be promoted to enforce or removed within 2 versions\", 8: \"receipt_dir\": \"docs/evidence/gate\", 9: \"allowlist\": { 10: \"file\": \"scripts/allowlist.json\", 11: \"note\": \"optional per-task allowli…"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"client/project.godot\"}",
+      "status": "success",
+      "result": "1: ; Engine configuration file. 2: ; It's best edited using the editor UI and not directly, 3: ; since the parameters that go here are not all obvious. 4: ; 5: ; Format: 6: ; [section] ; section goes between [] 7: ; param=value ; assign values to parameters 8: 9: config_version=5 10: 11: [application] 12: 13: config/name=\"GameClient\" 14: run/main_scene=\"res://main.tscn\" 15: config/features=PackedStringArray(\"4.8\", \"C#\", \"Forward Plus\") 16: 17: [dotnet] 18: 19: project/assembly_name=\"GameClient\""
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"docs/design/enemy-hurt.md\"}",
+      "status": "success",
+      "result": "1: # enemy-hurt（敌人受击） 2: 3: 状态：已评审 4: 负责人：本人 5: 范围：M0 最小可玩范围（1 角色 / 3 敌人 / 1 地图 / 1 武器）内的敌人受击规则与表现；不含敌人 AI 与整局流程（见 `docs/design/combat-loop.md`） 6: 关联配置：shared/data/combat.json 7: 关联 proto：无 8: 版本：0.2.0 9: 10: ## 1. 需求摘要 11: 12: | 项 | 内容 | 13: |---|---| 14: | 需求名 | enemy-hurt | 15: | 一句话玩法 | 子弹命中存活敌人 → 扣除生命 + 受击闪白 + 击退；生命归零则死亡，死亡后不再受击 | 16: | 触发条件 | 子弹碰撞敌人，且敌人当前存活（生命 > 0） | 17: | 输入 | `weapon.damage`、`weapon.knockback`、`enemies[].maxHp`、`enemies[].hitFlashMs`（均取自 `shared/data/combat.json`） | 18:…"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"docs/design/roguelike-core.md\"}",
+      "status": "success",
+      "result": "1: # roguelike-core（肉鸽核心玩法） 2: 3: 状态：已评审 4: 负责人：本人 5: 范围：俯视角 2D 肉鸽射击玩法的核心循环、房间制关卡与 Chapter 结构、经验 / 升级 / 三选一技能、技能池、地面 buff 点、金币与商人（买武器 / 升级武器）、武器、失败与重开；数值均为 AI 初值，可调；不含美术资源、界面与服务端联机 6: 关联配置：shared/data/roguelike.json 7: 关联 proto：无 8: 版本：0.2.0 9: 10: ## 1. 需求摘要 11: 12: | 项 | 内容 | 13: |---|---| 14: | 需求名 | roguelike-core | 15: | 一句话玩法 | 俯视角 2D 射击肉鸽：人类主角进入房间清空僵尸 → 门开启 → 进入下一间；击杀获得经验与金币，经验满则升级并从 3 个技能中选 1 个；地面固定点位提供血量 / 护甲 / 移速 buff；在固定商人处用金币买武器或升级武器；走完全部 Chapter 的房间即通关，生命归零则本局失败并可重开 | 16: | 触发条件 | 开…"
+    },
+    {
+      "tool": "glob",
+      "args": "{\"pattern\":\"scripts/**/*.ps1\"}",
+      "status": "success",
+      "result": "2 files matching scripts/**/*.ps1 scripts\\hash.ps1 scripts\\verify.ps1"
+    },
+    {
+      "tool": "glob",
+      "args": "{\"pattern\":\"scheduler/spec/ac/roguelike/*\"}",
+      "status": "success",
+      "result": "6 files matching scheduler/spec/ac/roguelike/* scheduler\\spec\\ac\\roguelike\\sched.json scheduler\\spec\\ac\\roguelike\\art.json scheduler\\spec\\ac\\roguelike\\impl.json scheduler\\spec\\ac\\roguelike\\design.json scheduler\\spec\\ac\\roguelike\\combat.json scheduler\\spec\\ac\\roguelike\\.gitkeep"
+    },
+    {
+      "tool": "glob",
+      "args": "{\"pattern\":\"docs/design/*.md\"}",
+      "status": "success",
+      "result": "5 files matching docs/design/*.md docs\\design\\roguelike-assets.md docs\\design\\enemy-hurt.md docs\\design\\roguelike-core.md docs\\design\\enemy-hit.md docs\\design\\combat-loop.md"
+    },
+    {
+      "tool": "glob",
+      "args": "{\"pattern\":\"art/ART.md\"}",
+      "status": "success",
+      "result": "1 file matching art/ART.md art\\ART.md"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"scheduler/spec/ac/roguelike/art.json\"}",
+      "status": "success",
+      "result": "1: []"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"scheduler/spec/ac/roguelike/design.json\"}",
+      "status": "success",
+      "result": "1: []"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"scheduler/spec/ac/roguelike/impl.json\"}",
+      "status": "success",
+      "result": "1: []"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"scripts/verify.ps1\"}",
+      "status": "success",
+      "result": "1: # Thin entry: delegates to the framework copy in ~/.config/opencode/scripts/verify.ps1 2: # (framework installed once globally, plan 12.3.2; workspace keeps only thin entries). 3: $ErrorActionPreference = 'Stop' 4: $globalImpl = Join-Path $env:USERPROFILE '.config\\opencode\\scripts\\verify.ps1' 5: if (-not (Test-Path -LiteralPath $globalImpl)) { 6: Write-Output ('error= global verify.ps1 not found: ' + $globalImpl) 7: Write-Output 'verdict= FAIL' 8: exit 2 9: } 10: $repoRoot = Split-Path -Paren…"
+    },
+    {
+      "tool": "grep",
+      "args": "{\"pattern\":\"1\\\\.6\\\\.1\",\"path\":\"docs\"}",
+      "status": "success",
+      "result": "Found 0 matches in 0 files"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"scheduler/spec/ac/roguelike/sched.json\"}",
+      "status": "success",
+      "result": "1: [ 2: { 3: \"id\": \"AC-F1\", 4: \"group\": \"G-SCHED\", 5: \"description\": \"正常：flow-check 检出违规：调度层 flow-check 检查已完成任务（run-<task_id>.json verdict= pass）的三关证据（独立审查 / 全量回归 / 实机验证），对现有 T-GAME-* 任务检出 flow_violations>= 1\", 6: \"command\": \"python -c \\\"import subprocess,re; r=subprocess.run('node .opencode/plugins/scheduler/cli.mjs flow-check',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace'); out=(r.stdout or '')+(r.stderr or ''); m=re.search(r'flow_violations= (\\\\d+)',out); print('f…"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"scheduler/spec/ac/roguelike/combat.json\"}",
+      "status": "success",
+      "result": "1: [ 2: { 3: \"id\": \"AC-M0-1\", 4: \"group\": \"G-COMBAT\", 5: \"description\": \"在 Godot 无头模式下用 --autoplay 打完一整局，日志里出现 run_end 且该局时长 duration_ms 小于 300000\", 6: \"command\": \"python -c \\\"import glob,os,re,subprocess; g=glob.glob(r'D:\\\\dingwenhao\\\\Godot_v4.8*\\\\Godot_v4.8*\\\\*_console.exe'); r=subprocess.run([g[0],'--headless','--path','client','--','--autoplay'],capture_output=True,text=True,encoding='utf-8',errors='replace') if g else None; out=r.stdout if r else ''; m=re.search(r'run_end duration_ms= (\\\\d+…"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"C:\\\\Users\\\\b1229\\\\.config\\\\opencode\\\\ac\\\\roguelike\\\\art.json\"}",
+      "status": "success",
+      "result": "1: [ 2: { 3: \"id\": \"AC-A1\", 4: \"group\": \"G-ART\", 5: \"description\": \"写实风美术规格 art/ART.md 存在，且含写实（realistic）与俯视（top-down）口径（realistic= 1）\", 6: \"command\": \"python -c \\\"import os; p='art/ART.md'; t=open(p,encoding='utf-8').read() if os.path.exists(p) else ''; print('art_exists= %d'%int(os.path.exists(p))); print('realistic= %d'%int(('写实' in t) or ('realistic' in t.lower()))); print('topdown= %d'%int(('俯视' in t) or ('top-down' in t.lower())))\\\"\", 7: \"expect\": { 8: \"key\": \"realistic\", 9: \"op\": \"==\", 10…"
+    },
+    {
+      "tool": "grep",
+      "args": "{\"pattern\":\"1\\\\.6\\\\.1\",\"path\":\"D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\"}",
+      "status": "success",
+      "result": "\\\\?\\D:\\dingwenhao\\workbuddy\\游戏服务器\\.delegations\\T-GAME-FIX-1.md 10: 3. `client/project.godot`：删掉 `[dotnet]` 段（含 `project/assembly_name`）→ 按 §1.6.1 步骤 3。 \\\\?\\D:\\dingwenhao\\workbuddy\\游戏服务器\\md\\游戏自动化-完整方案.md 34: | M0 前提：Godot 工程与 `client\\` | 未建 | `Test-Path 'client'` 输出 `False`；Godot 4.8.stable.mono 已解压并完成最小试装（`.delegations\\verify\\godot-trial.md` 4 条判据全 PASS）；无 `client\\project.godot`（§1.6） | 无 Godot 工程、无场景；M0 第一步按 §1.6.1 初始化 Godot 4.8 工程到 `client\\` | 91: | Godot 引擎 | `& $g --version` | `4.8.stable.mo…"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\\\\md\\\\游戏自动化-完整方案.md\",\"offset\":90,\"limit\":45}",
+      "status": "success",
+      "result": "90: | Go | `go version` | `go version go1.27.4 windows/amd64` | 已安装（M2 才用） | 无需动作 | 91: | Godot 引擎 | `& $g --version` | `4.8.stable.mono.official.6b1d9928d` | 已解压可用；最小试装 4 条判据 PASS | 按 §1.6.1 初始化工程到 `client\\` | 92: | `client\\` 目录 | `Test-Path 'client'` | `False` | 未建 | 按 §1.6.1 手写 `project.godot` 与 `client\\Client.csproj` 到 `client\\`（无需打开编辑器） | 93: | 上下文管理插件（Magic Context） | `Select-String -Path \"$env:USERPROFILE\\.config\\opencode\\opencode.json\",\"$env:USERPROFILE\\.config\\opencode\\opencode.jsonc\" -…"
+    },
+    {
+      "tool": "grep",
+      "args": "{\"pattern\":\"AC-R4|neg_errors|bound_ok|rl_failed|test_surface_changed\",\"path\":\"D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\"}",
+      "status": "success",
+      "result": "scheduler\\spec\\tasks\\T-GAME-FIX-1.json 14: \"AC-R4\", \\\\?\\D:\\dingwenhao\\workbuddy\\游戏服务器\\.delegations\\game-14-dispatch-fix1.md 8: command: `python -c \"import copy,json,jsonschema; s=json.load(open('shared/data/roguelike.schema.json',encoding='utf-8')); d=json.load(open('shared/data/roguelike.json',encoding='utf-8')); m=copy.deepcopy(d); m['version']='x'; print('neg_errors= %d'%len(list(jsonschema.Draft202012Validator(s).iter_errors(m))))\"` 9: expect: `{\"key\":\"neg_errors\",\"op\":\">=\",\"value\":1}` 11: c…"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\\\\.delegations\\\\game-14-dispatch-fix1.md\"}",
+      "status": "success",
+      "result": "1: # 调度层接入 + 派发 T-GAME-FIX-1 2: 3: ## 任务A 注册 AC-R6/R7/I7 + 任务单 + 经 4096 派发 + 判卷（cpp-engineer） 4: 5: **步骤**（照 game-4 做法）： 6: 1. `cli.mjs ac add` 新增 3 条 AC（**--scope global**，与已迁的 16 条同库）： 7: - **AC-R6** group `G-DESIGN`，type `失败`，layer `L7`：schema 拒绝非法配置。 8: command: `python -c \"import copy,json,jsonschema; s=json.load(open('shared/data/roguelike.schema.json',encoding='utf-8')); d=json.load(open('shared/data/roguelike.json',encoding='utf-8')); m=copy.deepcopy(d); m['version']='x'; print('neg_erro…"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"scheduler/spec/tasks/T-GAME-FIX-1.json\"}",
+      "status": "success",
+      "result": "1: { 2: \"id\": \"T-GAME-FIX-1\", 3: \"type\": \"bugfix\", 4: \"goal\": \"评估器审查修复第 1 轮：修 6 条 Important\", 5: \"inputs\": [ 6: \"docs/design/roguelike-assets.md\", 7: \"docs/design/roguelike-core.md\", 8: \"docs/design/enemy-hurt.md\", 9: \"client/project.godot\", 10: \"scripts/gate-checks.json\" 11: ], 12: \"depends_on\": [], 13: \"ac_refs\": [ 14: \"AC-R4\", 15: \"AC-R6\", 16: \"AC-R7\", 17: \"AC-I7\" 18: ], 19: \"budget\": { 20: \"max_steps\": 30, 21: \"max_tokens\": 150000, 22: \"max_minutes\": 45, 23: \"max_retries\": 1 24: }, 25: \"assi…"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"scheduler/spec/ac.manifest.json\"}",
+      "status": "success",
+      "result": "1: { 2: \"acs\": [ 3: { 4: \"id\": \"AC-A1\", 5: \"group\": \"G-ART\", 6: \"description\": \"写实风美术规格 art/ART.md 存在，且含写实（realistic）与俯视（top-down）口径（realistic= 1）\", 7: \"command\": \"python -c \\\"import os; p='art/ART.md'; t=open(p,encoding='utf-8').read() if os.path.exists(p) else ''; print('art_exists= %d'%int(os.path.exists(p))); print('realistic= %d'%int(('写实' in t) or ('realistic' in t.lower()))); print('topdown= %d'%int(('俯视' in t) or ('top-down' in t.lower())))\\\"\", 8: \"expect\": { 9: \"key\": \"realistic\", 10: \"…"
+    },
+    {
+      "tool": "glob",
+      "args": "{\"pattern\":\"docs/evidence/**/T-GAME-FIX*\"}",
+      "status": "success",
+      "result": "0 files matching docs/evidence/**/T-GAME-FIX* (0 files searched: 7 ignored items (directories counted once) excluded by ignore rules or default skips (.gitignore / info/exclude / .ignore / .aftignore); name the ignored folder in the pattern to search it; the include pattern matched none of 360 files; nothing was searched.)"
+    },
+    {
+      "tool": "grep",
+      "args": "{\"pattern\":\"写实风素材|补 3 张僵尸图|3 张僵尸|512×512|Important\",\"path\":\"D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\\\\.delegations\"}",
+      "status": "success",
+      "result": "93 lines in 23 files match; the first page shows 40. Lines per file: \\\\?\\D:\\dingwenhao\\workbuddy\\游戏服务器\\.delegations\\verify\\test-plan-review-minimax.md 25 \\\\?\\D:\\dingwenhao\\workbuddy\\游戏服务器\\.delegations\\verify\\audio-plan-audit.md 15 \\\\?\\D:\\dingwenhao\\workbuddy\\游戏服务器\\.delegations\\verify\\agent-gamedev-diff.md 11 \\\\?\\D:\\dingwenhao\\workbuddy\\游戏服务器\\.delegations\\verify\\test-plan-review-luna.md 7 \\\\?\\D:\\dingwenhao\\workbuddy\\游戏服务器\\.delegations\\m1-21-review-round3.md 4 \\\\?\\D:\\dingwenhao\\workbuddy\\游戏服务器\\.de…"
+    },
+    {
+      "tool": "glob",
+      "args": "{\"pattern\":\"D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\\\\.delegations\\\\**/*review*\"}",
+      "status": "success",
+      "result": "11 files matching **/*review* \\\\?\\D:\\dingwenhao\\workbuddy\\游戏服务器\\.delegations\\game-12-evaluator-review.md \\\\?\\D:\\dingwenhao\\workbuddy\\游戏服务器\\.delegations\\m1-21-review-round3.md \\\\?\\D:\\dingwenhao\\workbuddy\\游戏服务器\\.delegations\\m1-18-review2-fix-commit.md \\\\?\\D:\\dingwenhao\\workbuddy\\游戏服务器\\.delegations\\m1-17-review2-fix.md \\\\?\\D:\\dingwenhao\\workbuddy\\游戏服务器\\.delegations\\m1-16-review-round2.md \\\\?\\D:\\dingwenhao\\workbuddy\\游戏服务器\\.delegations\\m1-10-review-fix.md \\\\?\\D:\\dingwenhao\\workbuddy\\游戏服务器\\.delegation…"
+    },
+    {
+      "tool": "glob",
+      "args": "{\"pattern\":\"docs/evidence/**/*review*\"}",
+      "status": "success",
+      "result": "2 files matching docs/evidence/**/*review* docs\\evidence\\m1\\review.md docs\\evidence\\m0\\review.md"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\\\\.delegations\\\\game-12-evaluator-review.md\"}",
+      "status": "success",
+      "result": "1: # 游戏玩法批次独立审查（evaluator） 2: 3: ## 任务A 独立审查（evaluator，只读） 4: 5: **目标**：对本次「肉鸽核心玩法」批次（设计文档、Core 实现、Godot 表现层、美术素材、AC）做独立审查，输出 findings（定位｜现象｜判据｜分级）+ 九项结论 + verdict。 6: 7: **审查对象**（`Project/ProjectEmberLoop`，提交 `771de61`）： 8: - 设计：`docs/design/roguelike-core.md`（0.2.0）、`shared/data/roguelike.json` + `.schema.json`、`docs/design/roguelike-assets.md` 9: - 程序：`client/Core/Roguelike/**`、`client/Core.Tests/**`、`client/main.gd`、`client/CombatBridge.cs` 10: - 美术：`art/ART.md`、`client/Art/Sprites/**` 11: -…"
+    },
+    {
+      "tool": "glob",
+      "args": "{\"pattern\":\"docs/evidence/**/*evaluator*\"}",
+      "status": "success",
+      "result": "0 files matching docs/evidence/**/*evaluator* (0 files searched: 7 ignored items (directories counted once) excluded by ignore rules or default skips (.gitignore / info/exclude / .ignore / .aftignore); name the ignored folder in the pattern to search it; the include pattern matched none of 360 files; nothing was searched.)"
+    },
+    {
+      "tool": "glob",
+      "args": "{\"pattern\":\"docs/evidence/**/*\"}",
+      "status": "success",
+      "result": "100 files matching docs/evidence/**/* docs\\evidence\\gate/ (5 files) all-run-20261228-212018.json, gap-audit-m1.json, m1-machine-capability.json, out-of-scope-m1.json, all-run-20261228-204254.json docs\\evidence\\handoff/ (1 file) 2026-12-28 交接 M1已完成→下一里程碑M2.md docs\\evidence\\m1/ (1 file) review.md docs\\evidence\\scheduler/ (93 files) ac-changelog.jsonl, run-T-SCHED-FLOW-1.json, verdicts-T-SCHED-FLOW-1.json, AC-F2-T-SCHED-FLOW-1.txt, AC-F1-T-SCHED-FLOW-1.txt, ... shown 12 of ≥189 files (cap) · narrow…"
+    },
+    {
+      "tool": "shell",
+      "args": "{\"command\":\"Get-ChildItem -Path 'D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\\\\.delegations' -File | Sort-Object LastWriteTime -Descending | Select-Object -First 15 Name, LastWriteTime, Length | Format-Table -AutoSize\",\"description\":\"List recent delegation files\"}",
+      "status": "success",
+      "result": "Name LastWriteTime Length ---- ------------- ------ game-14-dispatch-fix1.md 2026/12/28 23:48:58 3750 T-GAME-FIX-1.md 2026/12/28 23:48:58 1427 game-13-dispatch-flowcheck.md 2026/12/28 23:38:32 2902 T-SCHED-FLOW-1.md 2026/12/28 23:38:32 1800 game-12-evaluator-review.md 2026/12/28 23:32:29 1482 game-11-commit-gameplay.md 2026/12/28 23:24:23 2051 game-10-global-ac.md 2026/12/28 23:04:31 1409 game-9-dispatch-art2.md 2026/12/28 22:54:27 3001 T-GAME-ART-2.md 2026/12/28 22:54:27 1477 game-8-dispatch-im…"
+    },
+    {
+      "tool": "shell",
+      "args": "{\"command\":\"Get-ChildItem -Path 'docs\\\\evidence' -Recurse -File | Sort-Object LastWriteTime -Descending | Select-Object -First 15 FullName, LastWriteTime | Format-Table -AutoSize\",\"description\":\"List recent evidence files\"}",
+      "status": "success",
+      "result": "FullName LastWriteTi me -------- ----------- D:\\dingwenhao\\workbuddy\\游戏服务器\\Project\\ProjectEmberLoop\\docs\\evidence\\scheduler\\ac-changelog.jsonl 2026/12/... D:\\dingwenhao\\workbuddy\\游戏服务器\\Project\\ProjectEmberLoop\\docs\\evidence\\scheduler\\run-T-SCHED-FLOW-1.json 2026/12/... D:\\dingwenhao\\workbuddy\\游戏服务器\\Project\\ProjectEmberLoop\\docs\\evidence\\scheduler\\verdicts-T-SCHED-FLOW-1.json 2026/12/... D:\\dingwenhao\\workbuddy\\游戏服务器\\Project\\ProjectEmberLoop\\docs\\evidence\\scheduler\\AC-F2-T-SCHED-FLOW-1.txt 2026/1…"
+    },
+    {
+      "tool": "shell",
+      "args": "{\"command\":\"Get-ChildItem -Path 'D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器' -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt [datetime]'2026-12-28 23:25:00' -and $_.LastWriteTime -lt [datetime]'2026-12-28 23:45:00' } | Select-Object FullName, LastWriteTime | Format-Table -Au…",
+      "status": "success",
+      "result": "FullName -------- D:\\dingwenhao\\workbuddy\\游戏服务器\\.delegations\\game-12-evaluator-review.md D:\\dingwenhao\\workbuddy\\游戏服务器\\.delegations\\game-13-dispatch-flowcheck.md D:\\dingwenhao\\workbuddy\\游戏服务器\\.delegations\\T-SCHED-FLOW-1.md D:\\dingwenhao\\workbuddy\\游戏服务器\\Project\\ProjectEmberLoop\\client\\project.godot D:\\dingwenhao\\workbuddy\\游戏服务器\\Project\\ProjectEmberLoop\\client\\.godot\\global_script_class_cache.cfg D:\\dingwenhao\\workbuddy\\游戏服务器\\Project\\ProjectEmberLoop\\client\\.godot\\uid_cache.bin D:\\dingwenhao\\workb…"
+    },
+    {
+      "tool": "grep",
+      "args": "{\"pattern\":\"allowlist|test_surface|forked|evaluator\",\"path\":\"D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\\\\.delegations\",\"include\":\"game-13*.md\"}",
+      "status": "success",
+      "result": "Found 0 matches in 0 files [index: fallback; searched 1 file directly]"
+    },
+    {
+      "tool": "shell",
+      "args": "{\"command\":\"git status --porcelain; git log --oneline -5\",\"description\":\"Show git status and recent commits\"}",
+      "status": "success",
+      "result": "M docs/evidence/scheduler/ac-changelog.jsonl M docs/evidence/scheduler/audit.jsonl M scheduler/spec/ac.manifest.json ?? docs/evidence/scheduler/AC-F1-T-SCHED-FLOW-1.txt ?? docs/evidence/scheduler/AC-F2-T-SCHED-FLOW-1.txt ?? docs/evidence/scheduler/run-T-SCHED-FLOW-1.json ?? docs/evidence/scheduler/verdicts-T-SCHED-FLOW-1.json ?? scheduler/spec/ac/roguelike/sched.json ?? scheduler/spec/tasks/T-GAME-FIX-1.json ?? scheduler/spec/tasks/T-SCHED-FLOW-1.json 771de61 feat(game): 肉鸽核心玩法：设计文档、Core 玩法与测试、G…"
+    },
+    {
+      "tool": "shell",
+      "args": "{\"command\":\"git diff -- client/project.godot; git diff --stat\",\"description\":\"Show current diff for project.godot and stats\"}",
+      "status": "success",
+      "result": "docs/evidence/scheduler/ac-changelog.jsonl | 5 ++ docs/evidence/scheduler/audit.jsonl | 1 + scheduler/spec/ac.manifest.json | 77 +++++++++++++++++++++++++++++- 3 files changed, 82 insertions(+), 1 deletion(-) warning: in the working copy of 'docs/evidence/scheduler/ac-changelog.jsonl', LF will be replaced by CRLF the next time Git touches it warning: in the working copy of 'docs/evidence/scheduler/audit.jsonl', LF will be replaced by CRLF the next time Git touches it warning: in the working copy…"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"art/ART.md\"}",
+      "status": "success",
+      "result": "1: # 写实风美术规格（ART.md） 2: 3: 状态：已定稿 4: 负责人：本人 5: 适用范围：ProjectEmberLoop 全部 2D 素材（roguelike 玩法素材、角色、敌人、图标、武器等） 6: 关联设计：`docs/design/roguelike-assets.md`（素材清单契约）、`docs/design/roguelike-core.md`、`docs/design/enemy-hurt.md` 7: 版本：1.0.0 8: 9: ## 1. 风格定位 10: 11: - 风格：生化危机式写实恐怖（Resident Evil-like realistic survival horror）——写实人体比例与材质、低饱和暗调、强明暗对比、压抑氛围。 12: - 参考气质：生化危机 2/3 重制版的氛围、材质与色调；只参考气质与质感，不复制具体角色、商标或构图。 13: - 目标形态：2D 俯视角（top-down）俯视 8 向素材；写实摄影级（photorealistic / realistic）质感，**不使用**像素风、卡通风、3D 塑料感。 14: …"
+    },
+    {
+      "tool": "grep",
+      "args": "{\"pattern\":\"64 ?× ?64|64x64|64\\\\*64|像素图|占位图\",\"path\":\"docs\"}",
+      "status": "success",
+      "result": "docs\\design\\roguelike-assets.md 16: - 首批落盘（2026-12-28，T-GAME-ART-1）：全部 17 张已落盘并带配对 `.import`；`merchant_idle_01` 为 ComfyUI 写实风出图（seed 3001，ControlNet 俯视姿势，无像素 LoRA；512×512 缩放版，保留出图底色作为临时素材，去背列为后续替换项），其余 16 张为**占位图**（纯色 / 几何 PNG，非最终美术）。占位图 / 暂用图替换时文件名、路径、画布尺寸不变。 17: - 敌人素材落盘（2026-12-28，T-GAME-ART-2）：`enemy_a_hit_01`、`enemy_b_hit_01`、`enemy_c_hit_01` 已落盘并带配对 `.import`；3 张均为 ComfyUI 写实风出图（无像素 LoRA，ControlNet 俯视姿势，seed 4403 / 4701 / 4901；512×512 RGBA 透明底；来源 `enemy-a-clean-s4403_00001_.png` / `enemy-b…"
+    },
+    {
+      "tool": "grep",
+      "args": "{\"pattern\":\"素材|美术|僵尸|写实\",\"path\":\"docs/design/combat-loop.md\"}",
+      "status": "success",
+      "result": "docs\\design\\combat-loop.md 81: ## 4. 素材清单 83: 本需求不新增素材：战斗循环消费的素材以 `docs/design/enemy-hurt.md` 的素材清单为准（`enemy_a_hit_01`，角色受击帧，P0）；角色、地图、武器与界面素材待各自需求文档登记后在此引用，命名与视角口径统一按 `ART.md`。 Found 2 matches in 1 file"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"docs/design/enemy-hit.md\"}",
+      "status": "success",
+      "result": "1: # 敌人受击（enemy-hit） 2: 3: 状态：已评审 4: 负责人：策划段（编排器起草，人评审） 5: 范围：敌人被玩家子弹击中后的掉血、死亡判定与受击反馈；不含服务端逻辑 6: 关联配置：shared/data/combat.json 7: 关联 proto：无 8: 版本：0.1.0 9: 10: ## 需求摘要 11: 12: 敌人被子弹击中按武器伤害掉血；血量到 0 判定死亡并停止受击；受击时闪白 120ms。 13: 14: ## 玩法规则 15: 16: - 每发子弹命中敌人扣 weapon.damage 点血，敌人血量最低为 0。 17: - 敌人血量归零后再受击不再掉血、不再触发受击反馈。 18: - 同屏敌人按 enemies 配置的 maxHp / speed / contactDamage / contactCooldownMs 生效。 19: 20: ## 数值与配置 21: 22: 单源真相：shared/data/combat.json（键名：weapon.damage、weapon.cooldownMs、enemies[].maxHp、ene…"
+    },
+    {
+      "tool": "grep",
+      "args": "{\"pattern\":\"美工|素材|贴图|art\",\"path\":\"docs/design/roguelike-core.md\"}",
+      "status": "success",
+      "result": "docs\\design\\roguelike-core.md 30: | 美术素材 | 本次不改动美术 | 素材清单见第 7 章（仅登记后续候选，不进本期） | 53: | 金币 | `run.startingGold` | 击杀获得 `enemyRewards[].gold`（经 `goldGainPercent` 修正）；商人购买 / 升级扣费 | 下限 0；不跨局保留 | 56: | 当前武器与等级 | `run.startingWeaponId` 等级 1 | 商人购买替换（等级重置为 1）；商人升级等级 +1 | 武器等级 ≤ `weapons[].levels` 长度 | 160: - RG-10（金币）：来源 = 击杀敌人按 4.3 公式获得；初值 `run.startingGold`；消费 = 商人购买武器、升级武器；金币不足不可交易；金币下限 0，不跨局保留。 177: - RG-16（重开）：失败或通关后可选择重开，新开一局并按 3.2 初值重置全部局内数据——等级 1、经验 0、金币 `run.startingGold`、技能清空、buff 清空、武器 = `run…"
+    },
+    {
+      "tool": "shell",
+      "args": "{\"command\":\"git log -1 --stat 771de61 -- docs/design/roguelike-core.md docs/design/enemy-hurt.md docs/design/roguelike-assets.md client/project.godot scripts/gate-checks.json | Select-Object -First 30\",\"description\":\"Show commit stat for relevant files\"}",
+      "status": "success",
+      "result": "commit 771de61b7dc63c5bcdefeaa571a4bb446f782d6f Author: dingwh-hh <a17692626807@gmail.com> Date: Mon Dec 28 23:25:58 2026 +0800 feat(game): 肉鸽核心玩法：设计文档、Core 玩法与测试、Godot 表现层、写实风美术素材与验收 1. 设计：docs/design/roguelike-core.md（已评审 0.2.0）+ shared/data/roguelike.json + schema。 2. Core：client/Core/Roguelike/**（5 文件）+ Core.Tests 新增 3 文件（47 测试全过）。 3. 表现层：client/main.gd、client/CombatBridge.cs 接入新玩法；无头 autoplay 跑通。 4. 美术：art/ART.md 写实风规格、docs/design/roguelike-assets.md、client/Art/Sprites 写实素材/占位图（含 3 张僵尸图）。 5…"
+    },
+    {
+      "tool": "shell",
+      "args": "{\"command\":\"git show 771de61 -- docs/design/enemy-hurt.md client/project.godot\",\"description\":\"Show commit changes to enemy-hurt and project.godot\"}",
+      "status": "success",
+      "result": "commit 771de61b7dc63c5bcdefeaa571a4bb446f782d6f Author: dingwh-hh <a17692626807@gmail.com> Date: Mon Dec 28 23:25:58 2026 +0800 feat(game): 肉鸽核心玩法：设计文档、Core 玩法与测试、Godot 表现层、写实风美术素材与验收 1. 设计：docs/design/roguelike-core.md（已评审 0.2.0）+ shared/data/roguelike.json + schema。 2. Core：client/Core/Roguelike/**（5 文件）+ Core.Tests 新增 3 文件（47 测试全过）。 3. 表现层：client/main.gd、client/CombatBridge.cs 接入新玩法；无头 autoplay 跑通。 4. 美术：art/ART.md 写实风规格、docs/design/roguelike-assets.md、client/Art/Sprites 写实素材/占位图（含 3 张僵尸图）。 5…"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\\\\.delegations\\\\game-13-dispatch-flowcheck.md\"}",
+      "status": "success",
+      "result": "1: # 调度层接入 + 派发 T-SCHED-FLOW-1 2: 3: ## 任务A 注册 AC-F1..F2 + 任务单 + 经 4099 派发 + 判卷（cpp-engineer） 4: 5: **步骤**（照 game-4 做法）： 6: 1. `cli.mjs ac add` 新增 2 条 AC（group `G-SCHED`，layer `L4`）： 7: - **AC-F1** 正常：flow-check 检出违规。 8: command: `python -c \"import subprocess,re; r=subprocess.run('node .opencode/plugins/scheduler/cli.mjs flow-check',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace'); out=(r.stdout or '')+(r.stderr or ''); m=re.search(r'flow_violations= (\\d+)',out); print…"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"D:\\\\dingwenhao\\\\workbuddy\\\\游戏服务器\\\\.delegations\\\\T-GAME-FIX-1.md\"}",
+      "status": "success",
+      "result": "1: # T-GAME-FIX-1 评估器审查修复（第 1 轮） 2: 3: ## 任务A 修 6 条 Important（scheduler-worker） 4: 5: **目标**：修评估器 2026-12-28 审查的 6 条 Important。 6: 7: **修复项**： 8: 1. `docs/design/roguelike-assets.md`：删掉 2 处「Godot」字样（改「引擎」或删词）→ AC-R4 `forbidden_hits= 0`。 9: 2. `scripts/gate-checks.json`：`test_surface.allowed` 加入 4 个新测试文件（`client/Core.Tests/RoguelikeRunTests.cs`、`client/Core.Tests/RoguelikeConfigTests.cs`、`client/Core.Tests/RoguelikeTestKit.cs`、`client/Core.Tests/TestSupport.cs`）→ `test_surface_changed= 0`。 10: 3.…"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"C:\\\\Users\\\\b1229\\\\.config\\\\opencode\\\\scripts\\\\verify.ps1\"}",
+      "status": "success",
+      "result": "1: <# 2: verify.ps1 - single gate entry for ProjectEmberLoop (framework script, global copy). 3: 4: Plan ref: game automation full plan doc sections 4.4, 4.8 (1) single entry + receipt + hash, 5: (2) test-surface read-only check, (6) gate-checks.json three modes off/observe/enforce. 6: 7: Usage: 8: scripts\\verify.ps1 -Stage all 9: scripts\\verify.ps1 -Stage m0|m1|m2 10: Options: -Repo <root> -Base <ref> -Allowlist <file|csv> -ReceiptDir <dir> -NoWrite 11: 12: Receipt: docs/evidence/gate/<stage>-<…"
+    },
+    {
+      "tool": "glob",
+      "args": "{\"pattern\":\"scripts/*\"}",
+      "status": "success",
+      "result": "5 files matching scripts/* scripts\\code-version.txt scripts\\hash.ps1 scripts\\verify.ps1 scripts\\gate-checks.json scripts\\version-check.py <system-reminder> 19 spent tool outputs (~37k tokens) are reclaimable. Make a ctx_reduce pass now over the outputs you've already used, then continue. oldest reclaimable: §20§ grep · §2§ read · §3§ read · §4§ read. </system-reminder>"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"scripts/allowlist.json\"}",
+      "status": "failed",
+      "result": "read: file not found: D:\\dingwenhao\\workbuddy\\游戏服务器\\Project\\ProjectEmberLoop\\scripts\\allowlist.json"
+    },
+    {
+      "tool": "shell",
+      "args": "{\"command\":\"git diff --name-only v0.1.0 -- client/Core.Tests server; git ls-files --others --exclude-standard -- client/Core.Tests server; git tag --list\",\"description\":\"List test surface changes since base tag\"}",
+      "status": "success",
+      "result": "client/Core.Tests/RoguelikeConfigTests.cs client/Core.Tests/RoguelikeRunTests.cs client/Core.Tests/RoguelikeTestKit.cs client/Core.Tests/TestSupport.cs task/M0-base v0.1.0 v0.2.0 [task bash-dc5d636faddd7909] <system-reminder> 23 spent tool outputs (~46k tokens) are reclaimable. Make a ctx_reduce pass now over the outputs you've already used, then continue. oldest reclaimable: §20§ grep · §22§ grep · §2§ read · §3§ read. </system-reminder>"
+    },
+    {
+      "tool": "shell",
+      "args": "{\"command\":\"Get-ChildItem -Path client\\\\Core.Tests -File | Select-Object Name, Length, LastWriteTime | Format-Table -AutoSize\",\"description\":\"List Core.Tests files\"}",
+      "status": "success",
+      "result": "Name Length LastWriteTime ---- ------ ------------- .gdignore 0 2026/12/28 12:26:28 CombatConfigTests.cs 1177 2026/12/28 14:54:38 CombatEnemyHurtTests.cs 3150 2026/12/28 14:54:38 CombatLoopTests.cs 16921 2026/12/28 17:56:33 Core.Tests.csproj 534 2026/12/28 12:26:15 Directory.Build.targets 678 2026/12/28 14:54:38 RoguelikeConfigTests.cs 4991 2026/12/28 22:43:10 RoguelikeRunTests.cs 24241 2026/12/28 22:44:21 RoguelikeTestKit.cs 4427 2026/12/28 22:42:58 TestSupport.cs 5231 2026/12/28 22:41:54 [task…"
+    },
+    {
+      "tool": "grep",
+      "args": "{\"pattern\":\"变更记录\",\"path\":\"docs\"}",
+      "status": "success",
+      "result": "Found 0 matches in 0 files"
+    },
+    {
+      "tool": "grep",
+      "args": "{\"pattern\":\"评审记录\",\"path\":\"docs/design\"}",
+      "status": "success",
+      "result": "docs\\design\\enemy-hurt.md 101: ## 7. 评审记录 docs\\design\\roguelike-core.md 326: ## 10. 评审记录 docs\\design\\combat-loop.md 111: ## 7. 评审记录 Found 3 matches across 3 files"
+    },
+    {
+      "tool": "grep",
+      "args": "{\"pattern\":\"Godot|Node2D|func main\\\\(|CREATE TABLE\",\"path\":\"docs/design\"}",
+      "status": "success",
+      "result": "docs\\design\\roguelike-assets.md 12: - 落盘目录统一为 `client/Art/Sprites/`；下表路径以仓库根为基准，Godot 资源路径为 `res://Art/Sprites/<文件名>`。 13: - 每个 `<文件名>.png` 必须有同目录的 `<文件名>.png.import`（由 Godot 导入生成，禁止手写、手改、禁止只放 png 不放 `.import`）。 Found 2 matches in 1 file"
+    },
+    {
+      "tool": "grep",
+      "args": "{\"pattern\":\"变更|版本：|v0\\\\.|0\\\\.2\\\\.0\",\"path\":\"docs/design\"}",
+      "status": "success",
+      "result": "docs\\design\\roguelike-assets.md 7: 版本：0.2.0 77: ## 8. 新增与变更规则 docs\\design\\enemy-hurt.md 8: 版本：0.2.0 docs\\design\\roguelike-core.md 8: 版本：0.2.0 docs\\design\\enemy-hit.md 8: 版本：0.1.0 docs\\design\\combat-loop.md 8: 版本：0.2.0 Found 6 matches across 5 files"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"VERSIONS.json\"}",
+      "status": "success",
+      "result": "1: {\"framework_version\":\"0.1.0\",\"code_version\":\"0.2.0\",\"docs\":{\"完整方案\":\"v3.34.5\",\"测试方案\":\"v0.5\",\"音频方案\":\"v1.4.0\"},\"milestones\":{\"M0\":\"done\",\"M1\":\"done\",\"M2\":\"pending\"},\"exit_decisions\":{\"M0\":\"放行\",\"M1\":\"放行\"}}"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"scripts/version-check.py\"}",
+      "status": "success",
+      "result": "1: #!/usr/bin/env python3 2: # -*- coding: utf-8 -*- 3: \"\"\"Thin entry: delegates to the framework copy in ~/.config/opencode/scripts/version-check.py.\"\"\" 4: from __future__ import annotations 5: 6: import runpy 7: import sys 8: from pathlib import Path 9: 10: IMPL = Path.home() / \".config\" / \"opencode\" / \"scripts\" / \"version-check.py\" 11: 12: 13: def main() -> int: 14: root = Path(__file__).resolve().parent.parent 15: if not IMPL.is_file(): 16: print(f\"error= global version-check.py not found: {…"
+    },
+    {
+      "tool": "read",
+      "args": "{\"path\":\"C:\\\\Users\\\\b1229\\\\.config\\\\opencode\\\\scripts\\\\version-check.py\"}",
+      "status": "success",
+      "result": "1: #!/usr/bin/env python3 2: # -*- coding: utf-8 -*- 3: \"\"\"version-check.py - version/status single-source consistency gate (plan 4.8 (4)). 4: 5: Checks that VERSIONS.json == plan doc headers == git tag == code constant: 6: 1. VERSIONS.json (repo root) has required fields: 7: framework_version, code_version, docs{完整方案,测试方案,音频方案}, 8: milestones{M0,M1,M2}, exit_decisions. 9: 2. Each docs version equals the matching plan document header `适用版本：vX.Y`. 10: 3. git tag `v<code_version>` exists, points t…"
+    },
+    {
+      "tool": "edit",
+      "args": "{\"path\":\"docs/design/roguelike-assets.md\",\"edits\":[{\"oldString\":\"下表路径以仓库根为基准，Godot 资源路径为 `res://Art/Sprites/<文件名>`\",\"newString\":\"下表路径以仓库根为基准，引擎资源路径为 `res://Art/Sprites/<文件名>`\"},{\"oldString\":\"（由 Godot 导入生成，禁止手写、手改\",\"newString\":\"（由引擎导入生成，禁止手写、手改\"},{\"oldString\":\"scheduler/spec/ac/roguelike/art.json\",\"n…",
+      "status": "success",
+      "result": "Edited (+6/-6, 3 edits)."
+    },
+    {
+      "tool": "edit",
+      "args": "{\"path\":\"scripts/gate-checks.json\",\"edits\":[{\"oldString\":\" \\\"allowed\\\": [],\",\"newString\":\" \\\"allowed\\\": [\\n \\\"client/Core.Tests/RoguelikeRunTests.cs\\\",\\n \\\"client/Core.Tests/RoguelikeConfigTests.cs\\\",\\n \\\"client/Core.Tests/RoguelikeTestKit.cs\\\",\\n \\\"client/Core.Tests/TestSupport.cs\\\"\\n ],\"}]}",
+      "status": "success",
+      "result": "Edited (+6/-1)."
+    },
+    {
+      "tool": "edit",
+      "args": "{\"path\":\"client/project.godot\",\"edits\":[{\"oldString\":\"config/features=PackedStringArray(\\\"4.8\\\", \\\"C#\\\", \\\"Forward Plus\\\")\\n\\n[dotnet]\\n\\nproject/assembly_name=\\\"GameClient\\\"\\n\",\"newString\":\"config/features=PackedStringArray(\\\"4.8\\\", \\\"C#\\\", \\\"Forward Plus\\\")\\n\"}]}",
+      "status": "success",
+      "result": "Edited (+0/-4)."
+    },
+    {
+      "tool": "edit",
+      "args": "{\"path\":\"docs/design/roguelike-core.md\",\"edits\":[{\"oldString\":\"| 美术素材 | 本次不改动美术 | 素材清单见第 7 章（仅登记后续候选，不进本期） |\",\"newString\":\"| 美术素材 | 按 `art/ART.md` 写实风规格与 `docs/design/roguelike-assets.md` 契约已落盘 20 张（含 3 张僵尸受击帧） | 素材清单见第 7 章 |\"},{\"oldString\":\"本需求不新增素材（美术先不动）：本期沿用现有素材，不出图。下表仅登记评审通过后可能需要补的素材候选，本期不制作；画布…",
+      "status": "success",
+      "result": "Edited (+9/-7, 4 edits)."
+    },
+    {
+      "tool": "edit",
+      "args": "{\"path\":\"docs/design/enemy-hurt.md\",\"edits\":[{\"oldString\":\"| `enemy_a_hit_01` | 角色受击帧 | 1 张 | 512 × 512 | 俯视（top-down，8 向口径，默认朝 S） | `enemy_a_hit_01.png` | 见 `art/ART.md` §6 出图规范（写实风、无像素 LoRA、俯视） | P0 |\",\"newString\":\"| `enemy_a_hit_01` | 角色受击帧 | 1 张 | 512 × 512 | 俯视（top-down，8 向口径，默认朝 S） | `enemy_a_…",
+      "status": "success",
+      "result": "Edited (+4/-2, 3 edits)."
+    },
+    {
+      "tool": "shell",
+      "args": "{\"command\":\"git diff -- docs/design/roguelike-assets.md docs/design/roguelike-core.md docs/design/enemy-hurt.md client/project.godot scripts/gate-checks.json\",\"description\":\"Review diff of edited files\"}",
+      "status": "success",
+      "result": "diff --git a/client/project.godot b/client/project.godot index 94de46a..ff614bd 100644 --- a/client/project.godot +++ b/client/project.godot @@ -13,7 +13,3 @@ config_version=5 config/name=\"GameClient\" run/main_scene=\"res://main.tscn\" config/features=PackedStringArray(\"4.8\", \"C#\", \"Forward Plus\") - -[dotnet] - -project/assembly_name=\"GameClient\" diff --git a/docs/design/enemy-hurt.md b/docs/design/enemy-hurt.md index d87f1af..cfbfe02 100644 --- a/docs/design/enemy-hurt.md +++ b/docs/design/enemy-…"
+    },
+    {
+      "tool": "shell",
+      "args": "{\"command\":\"python -c \\\"import glob,re; pat=re.compile(r'Godot|Node2D|func main\\\\(|CREATE TABLE'); print('forbidden_hits= %d'%sum(1 for p in glob.glob('docs/design/*.md') for line in open(p,encoding='utf-8',errors='replace') if pat.search(line)))\\\"\",\"description\":\"Run AC-R4 forbidden hits check\"}",
+      "status": "success",
+      "result": "forbidden_hits= 0 [task bash-1c18f48d738aed77]"
+    },
+    {
+      "tool": "shell",
+      "args": "{\"command\":\"python -c \\\"import copy,json,jsonschema; s=json.load(open('shared/data/roguelike.schema.json',encoding='utf-8')); d=json.load(open('shared/data/roguelike.json',encoding='utf-8')); m=copy.deepcopy(d); m['version']='x'; print('neg_errors= %d'%len(list(jsonschema.Draft202012Validator(s).ite…",
+      "status": "success",
+      "result": "neg_errors= 1 [task bash-d6ccb2ebf7f03188]"
+    },
+    {
+      "tool": "shell",
+      "args": "{\"command\":\"python -c \\\"import copy,json,jsonschema; s=json.load(open('shared/data/roguelike.schema.json',encoding='utf-8')); d=json.load(open('shared/data/roguelike.json',encoding='utf-8')); V=jsonschema.Draft202012Validator(s); lo=copy.deepcopy(d); lo['run']['maxLevel']=1; hi=copy.deepcopy(d); hi[…",
+      "status": "success",
+      "result": "bound_ok= 1 [task bash-3e260e117bd40bcb]"
+    },
+    {
+      "tool": "shell",
+      "args": "{\"command\":\"python -c \\\"import json,os; cfg=json.load(open('scripts/gate-checks.json',encoding='utf-8')); print('allowed=', cfg['test_surface']['allowed']); print('allowed_count=', len(cfg['test_surface']['allowed'])); print('godot_in_godot=', int('[dotnet]' in open('client/project.godot',encoding='…",
+      "status": "success",
+      "result": "allowed= ['client/Core.Tests/RoguelikeRunTests.cs', 'client/Core.Tests/RoguelikeConfigTests.cs', 'client/Core.Tests/RoguelikeTestKit.cs', 'client/Core.Tests/TestSupport.cs'] allowed_count= 4 godot_in_godot= 0 assets_global_ref= 4 assets_local_ref= 0 [task bash-0940e0641b7a0a91]"
+    },
+    {
+      "tool": "shell",
+      "args": "{\"command\":\"$env:DOTNET_CLI_UI_LANGUAGE='en'; python -c \\\"import subprocess,os,re; env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj --filter FullyQualifiedName~Roguelike',shell=True,capture_output=True,text=True,encoding='utf-8',erro…",
+      "status": "success",
+      "result": "rl_failed= 0 rl_passed= 27 [task bash-184e66fe28010c58]"
+    },
+    {
+      "tool": "shell",
+      "args": "{\"command\":\"powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\\\verify.ps1 -Stage all -NoWrite; exit $LASTEXITCODE\",\"timeout\":900000,\"description\":\"Run verify.ps1 all stages without writing receipt\",\"wait\":true}",
+      "status": "success",
+      "result": "run_id= run-20261228-235523 receipt= not_written code_hash= 73ef0cbc7ac68dcd9d7d49d9111787b5ab95020d91b0cc2fd68391617cd27c12 checks_total= 13 checks_enforce= 8 checks_observe= 1 checks_off= 4 checks_failed= 0 test_surface_changed= 0 out_of_scope= 0 stale_observe= 0 verdict= PASS [task bash-fbd060aebc1cd7b0]"
+    }
+  ],
+  "verdicts": [
+    {
+      "ac_id": "AC-R4",
+      "result": "pass",
+      "executed_by_task": "T-GAME-FIX-1",
+      "owner_group": "G-DESIGN",
+      "ac_rev": "aa4d913",
+      "run_id": "T-GAME-FIX-1",
+      "build_head": "771de61",
+      "ran_at": "2026-12-28T23:55:50+08:00",
+      "output_ref": "docs/evidence/scheduler/AC-R4-T-GAME-FIX-1.txt",
+      "source": "scheduler/spec/ac.manifest.json",
+      "command": "python -c \"import glob,re; pat=re.compile(r'Godot|Node2D|func main\\(|CREATE TABLE'); print('forbidden_hits= %d'%sum(1 for p in glob.glob('docs/design/*.md') for line in open(p,encoding='utf-8',errors='replace') if pat.search(line)))\"",
+      "expect": {
+        "key": "forbidden_hits",
+        "op": "==",
+        "value": 0
+      },
+      "exit_code": 0,
+      "observed": {
+        "forbidden_hits": 0
+      },
+      "build": {
+        "head": "771de61",
+        "dirty": true
+      },
+      "duration_ms": 405
+    },
+    {
+      "ac_id": "AC-R6",
+      "result": "pass",
+      "executed_by_task": "T-GAME-FIX-1",
+      "owner_group": "G-DESIGN",
+      "ac_rev": "c5e439e",
+      "run_id": "T-GAME-FIX-1",
+      "build_head": "771de61",
+      "ran_at": "2026-12-28T23:55:50+08:00",
+      "output_ref": "docs/evidence/scheduler/AC-R6-T-GAME-FIX-1.txt",
+      "source": "scheduler/spec/ac.manifest.json",
+      "command": "python -c \"import copy,json,jsonschema; s=json.load(open('shared/data/roguelike.schema.json',encoding='utf-8')); d=json.load(open('shared/data/roguelike.json',encoding='utf-8')); m=copy.deepcopy(d); m['version']='x'; print('neg_errors= %d'%len(list(jsonschema.Draft202012Validator(s).iter_errors(m))))\"",
+      "expect": {
+        "key": "neg_errors",
+        "op": ">=",
+        "value": 1
+      },
+      "exit_code": 0,
+      "observed": {
+        "neg_errors": 1
+      },
+      "build": {
+        "head": "771de61",
+        "dirty": true
+      },
+      "duration_ms": 422
+    },
+    {
+      "ac_id": "AC-R7",
+      "result": "pass",
+      "executed_by_task": "T-GAME-FIX-1",
+      "owner_group": "G-DESIGN",
+      "ac_rev": "a7e9348",
+      "run_id": "T-GAME-FIX-1",
+      "build_head": "771de61",
+      "ran_at": "2026-12-28T23:55:50+08:00",
+      "output_ref": "docs/evidence/scheduler/AC-R7-T-GAME-FIX-1.txt",
+      "source": "scheduler/spec/ac.manifest.json",
+      "command": "python -c \"import copy,json,jsonschema; s=json.load(open('shared/data/roguelike.schema.json',encoding='utf-8')); d=json.load(open('shared/data/roguelike.json',encoding='utf-8')); V=jsonschema.Draft202012Validator(s); lo=copy.deepcopy(d); lo['run']['maxLevel']=1; hi=copy.deepcopy(d); hi['run']['maxLevel']=99; over=copy.deepcopy(d); over['run']['maxLevel']=100; ok=lambda x: len(list(V.iter_errors(x)))==0; print('bound_ok= %d'%int(ok(lo) and ok(hi) and (not ok(over))))\"",
+      "expect": {
+        "key": "bound_ok",
+        "op": "==",
+        "value": 1
+      },
+      "exit_code": 0,
+      "observed": {
+        "bound_ok": 1
+      },
+      "build": {
+        "head": "771de61",
+        "dirty": true
+      },
+      "duration_ms": 450
+    },
+    {
+      "ac_id": "AC-I7",
+      "result": "pass",
+      "executed_by_task": "T-GAME-FIX-1",
+      "owner_group": "G-IMPL",
+      "ac_rev": "eaf0e71",
+      "run_id": "T-GAME-FIX-1",
+      "build_head": "771de61",
+      "ran_at": "2026-12-28T23:55:50+08:00",
+      "output_ref": "docs/evidence/scheduler/AC-I7-T-GAME-FIX-1.txt",
+      "source": "scheduler/spec/ac.manifest.json",
+      "command": "python -c \"import subprocess,os,re; env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj --filter FullyQualifiedName~Roguelike',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); out=(r.stdout or '')+(r.stderr or ''); m=re.search(r'Failed:\\s+(\\d+),\\s+Passed:\\s+(\\d+)',out); print('rl_failed= %d'%(int(m.group(1)) if m else -1)); print('rl_passed= %d'%(int(m.group(2)) if m else -1))\"",
+      "expect": {
+        "key": "rl_failed",
+        "op": "==",
+        "value": 0
+      },
+      "exit_code": 0,
+      "observed": {
+        "rl_failed": 0,
+        "rl_passed": 27
+      },
+      "build": {
+        "head": "771de61",
+        "dirty": true
+      },
+      "duration_ms": 1612
+    }
+  ],
+  "usage": {
+    "input_tokens": 3238828,
+    "output_tokens": 22158,
+    "cost_usd": 0,
+    "total_tokens": 3260986
+  },
+  "timings": {
+    "total_ms": 202618,
+    "steps": [
+      {
+        "id": "dispatch-and-wait",
+        "duration_ms": 199729
+      },
+      {
+        "id": "verify",
+        "duration_ms": 2889
+      }
+    ]
+  },
+  "build": {
+    "head": "771de61",
+    "dirty": true
+  },
+  "escalations": [],
+  "stuck": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "session_id": "ses_d42a5bf16ffebCIk6C4s5NSPia",
+      "verdict": "pass",
+      "failed_acs": [],
+      "brief_path": ".delegations/T-GAME-FIX-1.md"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+# AC-STAGE3B-V4 ac migrate 验证
+# 执行时间: 2026-12-29T06:01:18.616Z
+
+迁移前计数: all=35 global=25 project=10
+命令: node .opencode/plugins/scheduler/cli.mjs ac migrate --id AC-F2 --to global --reason "阶段3b：AC-F2（调度层流程规范 README 契约）属跨项目通用 AC，迁入全局库"
+退出码: 0
+--- stdout ---
+ac_lint= pass empty_desc= 0 incomplete_ac= 0 ac_count= 35 ac_global= 25 ac_project= 10 ac_override= 0
+ac_count= 35 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 26 missing_ac= ["AC-M0-1","AC-M0-2","AC-M0-4","AC-M0-5","AC-P1","AC-E1","AC-E8","AC-D1","AC-G1"] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 4 ac_global= 25 ac_project= 10 ac_override= 0
+ac_migrate= ok id= AC-F2 from= project to= global shard= C:\Users\b1229\.config\opencode\ac\roguelike\sched.json manifest= scheduler/spec/ac.manifest.json
+--- stderr ---
+
+迁移后计数: all=35 global=26 project=9
+全局分片 C:\Users\b1229\.config\opencode\ac\roguelike\sched.json: ids=["AC-F2"]
+项目分片 scheduler/spec/ac/roguelike/sched.json: ids=["AC-F1"]
+ac show --id AC-F2: scope= global
+幂等复跑: node .opencode/plugins/scheduler/cli.mjs ac migrate --id AC-F2 --to global
+退出码: 0 stdout: ac_migrate= noop id= AC-F2 scope= global reason= already_global shard= C:\Users\b1229\.config\opencode\ac\roguelike\sched.json
+复跑后计数: all=35 global=26 project=9
+负例: node .opencode/plugins/scheduler/cli.mjs ac migrate --id AC-NOT-EXIST
+退出码: 1 stderr: ac_migrate= refuse reason= not_found id= AC-NOT-EXIST scope= project
+--- ac-lint ---
+ac_lint= pass empty_desc= 0 incomplete_ac= 0 ac_count= 35 ac_global= 26 ac_project= 9 ac_override= 0
+退出码: 0
+--- precheck ---
+ac_count= 35 ac_over_cap= 0 ac_group_split= 0 ac_orphan= 26 missing_ac= ["AC-M0-1","AC-M0-2","AC-M0-4","AC-M0-5","AC-P1","AC-E1","AC-E8","AC-D1","AC-G1"] missing_common= [] requires_chain= 0 empty_desc= 0 incomplete_ac= 0 ac_doc_drift= 0 stale_ac= 4 ac_global= 26 ac_project= 9 ac_override= 0
+[precheck] dispatch= allow 允许派发
+退出码: 0
+结论: PASS（项目库 -1、全局库 +1、all 仍 35、ac-lint/precheck 通过、复跑幂等 noop、不存在 id 报错）

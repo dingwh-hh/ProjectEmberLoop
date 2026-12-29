@@ -1,0 +1,20 @@
+AC: AC-R4
+result: pass
+run_id: T-GAME-FIX-1
+ac_rev: aa4d913
+executed_by_task: T-GAME-FIX-1
+owner_group: G-DESIGN
+ran_at: 2026-12-28T23:55:50+08:00
+build: head=771de61 dirty=true
+command: python -c "import glob,re; pat=re.compile(r'Godot|Node2D|func main\(|CREATE TABLE'); print('forbidden_hits= %d'%sum(1 for p in glob.glob('docs/design/*.md') for line in open(p,encoding='utf-8',errors='replace') if pat.search(line)))"
+expect: {"key": "forbidden_hits", "op": "==", "value": 0}
+check: forbidden_hits: got=0 == want=0 -> OK
+exit_code: 0
+duration_ms: 405
+observed: {"forbidden_hits": 0}
+
+--- stdout ---
+forbidden_hits= 0
+
+--- stderr ---
+

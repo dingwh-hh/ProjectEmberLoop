@@ -1,0 +1,22 @@
+AC: AC-R1
+result: pass
+run_id: run-stage3b-godot-ok
+ac_rev: 162082a
+executed_by_task: T-verify
+owner_group: G-DESIGN
+ran_at: 2026-12-29T13:59:53+08:00
+build: head=771de61 dirty=true
+command: python -c "import os; doc='docs/design/roguelike-core.md'; print('doc_exists= %d'%int(os.path.exists(doc))); text=open(doc,encoding='utf-8').read() if os.path.exists(doc) else ''; print('draft_ok= %d'%int(('已评审' in text) and ('0.2.0' in text))); need=[['核心循环'],['房间'],['升级'],['技能'],['buff','增益'],['商人'],['武器'],['待确认']]; print('missing_topics= %d'%sum(1 for alt in need if not any(a in text for a in alt)))"
+expect: [{"key": "draft_ok", "op": "==", "value": 1}, {"key": "missing_topics", "op": "==", "value": 0}]
+check: draft_ok: got=1 == want=1 -> OK; missing_topics: got=0 == want=0 -> OK
+exit_code: 0
+duration_ms: 411
+observed: {"doc_exists": 1, "draft_ok": 1, "missing_topics": 0}
+
+--- stdout ---
+doc_exists= 1
+draft_ok= 1
+missing_topics= 0
+
+--- stderr ---
+

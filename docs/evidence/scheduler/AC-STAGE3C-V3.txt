@@ -1,0 +1,55 @@
+# AC-STAGE3C-V3 临时仓门禁全过 → auto-commit 提交成功：只含显式文件、推送 origin/devAI、main 与远端 main 未变
+# 执行时间: 2026-12-29T06:26:27.783Z
+command: node scripts/auto-commit.mjs --root <temp-repo> --contract .cache/iterations/IT-001-contract.md --message "门禁通过自动提交" --files version.json,docs/handoff/IT-001-demo.md,docs/handoff/README.md,docs/design/demo.md,docs/evidence/scheduler/run-T-IT-001.json,docs/evidence/scheduler/review-T-IT-001.json,docs/evidence/scheduler/qa-full-T-IT-001.json,docs/evidence/scheduler/regression-T-IT-001.txt,docs/evidence/scheduler/verdicts-T-IT-001.json,docs/evidence/scheduler/AC-1-T-IT-001.txt,scheduler/spec/tasks/T-IT-001.json
+exit_code: 0
+--- stdout ---
+[auto-commit] gate= pass
+branch= devAI
+branch_switched= true
+message= IT-001: 门禁通过自动提交 (v0.1.0-dev.1)
+files= version.json, docs/handoff/IT-001-demo.md, docs/handoff/README.md, docs/design/demo.md, docs/evidence/scheduler/run-T-IT-001.json, docs/evidence/scheduler/review-T-IT-001.json, docs/evidence/scheduler/qa-full-T-IT-001.json, docs/evidence/scheduler/regression-T-IT-001.txt, docs/evidence/scheduler/verdicts-T-IT-001.json, docs/evidence/scheduler/AC-1-T-IT-001.txt, scheduler/spec/tasks/T-IT-001.json
+commit= ad9193ab3a9d7e6bc0ceab747c4c30fd54b85abf
+pushed= origin/devAI
+remote_devai= ad9193ab3a9d7e6bc0ceab747c4c30fd54b85abf
+push_attempts= 1
+main_unchanged= true
+remote_main_unchanged= true
+main= aca2ebefd149288924feaf618ab02a3d5f4569a1
+remote_main= aca2ebefd149288924feaf618ab02a3d5f4569a1
+--- stderr ---
+
+--- git 复核 ---
+branch= devAI
+commit= ad9193ab3a9d7e6bc0ceab747c4c30fd54b85abf
+message= IT-001: 门禁通过自动提交 (v0.1.0-dev.1)
+commit_files=[docs/design/demo.md, docs/evidence/scheduler/AC-1-T-IT-001.txt, docs/evidence/scheduler/qa-full-T-IT-001.json, docs/evidence/scheduler/regression-T-IT-001.txt, docs/evidence/scheduler/review-T-IT-001.json, docs/evidence/scheduler/run-T-IT-001.json, docs/evidence/scheduler/verdicts-T-IT-001.json, docs/handoff/IT-001-demo.md, docs/handoff/README.md, scheduler/spec/tasks/T-IT-001.json, version.json]
+explicit_list=[docs/design/demo.md, docs/evidence/scheduler/AC-1-T-IT-001.txt, docs/evidence/scheduler/qa-full-T-IT-001.json, docs/evidence/scheduler/regression-T-IT-001.txt, docs/evidence/scheduler/review-T-IT-001.json, docs/evidence/scheduler/run-T-IT-001.json, docs/evidence/scheduler/verdicts-T-IT-001.json, docs/handoff/IT-001-demo.md, docs/handoff/README.md, scheduler/spec/tasks/T-IT-001.json, version.json]
+extra_unlisted_in_commit= false
+extra_unlisted_worktree_status= ?? docs/evidence/scheduler/extra-unlisted.txt
+ls-remote origin devAI= ad9193ab3a9d7e6bc0ceab747c4c30fd54b85abf
+main_local_before= aca2ebefd149288924feaf618ab02a3d5f4569a1
+main_local_after= aca2ebefd149288924feaf618ab02a3d5f4569a1
+main_remote_before= aca2ebefd149288924feaf618ab02a3d5f4569a1
+main_remote_after= aca2ebefd149288924feaf618ab02a3d5f4569a1
+--- git log --all --oneline ---
+ad9193a IT-001: 门禁通过自动提交 (v0.1.0-dev.1)
+aca2ebe baseline IT-000
+--- git ls-remote --heads origin ---
+ad9193ab3a9d7e6bc0ceab747c4c30fd54b85abf	refs/heads/devAI
+aca2ebefd149288924feaf618ab02a3d5f4569a1	refs/heads/main
+--- git show --stat --oneline HEAD ---
+ad9193a IT-001: 门禁通过自动提交 (v0.1.0-dev.1)
+ docs/design/demo.md                             |  1 +
+ docs/evidence/scheduler/AC-1-T-IT-001.txt       |  5 ++++
+ docs/evidence/scheduler/qa-full-T-IT-001.json   | 11 ++++++++
+ docs/evidence/scheduler/regression-T-IT-001.txt |  8 ++++++
+ docs/evidence/scheduler/review-T-IT-001.json    |  5 ++++
+ docs/evidence/scheduler/run-T-IT-001.json       |  5 ++++
+ docs/evidence/scheduler/verdicts-T-IT-001.json  | 12 +++++++++
+ docs/handoff/IT-001-demo.md                     | 35 +++++++++++++++++++++++++
+ docs/handoff/README.md                          |  1 +
+ scheduler/spec/tasks/T-IT-001.json              |  5 ++++
+ version.json                                    | 12 ++++-----
+ 11 files changed, 94 insertions(+), 6 deletions(-)
+assert: exit0=true branch_devAI=true message_ok=true files_exact=true remote_devAI=true main_unchanged=true extra_not_committed=true => PASS
+# 临时仓已清理

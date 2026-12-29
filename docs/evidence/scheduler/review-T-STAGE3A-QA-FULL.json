@@ -1,0 +1,26 @@
+{
+  "task_id": "T-STAGE3A-QA-FULL",
+  "verdict": "PASS",
+  "findings": [
+    "`docs/evidence/scheduler/run-T-STAGE3A-QA-FULL.json:57`｜对 `write` 的工具调用记录中，`args` 只包含 `task_id` 和 `path`，缺少任务单 `step-02` 中定义的 `content` 字段，因此仅凭运行记录无法确认实际写入了什么内容；不过我已复核 `docs/evidence/scheduler/stage3a-qa-full-marker.txt`，其内容与任务单 `content` 逐字一致｜记录应完整到足以复现执行参数，因此判据依据为任务单 step-02｜Nit",
+    "`docs/evidence/scheduler/run-T-STAGE3A-QA-FULL.json:96-101`｜`usage` 的四个字段均为 0，说明本次由确定性重派执行，而非模型执行，这与 `timings.steps[0].id=\"deterministic-redispatch\"` 一致｜这属于正常情况，不构成缺陷，本条仅作登记｜Nit"
+  ],
+  "reviewer": "evaluator",
+  "session_id": "ses_d3f989fd3ffexOHsYOV5eN70bO",
+  "reviewed_at": "2026-12-29T14:05:49+08:00",
+  "summary": "全部 11 份文件经核对均存在且前后一致：`shared/data/combat.json` 命中 `global-constants`（`map.width/map.height` 等价 COLS/ROWS），同时命中 `protocol-definition`；在 `qa-full-T-STAGE3A-QA-FULL.json` 中，`triggered=true`、`scope=full`、`regression=pass`（47/47、failed=0、exit_code=0、`question_asked=false`）；`regression` 文本与 `qa-full` 证据中的数字一致；`AC-STAGE3A-QA-FULL` 观测值为 `ok=1`，状态为 `pass`，`verdicts-attempt1`、`run`、`result` 三处结论一致（`status=done`，`changed_files` 与任务单改动面完全吻合）；`smoke` 证据包含 `run_end` 和 `autoplay_result: Won`。未发现 Important 级问题，结论为 PASS。",
+  "task_file": "scheduler/spec/fixtures/task-stage3a-qa-full.json",
+  "changed_files": [
+    "shared/data/combat.json",
+    "docs/evidence/scheduler/stage3a-qa-full-marker.txt"
+  ],
+  "evidence_paths": [
+    "docs/evidence/scheduler/run-T-STAGE3A-QA-FULL.json",
+    "docs/evidence/scheduler/result-T-STAGE3A-QA-FULL.json",
+    "docs/evidence/scheduler/regression-T-STAGE3A-QA-FULL.txt",
+    "docs/evidence/scheduler/qa-full-T-STAGE3A-QA-FULL.json",
+    "docs/evidence/scheduler/verdicts-T-STAGE3A-QA-FULL-attempt1.json"
+  ],
+  "prompt_path": "docs/evidence/scheduler/review-prompt-T-STAGE3A-QA-FULL.txt",
+  "outcome": "succeeded"
+}

@@ -1,0 +1,20 @@
+AC: AC-A6
+result: pass
+run_id: T-GAME-ART-3
+ac_rev: 08058de
+executed_by_task: T-GAME-ART-3
+owner_group: G-ART
+ran_at: 2026-12-29T10:47:12+08:00
+build: head=771de61 dirty=true
+command: python -c "import os; p='docs/design/roguelike-assets.md'; t=open(p,encoding='utf-8').read() if os.path.exists(p) else ''; print('player_listed= %d'%int('player_idle_01' in t))"
+expect: {"key": "player_listed", "op": "==", "value": 1}
+check: player_listed: got=1 == want=1 -> OK
+exit_code: 0
+duration_ms: 445
+observed: {"player_listed": 1}
+
+--- stdout ---
+player_listed= 1
+
+--- stderr ---
+

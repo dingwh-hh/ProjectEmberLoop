@@ -1,0 +1,22 @@
+# AC-STAGE3B-V1 判据修正验证（缺失字段判失败）
+# 执行时间: 2026-12-29T06:01:08.537Z
+
+## 用例 1：AC-M0-1 输出缺少 autoplay_result 键
+命令: python scheduler/verify.py --manifest .delegations/stage3b-tmp/v1-case1.manifest.json --out .delegations/stage3b-tmp/v1-case1.verdicts.json --run-id run-stage3b-v1-case1
+结果: verdict=fail exit=0 observed={"godot_exit":0,"run_end_lines":12,"autoplay_line_found":1,"autoplay_duration_ms":26480}
+判定: PASS（按预期判失败）
+
+## 用例 2：AC-M0-1 autoplay_result= none（无结局）
+命令: python scheduler/verify.py --manifest .delegations/stage3b-tmp/v1-case2.manifest.json --out .delegations/stage3b-tmp/v1-case2.verdicts.json --run-id run-stage3b-v1-case2
+结果: verdict=fail exit=0 observed={"godot_exit":0,"run_end_lines":12,"autoplay_line_found":1,"autoplay_duration_ms":26480,"autoplay_result":"none"}
+判定: PASS（按预期判失败）
+
+## 用例 3：AC-R1 输出缺少 draft_ok 键
+命令: python scheduler/verify.py --manifest .delegations/stage3b-tmp/v1-case3.manifest.json --out .delegations/stage3b-tmp/v1-case3.verdicts.json --run-id run-stage3b-v1-case3
+结果: verdict=fail exit=0 observed={"doc_exists":1,"missing_topics":0}
+判定: PASS（按预期判失败）
+
+## 用例 4：AC-R1 draft_ok= 0（文档头不符）
+命令: python scheduler/verify.py --manifest .delegations/stage3b-tmp/v1-case4.manifest.json --out .delegations/stage3b-tmp/v1-case4.verdicts.json --run-id run-stage3b-v1-case4
+结果: verdict=fail exit=0 observed={"doc_exists":1,"draft_ok":0,"missing_topics":0}
+判定: PASS（按预期判失败）

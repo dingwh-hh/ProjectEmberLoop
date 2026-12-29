@@ -1,0 +1,73 @@
+{
+  "ran_at": "2026-12-29T06:07:30.003Z",
+  "no_llm": true,
+  "items": {
+    "V1": {
+      "status": "skipped",
+      "reason": "--no-llm",
+      "checks": {},
+      "evidence": "docs/evidence/scheduler/AC-STAGE3A-V1.txt"
+    },
+    "V2": {
+      "status": "skipped",
+      "reason": "--no-llm",
+      "checks": {},
+      "evidence": "docs/evidence/scheduler/AC-STAGE3A-V2.txt"
+    },
+    "V3a": {
+      "status": "pass",
+      "checks": {
+        "filter_exit0": true,
+        "filter_combat_21": true,
+        "filter_roguelike_27": true,
+        "filter_full_47": true,
+        "filter_counts_differ": true,
+        "filter_not_hardcoded_combat": true,
+        "qa_triggers_config_exists": true
+      },
+      "evidence": "docs/evidence/scheduler/AC-STAGE3A-V3.txt"
+    },
+    "V3b": {
+      "status": "skipped",
+      "reason": "--no-llm",
+      "checks": {},
+      "evidence": "docs/evidence/scheduler/AC-STAGE3A-V3.txt"
+    },
+    "V4": {
+      "status": "pass",
+      "checks": {
+        "fake_exit1": true,
+        "fake_flow_ok_0": true,
+        "fake_missing_smoke": true,
+        "generic_evidence_not_counted": true,
+        "task_specific_smoke_passes": true
+      },
+      "evidence": "docs/evidence/scheduler/AC-STAGE3A-V4.txt"
+    },
+    "regression": {
+      "status": "pass",
+      "checks": {
+        "ac_lint_exit0": true,
+        "ac_lint_pass": true,
+        "flow_checked_10": true,
+        "flow_violations_10": true,
+        "flow_ok_0": true,
+        "flow_exit1": true,
+        "all_violations_include_review": true
+      },
+      "evidence": "docs/evidence/scheduler/AC-STAGE3A-REGRESSION.txt"
+    }
+  },
+  "review_gate_regression": {
+    "pass": true,
+    "checks": {
+      "error_verdict_fails": true,
+      "partial_verdict_fails": true,
+      "important_finding_fails": true,
+      "pass_with_nit_ok": true
+    },
+    "evidence": "docs/evidence/scheduler/AC-STAGE3A-V2-GATE.txt"
+  },
+  "all_pass": true,
+  "status_line": "V1=skipped V2=skipped V3a=pass V3b=skipped V4=pass regression=pass"
+}

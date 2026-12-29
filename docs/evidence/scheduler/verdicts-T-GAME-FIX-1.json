@@ -1,0 +1,111 @@
+[
+  {
+    "ac_id": "AC-R4",
+    "result": "pass",
+    "executed_by_task": "T-GAME-FIX-1",
+    "owner_group": "G-DESIGN",
+    "ac_rev": "aa4d913",
+    "run_id": "T-GAME-FIX-1",
+    "build_head": "771de61",
+    "ran_at": "2026-12-28T23:55:50+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-R4-T-GAME-FIX-1.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import glob,re; pat=re.compile(r'Godot|Node2D|func main\\(|CREATE TABLE'); print('forbidden_hits= %d'%sum(1 for p in glob.glob('docs/design/*.md') for line in open(p,encoding='utf-8',errors='replace') if pat.search(line)))\"",
+    "expect": {
+      "key": "forbidden_hits",
+      "op": "==",
+      "value": 0
+    },
+    "exit_code": 0,
+    "observed": {
+      "forbidden_hits": 0
+    },
+    "build": {
+      "head": "771de61",
+      "dirty": true
+    },
+    "duration_ms": 405
+  },
+  {
+    "ac_id": "AC-R6",
+    "result": "pass",
+    "executed_by_task": "T-GAME-FIX-1",
+    "owner_group": "G-DESIGN",
+    "ac_rev": "c5e439e",
+    "run_id": "T-GAME-FIX-1",
+    "build_head": "771de61",
+    "ran_at": "2026-12-28T23:55:50+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-R6-T-GAME-FIX-1.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import copy,json,jsonschema; s=json.load(open('shared/data/roguelike.schema.json',encoding='utf-8')); d=json.load(open('shared/data/roguelike.json',encoding='utf-8')); m=copy.deepcopy(d); m['version']='x'; print('neg_errors= %d'%len(list(jsonschema.Draft202012Validator(s).iter_errors(m))))\"",
+    "expect": {
+      "key": "neg_errors",
+      "op": ">=",
+      "value": 1
+    },
+    "exit_code": 0,
+    "observed": {
+      "neg_errors": 1
+    },
+    "build": {
+      "head": "771de61",
+      "dirty": true
+    },
+    "duration_ms": 422
+  },
+  {
+    "ac_id": "AC-R7",
+    "result": "pass",
+    "executed_by_task": "T-GAME-FIX-1",
+    "owner_group": "G-DESIGN",
+    "ac_rev": "a7e9348",
+    "run_id": "T-GAME-FIX-1",
+    "build_head": "771de61",
+    "ran_at": "2026-12-28T23:55:50+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-R7-T-GAME-FIX-1.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import copy,json,jsonschema; s=json.load(open('shared/data/roguelike.schema.json',encoding='utf-8')); d=json.load(open('shared/data/roguelike.json',encoding='utf-8')); V=jsonschema.Draft202012Validator(s); lo=copy.deepcopy(d); lo['run']['maxLevel']=1; hi=copy.deepcopy(d); hi['run']['maxLevel']=99; over=copy.deepcopy(d); over['run']['maxLevel']=100; ok=lambda x: len(list(V.iter_errors(x)))==0; print('bound_ok= %d'%int(ok(lo) and ok(hi) and (not ok(over))))\"",
+    "expect": {
+      "key": "bound_ok",
+      "op": "==",
+      "value": 1
+    },
+    "exit_code": 0,
+    "observed": {
+      "bound_ok": 1
+    },
+    "build": {
+      "head": "771de61",
+      "dirty": true
+    },
+    "duration_ms": 450
+  },
+  {
+    "ac_id": "AC-I7",
+    "result": "pass",
+    "executed_by_task": "T-GAME-FIX-1",
+    "owner_group": "G-IMPL",
+    "ac_rev": "eaf0e71",
+    "run_id": "T-GAME-FIX-1",
+    "build_head": "771de61",
+    "ran_at": "2026-12-28T23:55:50+08:00",
+    "output_ref": "docs/evidence/scheduler/AC-I7-T-GAME-FIX-1.txt",
+    "source": "scheduler/spec/ac.manifest.json",
+    "command": "python -c \"import subprocess,os,re; env=dict(os.environ,DOTNET_CLI_UI_LANGUAGE='en'); r=subprocess.run('dotnet test client/Core.Tests/Core.Tests.csproj --filter FullyQualifiedName~Roguelike',shell=True,capture_output=True,text=True,encoding='utf-8',errors='replace',env=env); out=(r.stdout or '')+(r.stderr or ''); m=re.search(r'Failed:\\s+(\\d+),\\s+Passed:\\s+(\\d+)',out); print('rl_failed= %d'%(int(m.group(1)) if m else -1)); print('rl_passed= %d'%(int(m.group(2)) if m else -1))\"",
+    "expect": {
+      "key": "rl_failed",
+      "op": "==",
+      "value": 0
+    },
+    "exit_code": 0,
+    "observed": {
+      "rl_failed": 0,
+      "rl_passed": 27
+    },
+    "build": {
+      "head": "771de61",
+      "dirty": true
+    },
+    "duration_ms": 1612
+  }
+]

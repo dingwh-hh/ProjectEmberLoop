@@ -1,0 +1,28 @@
+{
+  "id": "T-GAME-ART-3",
+  "type": "doc",
+  "goal": "写实风主角 + 3 把武器 + 技能/buff 图标替换占位",
+  "inputs": [
+    "art/ART.md",
+    "docs/design/roguelike-assets.md"
+  ],
+  "depends_on": [
+    "T-GAME-ART-2"
+  ],
+  "ac_refs": [
+    "AC-A6",
+    "AC-A7"
+  ],
+  "budget": {
+    "max_steps": 40,
+    "max_tokens": 250000,
+    "max_minutes": 90,
+    "max_retries": 1
+  },
+  "assignee": {
+    "agent": "scheduler-worker",
+    "model": "amr/deepseek-v4.1-flash#max",
+    "variant": "max"
+  },
+  "status": "pending"
+}

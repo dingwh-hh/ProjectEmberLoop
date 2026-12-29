@@ -1,0 +1,10 @@
+# qa-full 全量回归证据（task=T-STAGE3A-QA-FULL）
+trigger: protocol-definition(协议定义（proto/）) <- shared/data/combat.json [shared/data/*.json]; global-constants(全局常量 COLS/ROWS/CELL_SIZE/MOVE_LIMIT/TILE_TYPES) <- shared/data/combat.json [shared/data/combat.json]
+command: dotnet test client/Core.Tests/Core.Tests.csproj --nologo -v q
+exit_code: 0
+failed: 0
+passed: 47
+total: 47
+regression= pass
+--- key output ---
+Passed!  - Failed:     0, Passed:    47, Skipped:     0, Total:    47, Duration: 103 ms - Core.Tests.dll (net10.0)

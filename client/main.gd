@@ -14,6 +14,9 @@ const SEED := 20261228
 const ENEMY_DRAW_RADIUS := 18.0
 const BULLET_RADIUS := 4.0
 const PLAYER_DRAW_RADIUS := 10.0
+const PLAYER_SPRITE_PATH := "res://Art/Sprites/player_idle_01.png"
+const PLAYER_DRAW_SIZE := 64.0
+const WEAPON_SPRITE_PATH := "res://Art/Sprites/weapon_%s.png"
 const BUFF_POINT_DRAW_SIZE := 32.0
 const MERCHANT_DRAW_SIZE := 96.0
 const WEAPON_DRAW_SIZE := Vector2(64.0, 32.0)
@@ -153,6 +156,15 @@ func _get_texture(path: String) -> Texture2D:
 	_textures[path] = tex
 	return tex
 
+func _weapon_sprite_path() -> String:
+	var icon := str(_bridge.call("WeaponIcon"))
+	if icon != "":
+		return icon
+	var weapon_id := str(_bridge.call("CurrentWeaponId"))
+	if weapon_id.begins_with("weapon."):
+		weapon_id = weapon_id.substr(7)
+	return WEAPON_SPRITE_PATH % weapon_id
+
 func _get_font() -> Font:
 	return _font if _font != null else ThemeDB.fallback_font
 
@@ -224,8 +236,8 @@ func _draw_world(map_size: Vector2) -> void:
 		else:
 			draw_circle(pos, ENEMY_DRAW_RADIUS, tint)
 		if bool(_bridge.call("EnemyFlashing", i)):
-			# EH-1: whole-frame pure white cover while hitFlashRemainingMs > 0.
-			draw_rect(rect, Color(1.0, 1.0, 1.0))
+			# Hit flash: red-tinted highlight overlay while hitFlashRemainingMs > 0.
+			draw_rect(rect, Color(1.0, 0.3, 0.3, 0.6))
 		var hp := int(_bridge.call("EnemyHp", i))
 		var max_hp := int(_bridge.call("EnemyMaxHp", i))
 		var bar_y := rect.position.y - 8.0
@@ -236,8 +248,12 @@ func _draw_world(map_size: Vector2) -> void:
 	var player_pos := Vector2(float(_bridge.call("PlayerX")), float(_bridge.call("PlayerY")))
 	var contact_radius := float(_bridge.call("ContactRadius"))
 	draw_circle(player_pos, contact_radius, Color(0.25, 0.65, 1.0, 0.25))
-	draw_circle(player_pos, PLAYER_DRAW_RADIUS, Color(0.35, 0.8, 1.0))
-	var weapon_tex := _get_texture(str(_bridge.call("WeaponIcon")))
+	var player_tex := _get_texture(PLAYER_SPRITE_PATH)
+	if player_tex != null:
+		draw_texture_rect(player_tex, Rect2(player_pos - Vector2(PLAYER_DRAW_SIZE, PLAYER_DRAW_SIZE) * 0.5, Vector2(PLAYER_DRAW_SIZE, PLAYER_DRAW_SIZE)), false)
+	else:
+		draw_circle(player_pos, PLAYER_DRAW_RADIUS, Color(0.35, 0.8, 1.0))
+	var weapon_tex := _get_texture(_weapon_sprite_path())
 	if weapon_tex != null:
 		draw_texture_rect(weapon_tex, Rect2(player_pos + Vector2(14.0, -WEAPON_DRAW_SIZE.y * 0.5), WEAPON_DRAW_SIZE), false)
 

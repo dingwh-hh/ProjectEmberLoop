@@ -1,0 +1,8 @@
+{
+  "task_id": "T-STAGE3A-FILTER-COMBAT",
+  "status": "done",
+  "changed_files": [],
+  "verdict_refs": [],
+  "blocker": null,
+  "summary": "T-STAGE3A-FILTER-COMBAT 以参数 filter=FullyQualifiedName~Combat 执行 dotnet_test"
+}

@@ -1,0 +1,8 @@
+{
+  "task_id": "T-STAGE3A-FILTER-ROGUELIKE",
+  "status": "done",
+  "changed_files": [],
+  "verdict_refs": [],
+  "blocker": null,
+  "summary": "T-STAGE3A-FILTER-ROGUELIKE 以参数 filter=FullyQualifiedName~Roguelike 执行 dotnet_test"
+}

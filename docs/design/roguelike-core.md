@@ -27,7 +27,7 @@
 | `docs/design/enemy-hurt.md` | 命中扣血、闪白、击退、死亡 | 原样复用，不改规则 |
 | `shared/data/combat.json` | `enemies[]` 基础生命 / 速度 / 接触伤害 / 冷却；`map.width`、`map.height`；`player.maxHp`、`player.moveSpeed`、`player.contactRadius` | 只读取，不改动；房间倍率叠加在基础数值上（见 4.2） |
 | `shared/data/roguelike.json` + `shared/data/roguelike.schema.json` | chapter / room / skill / buff / merchant / weapon / enemyRewards / run 配置 | 本设计新增的唯一配置；所有可调参数见第 6 章 |
-| 美术素材 | 本次不改动美术 | 素材清单见第 7 章（仅登记后续候选，不进本期） |
+| 美术素材 | 按 `art/ART.md` 写实风规格与 `docs/design/roguelike-assets.md` 契约已落盘 20 张（含 3 张僵尸受击帧） | 素材清单见第 7 章 |
 
 ## 3. 状态与数据
 
@@ -268,14 +268,15 @@
 
 ## 7. 素材清单
 
-本需求不新增素材（美术先不动）：本期沿用现有素材，不出图。下表仅登记评审通过后可能需要补的素材候选，本期不制作；画布、视角、命名与提示词关键词以 `ART.md` 定稿为准。
+素材按 `art/ART.md` 写实风规格（写实恐怖、俯视 8 向、无像素风）出图；素材名、路径、画布尺寸、视角与命名以 `docs/design/roguelike-assets.md` 为唯一契约。首批已落盘 20 张（`client/Art/Sprites/`，均带配对 `.import`）：技能图标 10 张（占位图）、buff 图标 3 张（占位图）、商人 1 张（写实风出图）、武器贴图 3 张（占位图）、敌人受击帧 3 张（`enemy_a_hit_01` / `enemy_b_hit_01` / `enemy_c_hit_01`，写实风出图，512 × 512 RGBA 透明底）。占位图替换为成品时文件名、路径、画布尺寸不变；画布、视角与提示词关键词以 `art/ART.md` 为准。
 
 | 资产名 | 类别 | 数量 | 画布（px） | 视角 | 命名 | 提示词关键词 | 优先级 |
 |---|---|---|---|---|---|---|---|
-| 技能图标（`skill_<effect>`） | 图标 | 最多 10 张 | 待 `ART.md` 定稿 | 正面图标 | `skill_<effect>.png` | 待定 | P2（后续） |
-| buff 图标（`buff_<effect>`） | 图标 | 最多 3 张 | 待 `ART.md` 定稿 | 正面图标 | `buff_<effect>.png` | 待定 | P2（后续） |
-| `merchant_idle_01` | 商人 | 1 张 | 512–768 | 按 `ART.md` | `merchant_idle_01.png` | 见 §3.2 配方（单角色、白底、无场景） | P2（后续） |
-| 武器贴图（`weapon_<id>`） | 武器 | 3 张 | 待 `ART.md` 定稿 | 侧面 | `weapon_<id>.png` | 待定 | P2（后续） |
+| 技能图标（`skill_<effect>`） | 图标 | 10 张 | 128 × 128 | 正面图标 | `skill_<effect>.png` | 见 `art/ART.md` §6 出图规范 | 首批已落盘（占位） |
+| buff 图标（`buff_<effect>`） | 图标 | 3 张 | 128 × 128 | 正面图标 | `buff_<effect>.png` | 见 `art/ART.md` §6 出图规范 | 首批已落盘（占位） |
+| `merchant_idle_01` | 商人 | 1 张 | 512 × 512 | 俯视（8 向，默认朝 S） | `merchant_idle_01.png` | 见 `art/ART.md` §6 出图规范 | 首批已落盘（写实出图） |
+| 武器贴图（`weapon_<id>`） | 武器 | 3 张 | 256 × 128 | 侧面（枪口朝右） | `weapon_<id>.png` | 见 `art/ART.md` §6 出图规范 | 首批已落盘（占位） |
+| 敌人受击帧（`enemy_<x>_hit_01`） | 敌人 | 3 张 | 512 × 512 | 俯视（8 向，默认朝 S） | `enemy_<x>_hit_01.png` | 见 `art/ART.md` §6 出图规范（写实风、无像素 LoRA、俯视） | 首批已落盘（写实出图） |
 
 ## 8. 验收与不做
 
@@ -293,7 +294,7 @@
 
 ### 8.2 不做
 
-- 不做美术资源、界面与音效（美术先不动；音效归音频方案）。
+- 不做界面与音效（素材已按 `art/ART.md` 写实风规格落盘，见第 7 章与 `docs/design/roguelike-assets.md`；音效归音频方案）。
 - 不做局外永久成长、解锁、图鉴与存档（每局重置，跨局不保留）。
 - 不做服务端联机、登录、上分、排行与多人玩法（服务器不跑战斗）。
 - 不做多角色（仅 1 名人类主角）。
@@ -328,3 +329,4 @@
 | 评审人 | 日期 | 结论 |
 |---|---|---|
 | 本人 | 2026-12-28 | 通过（13 条待确认按推荐值） |
+| 本人 | 2026-12-28 | 变更记录：按用户裁定回填写实风素材与 3 张僵尸受击帧口径（§2、§7、§8.2） |

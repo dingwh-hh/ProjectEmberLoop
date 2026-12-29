@@ -1,0 +1,33 @@
+# 交接文档索引（docs/handoff）
+
+每轮迭代收口（S7 / S8）必须写一份 `IT-###-<topic>.md`（≤120 行、六节 + 可复制「新会话开工指令」）并在本表登记；`version.json.handoff`、本索引与设计文档 `### Iteration` 条目三处一致。
+
+## 索引
+
+| 迭代号 | 文件 | 主题 | 日期 | 状态 |
+|---|---|---|---|---|
+| IT-000 | `docs/handoff/IT-000-doc-flow.md` | 文档产出接入（语雀新库目录、docs_flow 工具、设计模板、收尾三项强制输出） | 2026-12-29 | 当前 |
+
+## 维护约定
+
+- 新交接只追加登记，不删除、不改写旧交接。
+- 文件名：`IT-###-<topic>.md`，topic 小写 kebab-case。
+- 三处一致：交接文档迭代号、`version.json.iteration_id` / `handoff`、设计文档 `### Iteration` 条目 `IT-###`。
+
+## 文档流程工具（`scripts/docs_flow.py`）用法与退出码
+
+| 子命令 | 用法 | 说明 |
+|---|---|---|
+| pull | `python scripts/docs_flow.py pull <slug>` | 拉最新正文到 `.cache/yuque/<slug>.md`（文件头「缓存，以语雀为准」）并留 `<slug>.bak.md` |
+| push | `python scripts/docs_flow.py push <slug> <local.md>` | 去缓存头整篇回写；回写前把**回写前远端旧正文**备份到 `<slug>.bak.md`（不复制本地已改缓存）；立即读回复核逐字一致才成功（不一致退出码 4） |
+| set-status | `python scripts/docs_flow.py set-status <slug> <草稿\|评审中\|已完成\|已归档> --column <Idea\|Pending\|Finished> [--confirm] [--user-exempt]` | 状态与移栏同一次动作；已完成/已归档必须 `--confirm`；置已归档走 archive 同一套检查（Open 为空/验证债/关联引用），不得绕过；移栏失败自动回滚；常青文档不可改状态 |
+| archive | `python scripts/docs_flow.py archive <slug> [--confirm] [--user-exempt]` | 归档前检查 Open 为空、验证债清或用户豁免、关联文档引用已更新；不满足拒绝并退出码 3；永不删除文档；移栏/复核失败自动回滚 |
+| import-ac | `python scripts/docs_flow.py import-ac <slug> [--format full\|brief] [--kind design] [--group G-XXX] [--layer L4] [--out <path>] [--execute]` | 读取缓存验收表，默认只输出等价 `cli.mjs ac import` 命令，不写文件、不改 `scheduler/**` 与既有 changelog；加 `--execute` 才生成 body 文件并入库 |
+
+| 退出码 | 含义 |
+|---|---|
+| 0 | 成功（push 含读回复核一致；set-status / archive 含状态与分栏复核） |
+| 1 | 运行错误（语雀 API 失败、文件读取失败等） |
+| 2 | 参数错误（非法状态 / 非法分栏 / 状态与分栏不匹配） |
+| 3 | 前置条件拒绝（archive 条件不满足、set-status/archive 缺 `--confirm`、缓存不存在等） |
+| 4 | 读回复核失败或移栏失败（push 正文与本地不一致，或状态 / 分栏复核不一致；已尽力回滚） |
