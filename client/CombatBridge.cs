@@ -216,6 +216,37 @@ public partial class CombatBridge : RefCounted
 
     public int StockPrice(int index) => FindWeapon(StockId(index))?.Price ?? 0;
 
+    /// <summary>Current level of the stocked weapon (read-only): run level when equipped, otherwise 1.</summary>
+    public int StockLevel(int index)
+    {
+        string weaponId = StockId(index);
+        if (string.IsNullOrEmpty(weaponId))
+        {
+            return 1;
+        }
+
+        RoguelikeRun run = RequireRun();
+        return string.Equals(weaponId, run.CurrentWeaponId, StringComparison.Ordinal) ? run.WeaponLevel : 1;
+    }
+
+    /// <summary>Damage of the stocked weapon at <see cref="StockLevel"/> (read-only), from levels[].damage.</summary>
+    public int StockDamage(int index)
+    {
+        RoguelikeWeaponConfig? weapon = FindWeapon(StockId(index));
+        if (weapon is null)
+        {
+            return 0;
+        }
+
+        int levelIndex = StockLevel(index) - 1;
+        if (levelIndex < 0 || levelIndex >= weapon.Levels.Count)
+        {
+            return 0;
+        }
+
+        return weapon.Levels[levelIndex].Damage;
+    }
+
     public bool StockOwned(int index) => string.Equals(StockId(index), RequireRun().CurrentWeaponId, StringComparison.Ordinal);
 
     public string StockIcon(int index) => WeaponIconPath(StockId(index));

@@ -2,9 +2,9 @@
 
 状态：已评审
 负责人：本人
-范围：roguelike 玩法（`docs/design/roguelike-core.md`）的全部 2D 素材——现有 6 类（技能图标、buff 图标、商人、主角、武器、敌人）+ IT-001 新增 3 类（Boss 敌人、场景图块、界面素材）+ IT-002 新增类别（主角 / 常规敌人 / Boss 8 向动画帧、章节主题门、手部武器小图）+ IT-003 S6 返工新增街道道具 3 张与商人 idle 3 新帧 + IT-003 第 9 轮场景重做（street 场景整图 1 张、门 4 张重做为 32 × 64 俯视 T1 双开滑门，street 旧 5 张 tile 与 Props 3 张废止）+ IT-003 第 2 轮场景搭建（street 整图改为不含楼 / 车的基础街景 + 18 个独立楼 / 车道具、每房间按 RoomId 随机布局、人物脚底阴影调整）；现状 45 张 + IT-002 新增 415 张 = 460 张，IT-003 S6 返工新增 6 张 = 466 张，IT-003 第 9 轮场景重做新增 1 张 = 467 张，IT-003 第 2 轮场景搭建新增 15 张（旧 3 张 Props 同名覆盖不增数）= 482 张；IT-003 新增界面素材接入规格（§9.3）；美术风格、画布、视角与命名总规则见 `art/ART.md`（3.4.0）
+范围：roguelike 玩法（`docs/design/roguelike-core.md`）的全部 2D 素材——现有 6 类（技能图标、buff 图标、商人、主角、武器、敌人）+ IT-001 新增 3 类（Boss 敌人、场景图块、界面素材）+ IT-002 新增类别（主角 / 常规敌人 / Boss 8 向动画帧、章节主题门、手部武器小图）+ IT-003 S6 返工新增街道道具 3 张与商人 idle 3 新帧 + IT-003 第 9 轮场景重做（street 场景整图 1 张、门 4 张重做为 32 × 64 俯视 T1 双开滑门，street 旧 5 张 tile 与 Props 3 张废止）+ IT-003 第 2 轮场景搭建（street 整图改为不含楼 / 车的基础街景 + 18 个独立楼 / 车道具、每房间按 RoomId 随机布局、人物脚底阴影调整）；现状 45 张 + IT-002 新增 415 张 = 460 张，IT-003 S6 返工新增 6 张 = 466 张，IT-003 第 9 轮场景重做新增 1 张 = 467 张，IT-003 第 2 轮场景搭建新增 15 张（旧 3 张 Props 同名覆盖不增数）= 482 张；IT-003 新增界面素材接入规格（§9.3）；IT-004 S2（1.0.0）按方案 1「冷青 · 克制工艺风」重写界面素材与接入规格（§9，用户 2026-12-30 确认）；美术风格、画布、视角与命名总规则见 `art/ART.md`（3.5.0）
 关联设计：`docs/design/roguelike-core.md`、`art/ART.md`、`docs/design/enemy-hurt.md`
-版本：0.9.0
+版本：1.0.0
 
 ## 1. 契约说明
 
@@ -21,7 +21,7 @@
   - `client/Art/Sprites/UI/`：界面素材。
   - 下表路径以仓库根为基准，引擎资源路径为 `res://Art/Sprites/<相对路径>`。
 - 每个 `<文件名>.png` 必须有同目录的 `<文件名>.png.import`（由引擎导入生成，禁止手写、手改、禁止只放 png 不放 `.import`）。
-- 命名：全小写 ASCII `snake_case`，仅 `[a-z0-9_]`；详细规则见 §10；画布、视角、霓虹色板、帧节奏、构图、布局与禁止项细则以 `art/ART.md`（3.4.0）为准，本契约不重复定义。
+- 命名：全小写 ASCII `snake_case`，仅 `[a-z0-9_]`；详细规则见 §10；画布、视角、霓虹色板、帧节奏、构图、布局与禁止项细则以 `art/ART.md`（3.5.0）为准，本契约不重复定义。
 - 现状（2026-12-30，IT-003 场景第 2 轮已落盘）：`client/Art/Sprites/` 合计 **482 张**（467 已落盘 + 场景第 2 轮新增 15 张：楼 02–06 5 张 + 车 03–06 4 张 + 车左向 01–06 6 张，已落盘；旧 3 个 Props 同名覆盖不增数）；`Scenes/scene_street_01.png` 已改为不含楼 / 车的基础街景（不增数）；独立道具 18 张（楼 6 + 车 12）；脚底阴影调整重出 408 帧（不增数）；实测 `png_files= 482`、`missing_import= 0`、`canvas_checked= 482`、`canvas_bad= 0`、`rgba_ok= 482`、`alpha_binary_ok= 482`、`nonempty= 482`、`props_ok= 18`、`scene_ok= 1`、`door_top_ok= 4`（Godot 导入 exit 0，reimport 427 步，新增 `.import` 15 个：`Props/` 新增 15 张；证据 `.cache/evidence/IT-003/acceptance-assets-scene2.txt`）。
 - 历史（2026-12-30，IT-003 场景搭建已落盘）：`client/Art/Sprites/` 合计 **467 张**（466 张已落盘 + 场景搭建新增 1 张 `Scenes/scene_street_01.png` 已落盘）；门 4 张 `door_<theme>_<state>.png` 已重出为 **32 × 64** 俯视 T1 双开滑门并落盘；street 旧 5 张 `tile_street_*` 与 `Props/prop_street_*` 3 张废止（历史保留、不再渲染、仍计入总数）；实测 `png_files= 467`、`missing_import= 0`、`canvas_checked= 467`、`canvas_bad= 0`、`rgba_ok= 467`、`alpha_binary_ok= 467`、`nonempty= 467`、`scene_ok= 1`、`door_top_ok= 4`（Godot 导入 exit 0，reimport 5 步，新增 `.import` 1 个：`Scenes/scene_street_01.png.import`；证据 `.cache/evidence/IT-003/acceptance-assets-scene.txt`）。
 - 历史（2026-12-29，IT-003 S4 返工已落盘）：`client/Art/Sprites/` 合计 **466 张**（460 张已落盘 + 6 张新增：`merchant_idle_02/03/04.png` 3 张 + `prop_street_car_01/02.png`、`prop_street_building_01.png` 3 张，S4 返工已落盘）；street 5 张 tile 与 `ui_shop_row.png` 同名重出已落盘；实测 `png_files= 466`、`missing_import= 0`、`canvas_checked= 466`、`canvas_bad= 0`、`rgba_ok= 466`、`alpha_binary_ok= 466`、`nonempty= 466`、`merchant_frames= 4`、`props_ok= 3`（Godot 导入 exit 0，reimport 13 步，新增 `.import` 6 个；证据 `.cache/evidence/IT-003/acceptance-assets-rework.txt`）。
@@ -52,7 +52,7 @@
 | 场景图块 | 10（每章 5） | 32 × 32 | 俯视（正上方 90°） | `tile_<theme>_<kind>_<NN>.png` | `client/Art/Sprites/Tiles/tile_<theme>_<kind>_<NN>.png` | 10 张已落盘（像素霓虹）；subway 5 张现行；street 5 张（`tile_street_*`）3.3.0 废止（历史保留，不再渲染；§8.2） |
 | 场景整图 | 1 | 960 × 540 | 俯视（正上方 90°） | `scene_<theme>_<NN>.png` | `client/Art/Sprites/Scenes/scene_<theme>_<NN>.png` | 1 张已落盘（`scene_street_01.png` 基础街景（不含楼 / 车，门位留墙带），场景第 2 轮，2026-12-30；`scene_ok= 1`；§8.5） |
 | 街道道具（楼 / 车） | 18（楼 6 + 车 12） | 楼 72×72 / 72×104 / 104×72 / 72×72 / 72×72 / 104×104；车 72×40（本体 + 右 / 下 8 px 阴影扩展） | 俯视 90°（正上方 90°） | `prop_street_building_<NN>.png`（01–06）/ `prop_street_car_<NN>.png`（01–06，右向）/ `prop_street_car_<NN>_left.png`（01–06，左向） | `client/Art/Sprites/Props/prop_street_*.png` | 18 张已落盘（3.4.0 第 2 轮场景搭建，场景第 2 轮，2026-12-30；`props_ok= 18`；旧 3 张同名覆盖为新版 + 新增 15 张；§8.4） |
-| 界面素材 | 12（4 页） | 见 §9（16 × 16 至 160 × 128，边长为 8 的整数倍） | 正面（无透视） | `ui_<page>_<element>.png` | `client/Art/Sprites/UI/ui_<page>_<element>.png` | 12 张已落盘（像素霓虹）；接入规格见 §9.3（IT-003）；`ui_shop_row` 新样式已落盘（S4 返工，2026-12-29；§9.2） |
+| 界面素材 | 12（4 页） | 见 §9（16 × 16 至 160 × 128，边长为 8 的整数倍） | 正面（无透视） | `ui_<page>_<element>.png` | `client/Art/Sprites/UI/ui_<page>_<element>.png` | 12 张已落盘（方案 1「冷青 · 克制工艺风」，IT-004 S4，2026-12-30；同名同路径重出，画布 / 文件名 / 路径不变；实测 `ui_colors_ok= 12`、`ui_palette_ok= 12`、`ui_mid_ok= 10`、`ui_quality= 1`）；接入规格见 §9.3（IT-004 写死） |
 | 合计 | 482 | — | — | — | — | 482 张已落盘（467 已落盘 + 场景第 2 轮新增 15 张：楼 02–06 5 + 车 03–06 4 + 车左向 01–06 6；含 street 旧 5 张 tile 废止历史文件仍计入总数；IT-001 45 张 + IT-002 新增 415 张：8 向动画帧 408 + 门 4 + 手部武器 3；旧固定名 7 张兼容别名保留） |
 
 - 8 向动画帧合计 408 张 = 主角 48 + 常规敌人 216 + Boss 144（`art/ART.md` §2.4）；新增类别每条的资产名 / 路径 / 画布 / 视角 / 命名 / 帧数 / 锚点见 §5–§8。
@@ -280,97 +280,155 @@
 |---|---|---|
 | `hud` | 游戏内 HUD（常驻） | 生命条、经验条、Boss 血条 |
 | `choice` | 升级三选一 | 技能卡片、选项序号徽标 |
-| `shop` | 商人界面 | 商店面板、商品行 |
+| `shop` | 商人界面 | 商店面板、商品卡 / 升级卡框体（`ui_shop_row`） |
 | `end` | 结算界面 | 结算面板、胜利 / 失败横幅 |
 
 ### 9.2 界面素材清单（12 张）
 
 | # | page | 资产名 | 路径 | 画布（px） | 视角 | 说明 |
 |---|---|---|---|---|---|---|
-| 1 | hud | `ui_hud_bar_frame` | `client/Art/Sprites/UI/ui_hud_bar_frame.png` | 128 × 16 | 正面 | 通用条框底（HP / XP 条，横向拉伸） |
-| 2 | hud | `ui_hud_bar_fill_hp` | `client/Art/Sprites/UI/ui_hud_bar_fill_hp.png` | 64 × 8 | 正面 | HP 条填充 |
-| 3 | hud | `ui_hud_bar_fill_xp` | `client/Art/Sprites/UI/ui_hud_bar_fill_xp.png` | 64 × 8 | 正面 | XP 条填充 |
-| 4 | hud | `ui_hud_boss_bar_frame` | `client/Art/Sprites/UI/ui_hud_boss_bar_frame.png` | 160 × 16 | 正面 | Boss 血条底框（Boss 战） |
-| 5 | hud | `ui_hud_boss_bar_fill` | `client/Art/Sprites/UI/ui_hud_boss_bar_fill.png` | 64 × 8 | 正面 | Boss 血条填充 |
-| 6 | choice | `ui_choice_card` | `client/Art/Sprites/UI/ui_choice_card.png` | 96 × 128 | 正面 | 升级三选一卡片底框 |
-| 7 | choice | `ui_choice_badge` | `client/Art/Sprites/UI/ui_choice_badge.png` | 16 × 16 | 正面 | 选项序号徽标底 |
-| 8 | shop | `ui_shop_panel` | `client/Art/Sprites/UI/ui_shop_panel.png` | 160 × 128 | 正面 | 商店面板底框 |
-| 9 | shop | `ui_shop_row` | `client/Art/Sprites/UI/ui_shop_row.png` | 128 × 16 | 正面 | 商品行底条（3.2.0 新样式：深色底板 + 霓虹青 1 px 下描边 + 左侧 4 px 霓虹黄竖条，无粗黄外框；程序化 PIL `art/scripts/draw_ui_shop_row.py`；已落盘（S4 返工，2026-12-29）） |
-| 10 | end | `ui_end_panel` | `client/Art/Sprites/UI/ui_end_panel.png` | 128 × 96 | 正面 | 结算面板底框 |
-| 11 | end | `ui_end_banner_victory` | `client/Art/Sprites/UI/ui_end_banner_victory.png` | 128 × 32 | 正面 | 胜利横幅底（不含文字） |
-| 12 | end | `ui_end_banner_defeat` | `client/Art/Sprites/UI/ui_end_banner_defeat.png` | 128 × 32 | 正面 | 失败横幅底（不含文字） |
+| 1 | hud | `ui_hud_bar_frame` | `client/Art/Sprites/UI/ui_hud_bar_frame.png` | 128 × 16 | 正面 | 通用条框底（HP / XP 槽，三段横拉 左帽 5 / 右帽 12；主描边 `#4fd6de` + 面 `#141b25` + 右帽 3 根刻度 `#7d95a8`） |
+| 2 | hud | `ui_hud_bar_fill_hp` | `client/Art/Sprites/UI/ui_hud_bar_fill_hp.png` | 64 × 8 | 正面 | HP 条填充（`#ff3b5c`；行 0 高光 `#e6eef3`、行 6 暗线 `#0a0e14`） |
+| 3 | hud | `ui_hud_bar_fill_xp` | `client/Art/Sprites/UI/ui_hud_bar_fill_xp.png` | 64 × 8 | 正面 | XP 条填充（`#4fd6de`；4 个等宽 16 px 段，段末列 1 px 暗分隔 `#0a0e14`） |
+| 4 | hud | `ui_hud_boss_bar_frame` | `client/Art/Sprites/UI/ui_hud_boss_bar_frame.png` | 160 × 16 | 正面 | Boss 血条底框（1:1；暖色描边 `#e3c98f` + 两端 5×5 菱形标记） |
+| 5 | hud | `ui_hud_boss_bar_fill` | `client/Art/Sprites/UI/ui_hud_boss_bar_fill.png` | 64 × 8 | 正面 | Boss 血条填充（`#e3c98f`；行 0 高光 `#e6eef3`、行 6 暗线 `#0a0e14`） |
+| 6 | choice | `ui_choice_card` | `client/Art/Sprites/UI/ui_choice_card.png` | 96 × 128 | 正面 | 升级三选一卡片底框（九宫格 `L12 T12 R12 B12`；外描边 `#24313f` + 面 `#1d2836` + 内嵌细线 + L 形角饰） |
+| 7 | choice | `ui_choice_badge` | `client/Art/Sprites/UI/ui_choice_badge.png` | 16 × 16 | 正面 | 选项序号徽标底（16 × 16，2× 最近邻 → 32 × 32；暖色切角框 `#e3c98f` + 深底 `#0a0e14` + 面 `#1d2836` + 四角 1 px 暖点） |
+| 8 | shop | `ui_shop_panel` | `client/Art/Sprites/UI/ui_shop_panel.png` | 160 × 128 | 正面 | 商店面板底框（九宫格 `L24 T24 R24 B24`；主描边 `#4fd6de` + 面 `#141b25` + 内嵌细线 + L 形角饰） |
+| 9 | shop | `ui_shop_row` | `client/Art/Sprites/UI/ui_shop_row.png` | 128 × 16 | 正面 | 商品卡 / 升级卡框体（九宫格 `L12 T7 R12 B7`；普通描边 `#24313f` + 2 px 暗线 `#0a0e14` + 面 `#1d2836` + 顶 1 px 高光 `#7d95a8` + 内嵌细线；IT-004 起不再作 300 × 16 商品行底条） |
+| 10 | end | `ui_end_panel` | `client/Art/Sprites/UI/ui_end_panel.png` | 128 × 96 | 正面 | 结算面板底框（九宫格 `L16 T16 R16 B40`；主描边 `#4fd6de` + 面 `#141b25` + 底 32 px 装饰带区） |
+| 11 | end | `ui_end_banner_victory` | `client/Art/Sprites/UI/ui_end_banner_victory.png` | 128 × 32 | 正面 | 胜利横幅底（不含文字；三段横拉 端帽 L8 / R8；结果色 `#39ff88` + 深底 `#0a0e14`） |
+| 12 | end | `ui_end_banner_defeat` | `client/Art/Sprites/UI/ui_end_banner_defeat.png` | 128 × 32 | 正面 | 失败横幅底（不含文字；三段横拉 端帽 L8 / R8；结果色 `#ff3b5c` + 深底 `#0a0e14`） |
 
 - 界面素材只出底板 / 边框 / 徽标，**不含文字**（文字由引擎字体渲染）；落盘在 `client/Art/Sprites/UI/`。
-- 界面素材画布边长取 8 的整数倍（16 × 16 至 160 × 128）；面板 / 卡片按 32 网格取整。
+- 画布沿用现有尺寸：`128 × 16`、`64 × 8` × 3、`160 × 16`、`96 × 128`、`16 × 16`、`160 × 128`、`128 × 16`、`128 × 96`、`128 × 32` × 2（边长均为 8 的整数倍）；面板 / 卡片按 32 网格取整；素材名 / 路径 / 画布不变，不增删文件（总数仍 482）。
+- 新风格（IT-004 S2 方案 1「冷青 · 克制工艺风」）：方案 1 十色色板（§9.3.1 表：`#0a0e14` `#141b25` `#1d2836` `#24313f` `#4fd6de` `#7d95a8` `#e3c98f` `#e6eef3` `#39ff88` `#ff3b5c`）、程序化 PIL（`art/scripts/draw_ui_*.py`，按页 4 个脚本：`draw_ui_hud.py` / `draw_ui_choice.py` / `draw_ui_shop.py` / `draw_ui_end.py`；旧 `draw_ui_shop_row.py` 由新脚本替代）、硬边无抗锯齿、透明角 1 px 切角（9 张框体类四角各 1 px alpha = 0；3 张填充条 `ui_hud_bar_fill_hp` / `ui_hud_bar_fill_xp` / `ui_hud_boss_bar_fill` 全不透明、不做切角，以列向平坦优先）、无渐变 / 柔光 / 半透明；界面素材不再走 SDXL 管线（P-1 关闭）。
+- UI 素材质量口径（写死）：① 唯一 RGB 色数 ≤ 10 且全部属于方案 1 十色色板（只计不透明像素）；② 九宫格素材中段（按 §9.3.1 margins 切出）1 列唯一且 1 行唯一、三段素材中段 1 列唯一、填充条列向平坦（`ui_hud_bar_fill_hp` / `ui_hud_boss_bar_fill` 1 列唯一；`ui_hud_bar_fill_xp` 每 16 px 段内体列唯一）；③ RGBA、二值 alpha（仅 0 / 255）、非空（AC-A12）；④ 透明角 1 px 切角（9 张框体类四角各 1 px 透明；3 张填充条 `ui_hud_bar_fill_hp` / `ui_hud_bar_fill_xp` / `ui_hud_boss_bar_fill` 全不透明，不做切角；AC-A18 未检切角，见 §13 Q-15）。验收命令见 §12.1 AC-A18（`ui_quality= 1`）。
 - 技能 / buff 图标与武器贴图沿用 §3 / §4 / §6，不重复列为界面素材。
-- 落盘状态与接入：12 张界面素材已按像素霓虹画布落盘（2026-12-29，含 `.png.import`）；IT-002「界面渲染接入属后续程序实现」旧口径废止，界面素材接入规格见 §9.3（IT-003 写死，S4 已实现：2026-12-29），12 张全部接入、无纯色矩形底板。
+- 落盘状态：12 张已按方案 1「冷青 · 克制工艺风」同名同路径重出落盘（IT-004 S4，2026-12-30；画布 / 文件名 / 路径不变，素材总数仍 482）；4 个程序化 PIL 脚本 `art/scripts/draw_ui_hud.py` / `draw_ui_choice.py` / `draw_ui_shop.py` / `draw_ui_end.py`；已执行 `godot --headless --path client --import`（exit 0，reimport 13 步；12 个 `ui_*.png.import` 未变更，新增 `client/Fonts/fusion-pixel-12px-proportional-zh_hans.ttf.import`）；实测 `ui_colors_ok= 12`、`ui_palette_ok= 12`、`ui_mid_ok= 10`、`ui_quality= 1`、`ui_ok= 12`（证据 `.cache/evidence/IT-004/acceptance-assets.txt`）。
 
-### 9.3 界面素材接入规格（IT-003，写死）
+### 9.3 界面素材接入规格（IT-004，写死）
 
 #### 9.3.1 通用规则
 
-- 12 张界面素材全部接入；原纯色矩形底板（HUD 三条 `draw_rect`、三选一卡片底 / 描边、序号徽标纯色块、商店面板底 / 描边、结算面板底 / 描边）全部删除，界面底板只由贴图表达；全屏半透明遮罩（三选一 `Color(0, 0, 0, 0.55)`、商店 `Color(0, 0, 0, 0.5)`）保留。
-- 九宫格 / 三段（3-slice）拉伸只拉中段、端帽 1:1 不缩放（`art/ART.md` 3.4.0 §3、§7 #8 例外口径）；纹理过滤保持 Nearest（`client/project.godot` 全局 `default_texture_filter=0`，不加逐纹理覆盖）。
-- 贴图在下、文字在上：各页面先画底板贴图，再画文字与图标；界面文字由引擎字体渲染，素材不含文字；文字字号 / 颜色 / 位置按本节逐项写死。
-- 布局保持现有界面尺寸与位置（用户 2026-12-29 S2 拍板）：仅条框槽高统一 16 px、徽标改 32×32，面板 / 卡片 / 横幅按 margins 只拉中段。
+- 风格：方案 1「冷青 · 克制工艺风（Cold Cyan Craft）」（用户 2026-12-30 确认）；用户 2026-12-30 拍板允许调整四页面布局与尺寸（IT-003「布局保持现有界面尺寸与位置」口径作废），四页面按 §9.3.2–§9.3.5 新布局写死。
+- 十色色板（UI 全部绘制用色，含文字与小部件；不得使用色板外颜色）：
+
+| 色值 | 角色 | 用途 |
+|---|---|---|
+| `#0a0e14` | 底（最深） | 空槽底、图标框底、横幅底、键帽底、底部装饰带底、暗线 / 暗分隔 |
+| `#141b25` | 面 1 | 面板体（商店 / 结算面板） |
+| `#1d2836` | 面 2（抬升） | 卡片、商品卡、升级卡 |
+| `#24313f` | 描边 2 / 细线 | 内嵌细线、分隔线、点阵、普通卡片描边 |
+| `#4fd6de` | 主强调（青） | 主描边、L 形角饰、XP 填充、装备态描边 / 标签、装饰菱形 |
+| `#7d95a8` | 次强调 / 文字次 | 顶部 1 px 高光、键帽描边、次级文字、武器占位体 |
+| `#e3c98f` | 暖点缀 | 徽标、价格牌、标题、金币、Boss 填充、金币行 |
+| `#e6eef3` | 文字主 / 高光 | 主文字、填充条顶部 1 px 高光 |
+| `#39ff88` | 语义绿 | 胜利横幅 / VICTORY |
+| `#ff3b5c` | 语义红 | 失败横幅 / DEFEATED、HP 填充 |
+
+- 形态语言：1 px 切角（9 张框体类；3 张填充条全不透明、不做切角，见 §9.2）；外描边 1 px + 1 px 暗线 + 面 + 内嵌 1 px 细线（inset 4）+ L 形角饰（长 6 px，inset 4 四角）；面板顶 1 px `#7d95a8` 高光；标题下 2×2 点阵（间距 8 px）；全部元素落在 8 px 栅格，面板留白 ≥ 16 px。
+- 硬边无抗锯齿：12 张素材程序化 PIL（`art/scripts/draw_ui_*.py`），硬边像素、无渐变 / 柔光 / 半透明（整页遮罩除外）；纹理过滤保持 Nearest（`client/project.godot` 全局 `default_texture_filter=0`，不加逐纹理覆盖）；禁止整图非整数倍缩放。
+- 底板与小部件：底板（槽 / 填充 / 卡片 / 面板 / 横幅 / 徽标）一律由 12 张 `ui_*` 贴图绘制；小部件（键帽、价格牌、硬币、图标框、已装备标签、分隔线、点阵行、菱形标记、底部装饰带点阵 / 菱形）由表现层按十色色板纯色绘制；不得用纯色矩形替代任何 `ui_*` 底板；全屏半透明遮罩（三选一 `Color(0, 0, 0, 0.55)`、商店 `Color(0, 0, 0, 0.5)`）保留。
+- 九宫格 / 三段（3-slice）拉伸只拉中段、端帽 1:1 不缩放（`art/ART.md` 3.5.0 §3、§7 #8 例外口径）；margins 写死如下表：
+
+| 素材（源画布） | 绘制方式 | margins / 端帽 | 目标矩形 | 中段源 → 目标中段 |
+|---|---|---|---|---|
+| `ui_hud_bar_frame`（128 × 16） | 三段横拉 | 左帽 5 / 右帽 12 | HP `(16, 16, 240, 16)`；XP `(16, 40, 240, 16)` | 111 × 16 → 223 × 16 |
+| `ui_choice_card`（96 × 128） | 九宫格 | `L12 T12 R12 B12` | 3 张 `240 × 248`（x = 96 / 360 / 624，y = 176） | 72 × 104 → 216 × 224 |
+| `ui_shop_panel`（160 × 128） | 九宫格 | `L24 T24 R24 B24` | `(224, 104, 512, 336)` | 112 × 80 → 464 × 288 |
+| `ui_shop_row`（128 × 16） | 九宫格 | `L12 T7 R12 B7` | 商品卡 2 张 `464 × 80`（y = 168 / 256）；升级卡 `464 × 48`（y = 352） | 104 × 2 → 440 × 66 / 440 × 34 |
+| `ui_end_panel`（128 × 96） | 九宫格 | `L16 T16 R16 B40` | `(120, 160, 720, 224)` | 96 × 40 → 688 × 168 |
+| `ui_end_banner_victory`（128 × 32） | 三段横拉 | 端帽 L8 / R8 | `(120, 160, 720, 32)` | 112 × 32 → 704 × 32 |
+| `ui_end_banner_defeat`（128 × 32） | 三段横拉 | 端帽 L8 / R8 | `(120, 160, 720, 32)` | 112 × 32 → 704 × 32 |
+| `ui_hud_boss_bar_frame`（160 × 16） | 1:1（不缩放不拉伸） | — | `(400, 16, 160, 16)` | — |
+| `ui_choice_badge`（16 × 16） | 2× 最近邻整数倍 | — | `(card.x + 8, card.y + 8)` 32 × 32 | — |
+| `ui_hud_bar_fill_hp`（64 × 8） | 按比例裁源 + 横向拉伸 | 端帽 0 / 0 | `(21, 20, 223 × ratio, 7)` | 见 §9.3.2 |
+| `ui_hud_bar_fill_xp`（64 × 8） | 16 px 段平铺 + 按段裁切 | 端帽 0 / 0 | `(21, 44, fw, 7)` | 见 §9.3.2 |
+| `ui_hud_boss_bar_fill`（64 × 8） | 按比例裁源 + 横向拉伸 | 端帽 0 / 0 | `(414, 20, 132 × ratio, 7)` | 见 §9.3.2.1 |
+
+- 文字口径（IT-004 S2 用户拍板）：游戏内界面文字改用开源**像素中文字体** Fusion Pixel 12px Proportional zh_hans（TakWolf/fusion-pixel-font，版本 2026.11.10，OFL-1.1 / MIT，许可文本随附，登记见 §13 Q-14）；S4 落盘到 `client/Fonts/` 并在 `client/main.gd` 以 `FontFile` 加载，`antialiasing = NONE`（关闭抗锯齿）；各元素字号按本节名义值保持不变（14 / 12 / 15 / 12 / 13 / 22 / 18 / 12 / 13 / 18 / 20 / 16 / 16 / 13 / 34 / 14 / 16），新增元素字号按本节逐项写死；文字位置一律为基线（`draw_string` 的 `pos` = 左基线 / 右基线 / 居中基线，按本节标注），居中文字按实测字宽（`font.get_string_size`）居中。
+- 贴图在下、文字在上：各页面先画底板贴图，再画小部件，最后画文字与图标；界面素材不含文字。
+- 贴图缺失时静默不画（沿用 `_get_texture` / `_draw_nine_slice` 现行为，不报错）。
 
 #### 9.3.2 HUD
 
 | 元素 | 槽 / 位置（px） | 素材（画布） | 绘制方式（写死） |
 |---|---|---|---|
-| HP 槽 | `(12, 12, 240, 16)` | `ui_hud_bar_frame`（128 × 16） | 三段横拉：左帽 5（源 x 0..4）、右帽 12（源 x 116..127）1:1；中段源 111 px 拉伸到 223 px；高 16 1:1；内腔 `(17, 16, 223, 7)` |
-| HP 填充 | 内腔比例宽 | `ui_hud_bar_fill_hp`（64 × 8） | 源区域 `(0, 0, 64 × ratio, 7)`（取源上部 7 行 y 0..6，裁掉最底 1 行）→ 目标 `(17, 16, 223 × ratio, 7)`；`ratio = clamp(PlayerHp / PlayerMaxHp, 0, 1)` |
-| HP 文字 | `(18, 26)` 字号 14 | — | `HP %d/%d`，白色 `#ffffff`，左对齐，叠在条贴图之上（位置与字号沿用） |
-| XP 槽 | `(12, 34, 240, 16)` | `ui_hud_bar_frame`（128 × 16） | 同 HP 槽（三段横拉左帽 5 / 右帽 12、高 16 1:1）；内腔 `(17, 38, 223, 7)` |
-| XP 填充 | 内腔比例宽 | `ui_hud_bar_fill_xp`（64 × 8） | 源区域 `(0, 0, 64 × ratio, 7)` → 目标 `(17, 38, 223 × ratio, 7)`；`ratio = clamp(Xp / XpToNextLevel, 0, 1)`，`XpToNextLevel ≤ 0` 时不绘制填充 |
-| XP 文字 | `(18, 46)` 字号 12 | — | `Lv %d  XP %d/%d`（满级 `Lv %d  XP MAX`），白色，左对齐，叠在条贴图之上（位置与字号沿用） |
+| HP 槽 | `(16, 16, 240, 16)` | `ui_hud_bar_frame`（128 × 16） | 三段横拉：左帽 5（源 x 0..4）、右帽 12（源 x 116..127）1:1；中段源 111 px → 223 px；高 16 1:1；内腔 `(21, 20, 223, 7)`（= 槽 x + 左帽 5、宽 − 5 − 12、y + 4、高 7） |
+| HP 填充 | 内腔比例宽 | `ui_hud_bar_fill_hp`（64 × 8） | 源 `(0, 0, 64 × ratio, 7)`（行 0 高光 `#e6eef3`、行 1..5 `#ff3b5c`、行 6 暗线 `#0a0e14`；裁掉第 8 行）→ 目标 `(21, 20, 223 × ratio, 7)`；`ratio = clamp(PlayerHp / PlayerMaxHp, 0, 1)`，`ratio ≤ 0` 不绘制 |
+| HP 文字 | `(264, 29)` 左基线，字号 14 | — | `HP %d/%d`，`#e6eef3`，左对齐；位于条外右侧（修 P-6，条内不再叠字） |
+| XP 槽 | `(16, 40, 240, 16)` | `ui_hud_bar_frame`（128 × 16） | 同 HP 槽（三段横拉 左帽 5 / 右帽 12、高 16 1:1）；内腔 `(21, 44, 223, 7)` |
+| XP 填充 | 内腔比例宽 | `ui_hud_bar_fill_xp`（64 × 8） | 16 px 等宽分段平铺：源 4 段 × 16 px（段末列源 x = 15 / 31 / 47 / 63 为 1 px 暗分隔 `#0a0e14`，行 1..5；行 0 高光 `#e6eef3`、行 6 暗线 `#0a0e14`）；每段取源 `(0, 0, 16, 7)` 以 1:1 平铺到目标 `(21 + k × 16, 44, 16, 7)`（k = 0..13，不缩放）；`n = clamp(round(ratio × 223 / 16), 0, 14)`，`fw = min(223, n × 16)`，填充区 `(21, 44, fw, 7)`；`ratio = clamp(Xp / XpToNextLevel, 0, 1)`，`XpToNextLevel ≤ 0` 或 `n = 0` 不绘制；裁切只落段间（16 px 边界），不缩放分隔列（Q-7 关闭） |
+| XP 文字 | `(264, 53)` 左基线，字号 12 | — | `Lv %d  XP %d/%d`（满级 `Lv %d  XP MAX`），`#4fd6de`，左对齐；位于条外右侧 |
 | Boss 血条 | 见 §9.3.2.1 | `ui_hud_boss_bar_frame`（160 × 16）+ `ui_hud_boss_bar_fill`（64 × 8） | 见 §9.3.2.1 |
 
-- 填充条横向按比例拉伸（源 64 px → 内腔 223 px，约 3.48×）：`fill_hp` / `fill_xp` 列向平坦（列亮度标准差 ≤ 1.3），横向拉伸无可见失真；属界面素材拉伸例外（端帽 0 / 0，整段拉伸）。
-- 叠加顺序：先画槽（frame）→ 再画填充（fill）→ 最后画文字（文字在贴图之上）。
-- 其余 HUD 文本（金币 / 武器行 `(12, 70)` 字号 15、房间行 `(12, 540 − 14)` 字号 13、已获技能 / buff 行 `(12, 540 − 34)` 字号 12）保持原位，无底板贴图。
+- 填充条绘制顺序：先画槽（frame）→ 再画填充（fill）→ 最后画文字（文字在贴图之上）。
+- 金币 / 武器行：菱形标记 5 × 5 `#e3c98f`（中心 `(18, 70)`，x 16..20、y 68..72）+ 文字 `(24, 80)` 左基线、字号 15、`#e3c98f`，文案 `Gold %d   %s Lv %d/%d`。
+- 技能 / buff 行：`(16, 504)` 左基线、字号 12、`#7d95a8`，文案 `%s x%d` / `[buff] %s x%d`，`, ` 连接；仅当 `owned.size() > 0` 绘制。
+- 房间行：`(16, 528)` 左基线、字号 13、`#e6eef3`，文案 `Ch %d  Room %d  %s  [%s]  %s  %d ms`。
+- 以上文字均无底板贴图。
 
 ##### 9.3.2.1 Boss 血条
 
-- 底框：`ui_hud_boss_bar_frame` 160 × 16 **1:1**（不缩放、不拉伸），顶部居中 `Rect(400, 12, 160, 16)`（x = (960 − 160) / 2 = 400，y = 12，与 HP 槽同顶）；内腔 `(414, 17, 130, 3)`（边框 L14 T5 R16 B8）。
-- 填充：`ui_hud_boss_bar_fill`，源区域 `(0, 0, 64 × ratio, 3)`（取源上部 3 行 y 0..2，裁到内腔高 3 px）→ 目标 `(414, 17, 130 × ratio, 3)`；`ratio = clamp(EnemyHp / EnemyMaxHp, 0, 1)`。
+- 底框：`ui_hud_boss_bar_frame` 160 × 16 **1:1**（不缩放、不拉伸），顶部居中 `Rect(400, 16, 160, 16)`（x = (960 − 160) / 2 = 400，y = 16，与 HP 槽同顶）；内腔 `(414, 20, 132, 7)`（边框 L14 T4 R14 B5；内腔高 3 → 7 px）。
+- 填充：`ui_hud_boss_bar_fill`，源 `(0, 0, 64 × ratio, 7)`（行 0 高光 `#e6eef3`、行 1..5 `#e3c98f`、行 6 暗线 `#0a0e14`；裁掉第 8 行）→ 目标 `(414, 20, 132 × ratio, 7)`；`ratio = clamp(EnemyHp / EnemyMaxHp, 0, 1)`，`ratio ≤ 0` 不绘制填充。
 - 显示规则（写死）：遍历存活敌人（`EnemyCount`），取首个 `EnemyId` 以 `enemy.boss_` 开头者 → 显示血条，`EnemyHp` / `EnemyMaxHp` 取自该敌人；无此敌人（无 Boss / Boss 已死亡）→ 不绘制底框与填充（整条不出现）；只显示 1 条。
-- 文字：不叠加文字（不显示 `Boss HP/上限`，也不显示 Boss 名称——桥无 Boss 名称接口，且内腔仅 3 px 高）；仅以填充比例表达血量。
+- 文字：不叠加文字（不显示 `Boss HP/上限`，也不显示 Boss 名称——桥无 Boss 名称接口）；仅以填充比例表达血量。
 - 层级：Boss 血条属 HUD 层（与 HP / XP 同层），不随世界层排序。
 
 #### 9.3.3 三选一（`choice`）
 
-- 全屏遮罩 `Rect(0, 0, 960, 540)` `Color(0, 0, 0, 0.55)` 保留；标题 `(map_w/2 − 150, 92)` 字号 22 颜色 `(1, 0.92, 0.6)` 沿用。
-- 卡片：`CARD_SIZE 200×250`、`CARD_GAP 24` 保持（3 张时 x = 156 / 380 / 604，y = 175..425）；`ui_choice_card`（96 × 128）九宫格 margins **L19 T21 R19 B14**（端帽 1:1，中段源 58 × 93 → 目标 162 × 215）；删除原纯色底 `Color(0.12, 0.14, 0.2, 0.96)` 与 2.0 描边。
-- 徽标：`ui_choice_badge`（16 × 16）按 **2× 最近邻整数倍**绘制 32 × 32（槽 `Rect(rect.pos + (8, 8), 32×32)`，原 28×28 改 32×32；禁九宫格 / 非整数缩放）；数字 `str(i + 1)` 字号 18、颜色 `(0.1, 0.1, 0.1)`，在 32×32 槽内水平居中、基线 `rect.pos + (24, 30)`（槽中心 `rect.pos + (24, 24)`）；徽标贴图在下、数字在上。
-- 技能图标 `Rect(rect.pos + (58, 16), 88×88)`、技能名 `(rect.pos + (12, 130))` 字号 18 白色、层数 / 流派 `(rect.pos + (12, 154))` 字号 12、描述 `(rect.pos + (12, 176))` 字号 13 最多 3 行——位置、字号、颜色沿用，叠在卡片贴图之上。
+- 全屏遮罩 `Rect(0, 0, 960, 540)` `Color(0, 0, 0, 0.55)` 保留。
+- 标题：居中 `(480, 96)` 基线、字号 22、`#e3c98f`，文案 `Level Up! Choose a skill  [1-%d]`（`%d` = ChoiceCount）；按实测字宽居中（`font.get_string_size`）；两侧 5 × 5 菱形装饰 `#e3c98f`（中心 y = 88，x = 480 ± (字宽 / 2 + 18)）。
+- 卡片：3 张 `240 × 248`，x = 96 / 360 / 624，y = 176；`ui_choice_card`（96 × 128）九宫格 margins **L12 T12 R12 B12**（中段源 72 × 104 → 目标 216 × 224）；卡片框体 = 外描边 1 px `#24313f` + 1 px 暗线 `#0a0e14` + 面 `#1d2836` + 顶 1 px 高光 `#7d95a8` + 内嵌细线（inset 4）`#24313f` + L 形角饰（长 6 px，inset 4）`#24313f`。
+- 序号徽标：`ui_choice_badge`（16 × 16）按 **2× 最近邻整数倍**绘制 32 × 32，槽 `(card.x + 8, card.y + 8)`；徽标 = 暖色切角框 `#e3c98f` + 深底 `#0a0e14` + 面 `#1d2836` + 四角 1 px 暖点；数字 `str(i + 1)` 字号 18、`#e3c98f`，在 32 × 32 槽内居中（中心 `(card.x + 24, card.y + 24)`）；徽标贴图在下、数字在上。
+- 技能图标：`96 × 96`，`(card.x + 72, card.y + 16)`：先画图标框（底 `#0a0e14` + 1 px 细线 `#24313f` + 内框（inset 4）`#24313f` + 四角角标（长 6 px，inset 4）`#7d95a8`），再把技能图标（§3 的 32 × 32 素材，3× 最近邻 → 96 × 96；本轮不改图标素材）叠在框内。
+- 分隔线：`y = card.y + 120`，`x = card.x + 16 .. card.x + 223`（宽 208 px），1 px `#24313f`。
+- 技能名：`(card.x + 16, card.y + 144)` 左基线、字号 18、`#e6eef3`（文案 `ChoiceSkillName(i)`）。
+- 层数 / 流派：`(card.x + 16, card.y + 164)` 左基线、字号 12、`#7d95a8`（文案 `Stacks %d/%d  %s`）。
+- 描述：`(card.x + 16, card.y + 192 + k × 16)` 左基线、字号 13、`#e6eef3`，最多 3 行（k = 0..2；文案 `ChoiceSkillDesc(i)`）。
 
 #### 9.3.4 商店（`shop`）
 
 - 全屏遮罩 `Color(0, 0, 0, 0.5)` 保留。
-- 面板：`Rect(220, 100, 520, 340)` 保持；`ui_shop_panel`（160 × 128）九宫格 margins **L28 T28 R29 B28**（端帽 1:1，中段源 103 × 72 → 目标 463 × 284）；删除原纯色底 `Color(0.1, 0.12, 0.16, 0.97)` 与 2.0 描边。
-- 标题：`(panel.x + 28, panel.y + 46)` 字号 20 颜色 `(1, 0.92, 0.6)`（`Merchant  (Gold %d)` 文案不变）。
-- 商品行（3.2.0 修订）：`i = 0..StockCount−1`，`row_y = panel.y + 56 + i × 66`；每行底条 `ui_shop_row`（128 × 16，新样式见 §9.2）三段横拉到 `Rect(panel.x + 20, row_y + 8, 300, 16)`（端帽 L6 / R8 1:1，中段源 114 px → 300 px，高 16 1:1）→ 仅文字区宽 300（不再通栏 480），首行 `(240, 164, 300, 16)`，逐行 +66 px；所有行同款底条，不新增选中 / 悬停高亮状态，不改购买逻辑与键位。
-- 商品行文字：`(panel.x + 32, row_y + 24)` 字号 16 白色，左对齐（文案 `%d) %s  %d gold%s`（已装备追加 `  [equipped]`）不变），叠在底条之上。
-- 商品图标：`Rect(panel.x + panel.w − 120, row_y + 2, 96, 40)` = `(620, row_y + 2, 96, 40)` 沿用（原武器大图，叠在底条之上）。
-- 升级行：`(panel.x + 28, panel.y + panel.h − 48)` 字号 16 颜色 `(0.95, 0.85, 0.4)`；底部提示：`(panel.x + 28, panel.y + panel.h − 20)` 字号 13 颜色 `(0.75, 0.8, 0.9)`（文案不变）。
+- 面板：`Rect(224, 104, 512, 336)`；`ui_shop_panel`（160 × 128）九宫格 margins **L24 T24 R24 B24**（中段源 112 × 80 → 目标 464 × 288）；框体 = 外描边 1 px `#4fd6de` + 1 px 暗线 `#0a0e14` + 面 `#141b25` + 顶 1 px 高光 `#7d95a8` + 内嵌细线（inset 4）`#24313f` + L 形角饰（长 6 px，inset 4）`#4fd6de`。四段式：标题栏 / 商品卡区 / 升级卡 / 键帽提示栏。
+- 标题栏：标题 `Merchant` `(248, 136)` 左基线、字号 20、`#e3c98f`；右侧金币显示 = 7 × 7 菱形硬币 `#e3c98f`（左上角 `(654, 124)`）+ 金币数值 `%d`（如 `124`）右对齐基线 `(712, 136)`、字号 16、`#e3c98f`；标题栏下 1 px 分隔线 `(248, 152) .. (711, 152)` `#24313f`；点阵行 y = 156（2 × 2 `#24313f`，x = 248 起每 8 px 一个至 x ≤ 704）。
+- 商品卡（2 张）：`x = 248, w = 464, h = 80`，y = 168 / 256（8 px 间距）；`ui_shop_row`（128 × 16）九宫格 margins **L12 T7 R12 B7**（中段源 104 × 2 → 目标 440 × 66）；普通态外描边 `#24313f`；已装备态外描边 `#4fd6de`（表现层叠画 1 px 切角描边）；四角 L 形角饰（长 6 px，inset 4，普通 `#24313f` / 已装备态 `#4fd6de`）；卡片框体 = 外描边 1 px + 2 px 暗线 `#0a0e14` + 面 `#1d2836` + 顶 1 px 高光 `#7d95a8` + 内嵌细线（inset 4）`#24313f`。
+  - 序号键帽：`24 × 24`，`(card.x + 8, card.y + 28)`：深底 `#0a0e14` + 1 px `#7d95a8` 描边 + 顶 1 px 细线 `#24313f`；键帽字 `str(i + 1)`（`1` / `2`）字号 14、`#e6eef3`，左基线 `(card.x + 12, card.y + 48)`（= 键帽 `(x + 4, y + h − 4)`）。
+  - 图标框：`64 × 64`，`(card.x + 40, card.y + 8)`：深底 `#0a0e14` + 1 px 细线 `#24313f` + 四角角标（长 4 px，inset 2）`#7d95a8`；框内放武器大图（§6.1 `weapon_<id>.png` 64 × 32，1:1 居中 `(card.x + 40, card.y + 24)`；本轮不改武器素材）。
+  - 商品名：`(card.x + 120, card.y + 40)` 左基线、字号 16、`#e6eef3`（武器 `name`，如 `SMG` / `Shotgun` 占位；概念稿以 ASCII 占位）。
+  - 副行：`(card.x + 120, card.y + 62)` 左基线、字号 13、`#7d95a8`，文案 `Lv %d  DMG %d`（`Lv` = 该武器当前等级、`DMG` = 当前等级 `levels[].damage`；S4 已补只读接口 `StockLevel(int)` / `StockDamage(int)`（`client/CombatBridge.cs`）：非当前装备槽位等级按 1、伤害取 `levels[0].damage`，空槽位伤害返回 0；不改配置键 / 规则 / 数值）。
+  - 价格牌（未装备卡）：`72 × 32`，`(card.x + 380, card.y + 24)`（x 至 card.x + 451、y 至 card.y + 55）：深底 `#0a0e14` + 1 px `#e3c98f` 描边；7 × 7 硬币 `#e3c98f` 左上角 `(card.x + 388, card.y + 36)`（= chip.x + 8、chip.y + 12）；价格数字 `%d` 右对齐基线 `(card.x + 443, card.y + 48)`（= chip.x1 − 8、chip.y1 − 7）、字号 16、`#e3c98f`。
+  - 已装备标签（已装备卡，替代价格牌）：`132 × 24`，`(card.x + 320, card.y + 28)`（x 至 card.x + 451、y 至 card.y + 51）：深底 `#0a0e14` + 1 px `#4fd6de` 描边；文案 `EQUIPPED` 左基线 `(card.x + 323, card.y + 46)`（= 标签 x + 3、y + 18）、字号 16、`#4fd6de`。
+- 升级卡：`x = 248, y = 352, 464 × 48`；`ui_shop_row` 九宫格 margins **L12 T7 R12 B7**（中段源 104 × 2 → 目标 440 × 34）；上方 1 px 分隔线 `(248, 344) .. (711, 344)` `#24313f`（与商品卡区间隔 8 px）；框体同商品卡（普通态外描边 `#24313f`）。
+  - 键帽 `U`：`24 × 24`，`(256, 364)`（= card.x + 8、card.y + 12）；字 14 px `#e6eef3` 左基线 `(260, 384)`。
+  - 升级名：`(288, 382)` 左基线、字号 16、`#e6eef3`，文案 `Upgrade %s`（如 `Upgrade SMG`）。
+  - 升级等级：`(474, 382)` 左基线、字号 13、`#7d95a8`，文案 `Lv %d/%d`（如 `Lv 2/3`）。
+  - 价格牌：`64 × 24`，`(636, 364)`（x 至 699、y 至 387）：深底 `#0a0e14` + 1 px `#e3c98f` 描边；7 × 7 硬币 `#e3c98f` 左上角 `(644, 372)`（= chip.x + 8、chip.y + 8）；价格数字 `%d`（如 `40`）右对齐基线 `(691, 380)`（= chip.x1 − 8、chip.y1 − 7）、字号 16、`#e3c98f`；满级时价格牌内不画硬币，显示 `MAX`（字号 16、`#e3c98f`，右对齐 `(691, 380)`）。
+- 键帽提示栏：键帽高 18 px、顶 y = 410、底 y = 427；键帽字 14 px `#e6eef3` 左基线 `(x + 4, 424)`（= x + 4、y + h − 4）；键帽 = 深底 `#0a0e14` + 1 px `#7d95a8` 描边 + 顶 1 px 细线 `#24313f`；键帽宽 = 字宽 + 8 px（按随附 Fusion Pixel 12px Proportional zh_hans 14 px 实测：`1` / `2` 15 px、`U` / `E` 16 px、`Esc` 30 px；提示栏总宽约 278 px、右缘约 526 ≤ 712）；键帽后间距 4 px；提示文字基线 y = 426、字号 13、`#7d95a8`；从 x = 248 起依次排 `[1]` `[2]` ` buy   ` `[U]` ` upgrade   ` `[E]` ` / ` `[Esc]` ` close`，总宽 ≤ 464（右缘 ≤ 712，脚本内断言）；位于升级卡下方、面板面内（inset 4 内嵌细线 y = 435 之上），不贴面板底（修 P-7）。
+- 容量口径（写死）：商品卡槽位固定 2 个（i = 0 / 1，y = 168 / 256），对应当前 `StockCount = 2`（`shared/data/roguelike.json`）；`StockCount > 2` 不支持——本轮不实现第 3 张商品卡布局，扩商品须另开迭代重排商店面板 / 卡片 / 提示栏并重出 `ui_shop_panel`；`StockCount < 2` 时只绘制前 `StockCount` 张（未用槽位留空）。
+- 不改购买逻辑与键位（`1` / `2` 购买、`U` 升级、`E` / `Esc` 关闭）。
 
 #### 9.3.5 结算（`end`）
 
-- 面板：`Rect(240, 160, 480, 220)` 保持（无全屏遮罩，沿用）；`ui_end_panel`（128 × 96）九宫格 margins **L18 T18 R18 B32**（端帽 1:1，中段源 92 × 46 → 目标 444 × 170；底 32 px 含装饰条不拉伸）；删除原纯色底 `Color(0.05, 0.06, 0.09, 0.92)` 与 2.0 描边。
-- 横幅：`OutcomeName == "Won"` → `ui_end_banner_victory`，否则 → `ui_end_banner_defeat`；三段横拉到 `Rect(240, 160, 480, 32)`（面板顶部整宽，高 32 1:1）：victory 端帽 L8 / R8（中段源 112 → 464）、defeat 端帽 L7 / R6（中段源 115 → 467）。
-- 胜负字：`(box.pos + (190, 66))` 字号 34，颜色 胜 `(0.45, 0.95, 0.55)` / 负 `(0.95, 0.35, 0.35)`（`VICTORY` / `DEFEATED` 文案不变），叠在面板贴图之上。
-- 统计行：`(box.pos + (40, 114))` 字号 14 颜色 `(0.9, 0.92, 0.96)`；提示行：`(box.pos + (110, 160))` 字号 16 颜色 `(0.9, 0.9, 0.6)`（文案不变）。
+- 面板：`Rect(120, 160, 720, 224)`（`box.x = 120, box.y = 160, box.w = 720, box.h = 224`；无全屏遮罩，沿用）；`ui_end_panel`（128 × 96）九宫格 margins **L16 T16 R16 B40**（中段源 96 × 40 → 目标 688 × 168；底 40 px 端帽含底部 32 px 装饰带区，1:1 不拉伸）；框体 = 外描边 1 px `#4fd6de` + 1 px 暗线 `#0a0e14` + 面 `#141b25` + 顶 1 px 高光 `#7d95a8` + 内嵌细线（inset 4）`#24313f` + L 形角饰（长 6 px，inset 4）`#4fd6de`。
+- 横幅：`Rect(120, 160, 720, 32)`（`(box.x, box.y, 720, 32)`，面板顶部整宽，高 32 1:1）；`OutcomeName == "Won"` → `ui_end_banner_victory`，否则 → `ui_end_banner_defeat`；三段横拉 端帽 L8 / R8（中段源 112 px → 704 px）；横幅 = 1 px 结果色切角描边（胜 `#39ff88` / 负 `#ff3b5c`）+ 深底 `#0a0e14` + 左右 8 px 实色端帽（端帽内第 4 列 1 px 暗缝 `#0a0e14`，行 9..22）+ 上下 1 px 细线 `#24313f`。
+- 胜负字：居中 `(480, box.y + 80)` 基线、字号 34，`VICTORY` `#39ff88` / `DEFEATED` `#ff3b5c`；按实测字宽居中。
+- 统计行：居中 `(480, box.y + 112)` 基线、字号 14、`#e6eef3`，文案 `Rooms %d   Level ups %d   Skills %d   Buffs %d   Merchant %d`。
+- 提示行：居中 `(480, box.y + 160)` 基线、字号 16、`#e3c98f`，文案 `Press R to restart   Esc to quit`。
+- 底部装饰带（底 32 px 区：`box.y + 192 .. box.y + 223`）：装饰带本体 `(box.x + 4, box.y + 192)-(box.x + w − 5, box.y + 219)`（28 px 高：顶行 `box.y + 192` 为 1 px 细线 `#24313f`，其下深底 `#0a0e14`）；点阵 2 × 2 `#24313f`（y = box.y + 204，左段 x = box.x + 16 起每 8 px 至 x ≤ 456，右段 x = 504 起每 8 px 至 x ≤ box.x + w − 17）；居中 5 × 5 菱形 `#4fd6de`（中心 `(480, box.y + 205)`）。
+- 绘制顺序：面板 → 横幅 → 装饰带点阵 / 菱形 → 文字（文字在贴图之上）。
 
-### 9.4 界面接入验收口径（IT-003）
+### 9.4 界面接入验收口径（IT-004）
 
 | # | 判据（执行 X，观察到 Y） | 类型 | 证据形态 | 状态 |
 |---|---|---|---|---|
-| UI-AC1 | 在仓库根执行 §12.1 AC-A13 命令 → `ui_ver_090= 1`、`ui_spec= 1`、`ui_margins= 1`、`boss_rule= 1` | 契约 | 命令输出 | 设计轮成立 |
-| UI-AC2 | 在仓库根执行 §12.1 AC-A14 命令 → `ui_refs= 12`、`ui_dir_ref= 1`、`boss_bar_rule= 1` | 正常 | 命令输出 | S4 已实现（2026-12-29）：实测 `ui_refs= 12`、`ui_dir_ref= 1`、`boss_bar_rule= 1`（证据 `.cache/evidence/IT-003/acceptance-assets.txt`；设计轮现状 `ui_refs= 0`、`ui_dir_ref= 0`） |
-| UI-AC3 | 启动客户端走 HUD / 三选一 / 商店 / 结算四页面（或 S6 截图）→ 四页面底板均为对应 `ui_*` 贴图（HUD：`ui_hud_bar_frame` ×2；三选一：`ui_choice_card` + `ui_choice_badge`；商店：`ui_shop_panel` + `ui_shop_row`；结算：`ui_end_panel` + `ui_end_banner_*`），无纯色矩形底板（`client/main.gd` 中界面纯色 `draw_rect` 底板调用 0 处，全屏遮罩除外） | 正常 | S4 / S6 截图 + 代码走查 | S4 已实现（2026-12-29）；四页面截图确认待 S6 |
-| UI-AC4 | 以桩数据 / 测试注入 1 个 `EnemyId` 以 `enemy.boss_` 开头的存活敌人（如 `enemy.boss_c1`，`EnemyHp` / `EnemyMaxHp` 可读）→ 顶部居中 `(400, 12)` 显示 160×16 `ui_hud_boss_bar_frame`，且 `ui_hud_boss_bar_fill` 宽度 = `130 × EnemyHp / EnemyMaxHp`；移除该敌人（无 `enemy.boss_` 存活）→ 底框与填充均不绘制 | 正常 / 失败（无 Boss 不绘制） | 桩数据运行输出 / 编辑截图 | S4 已实现（2026-12-29）；Boss 无真实运行时，验收以桩数据 / 编辑截图验证（见 §13 Q-6） |
-| UI-AC5 | 视觉项：九宫格 / 三段拉伸观感（端帽不变形、中段无糊边）、XP 分段裁切观感、Boss 血条 3 px 内腔填充观感、文字与贴图叠放可读性 → **未覆盖（待人工看截图）**：由用户看 S6 截图确认并记录截图路径；不作为自动阻塞项 | 视觉（人工） | S6 截图 | 待 S6 |
+| UI-AC1 | 在仓库根执行 §12.1 AC-A13 命令 → `ui_ver_100= 1`、`ui_spec= 1`、`ui_margins= 1`、`boss_rule= 1` | 契约 | 命令输出 | S4 实测通过（2026-12-30；`ui_ver_100= 1`、`ui_spec= 1`、`ui_margins= 1`、`boss_rule= 1`，证据 `.cache/evidence/IT-004/acceptance-assets.txt`） |
+| UI-AC2 | 在仓库根执行 §12.1 AC-A14 命令 → `ui_refs= 12`、`ui_dir_ref= 1`、`boss_bar_rule= 1` | 正常 | 命令输出 | S4 实测通过（2026-12-30；`ui_refs= 12`、`ui_dir_ref= 1`、`boss_bar_rule= 1`，证据 `.cache/evidence/IT-004/acceptance-assets.txt`） |
+| UI-AC3 | 启动客户端走 HUD / 三选一 / 商店 / 结算四页面（或 S4 截图）→ 四页面底板均为对应 `ui_*` 贴图（HUD：`ui_hud_bar_frame` ×2 + `ui_hud_boss_bar_frame`；三选一：`ui_choice_card` ×3 + `ui_choice_badge` ×3；商店：`ui_shop_panel` + `ui_shop_row` ×3；结算：`ui_end_panel` + `ui_end_banner_*`），纯色 `draw_rect` 仅用于小部件（键帽 / 价格牌 / 硬币 / 图标框 / 标签 / 分隔线 / 点阵 / 菱形 / 装饰带）与全屏遮罩，不替代任何 `ui_*` 底板 | 正常 | S4 截图 + 代码走查 | S4 已实现（2026-12-30：`client/main.gd` 四页面按 §9.3 重写 + 12 张素材重出）；S4 截图与代码走查归 S6 QA 视觉录帧（`.cache/shots/IT-004/`），待 S6 |
+| UI-AC4 | 以桩数据 / 测试注入 1 个 `EnemyId` 以 `enemy.boss_` 开头的存活敌人（如 `enemy.boss_c1`，`EnemyHp` / `EnemyMaxHp` 可读）→ 顶部居中 `(400, 16)` 显示 160 × 16 `ui_hud_boss_bar_frame`，内腔 `(414, 20, 132, 7)` 填充宽度 = `132 × EnemyHp / EnemyMaxHp`；移除该敌人（无 `enemy.boss_` 存活）→ 底框与填充均不绘制 | 正常 / 失败（无 Boss 不绘制） | 桩数据运行输出 / 截图 | S4 已实现（2026-12-30）；桩数据验证归 S6 QA，待 S6（Boss 无真实运行时，见 §13 Q-6） |
+| UI-AC5 | 视觉项：方案 1 十色色板与硬边像素观感（无渐变 / 无抗锯齿）、九宫格 / 三段拉伸无条纹（中段 1 列唯一）、XP 16 px 等宽分段（1 px 暗分隔、裁切只落段间）、HP / XP 文字移出条外可读、商店四段式不溢出（键帽提示栏右缘 ≤ 712）、像素中文字体渲染清晰（`antialiasing = NONE`）→ 由用户看 S4 截图确认并记录截图路径；不作为自动阻塞项 | 视觉（人工） | S4 截图 | S4 已实现（2026-12-30）；截图与用户确认归 S6 QA 视觉录帧，待 S6 |
 
 ## 10. 命名 / 路径 / `.import` 规则
 
@@ -408,19 +466,20 @@
 - 新增 / 删除 / 改名素材：先改本契约表，再落文件；资产名、路径与配置 id（`effect`、`weapons[].id`、`enemies[].id`）的映射不得私自更改。
 - 现有 21 张已替换为像素霓虹成品，保持文件名与路径不变，画布按本契约新尺寸（§2 总表）变化；§1 现状说明已同步。
 - 新增类别（Boss 敌人、场景图块、界面素材）落盘前必须在本契约登记命名、路径、画布与视角；IT-002 新增类别（主角 / 常规敌人 / Boss 8 向动画帧、章节主题门、手部武器小图）落盘前必须在本契约登记资产名、路径、画布、视角、帧数与锚点；4 张装饰图块同名重出先改本契约状态再落盘。
-- 程序侧绘制的素材（8 向动画帧、章节主题门、手部武器小图、street 基础街景整图与独立道具 18 张）以 `art/ART.md` 3.4.0 §6.2 为准（程序化 PIL，脚本 `art/scripts/`）；图块 / 图标 / 界面素材沿用 SDXL 管线（`art/ART.md` §6.1），其中 4 张装饰图块重出实际走程序化 PIL（`art/scripts/draw_tiles_decor.py`，32 × 32、俯视 90°、8–24 色）。
+- 程序侧绘制的素材（8 向动画帧、章节主题门、手部武器小图、street 基础街景整图与独立道具 18 张）以 `art/ART.md` 3.4.0 §6.2 为准（程序化 PIL，脚本 `art/scripts/`）；图块 / 图标沿用 SDXL 管线（`art/ART.md` §6.1；界面素材自 IT-004 起改程序化 PIL，见下），其中 4 张装饰图块重出实际走程序化 PIL（`art/scripts/draw_tiles_decor.py`，32 × 32、俯视 90°、8–24 色）。
 - 受击帧 + 白闪叠层 + 击退口径见 `docs/design/enemy-hurt.md`（0.5.1）；Boss 阶段、攻击与奖励见 `docs/design/roguelike-core.md`；门与场景布局口径见 `art/ART.md` §2.6 / §4.3（3.4.0：门 32 × 64 俯视 T1 双开滑门、绘制位置 `x = exit.x + 28`、`y = exit.y - 32`；street 用基础街景 `scene_street_01.png` + 18 个独立楼 / 车道具按 `RoomId` 随机布局）；界面文字由引擎字体渲染，界面素材不含文字，界面素材接入规格见 §9.3（IT-003）。
 - 旧版「本契约不含界面素材」口径已废止（本版起包含界面素材，见 §9）；IT-002「界面渲染接入属后续程序实现」旧口径也已废止，界面素材接入（九宫格 / 三段拉伸、布局、Boss 血条）按 §9.3 执行。
 - 素材重出、像素化 / 无缝 / 切图脚本与 Godot 导入已于 2026-12-29 落地（`art-pipeline/scripts/05-screen` ~ `08-ui-build`、`txt2img-sdxl-v3.json`，45 张落盘）；IT-002 新增 415 张与 4 张装饰图块重出已于 2026-12-29 S4 落盘，并已执行 `godot --headless --path client --import` 生成 `.png.import`（退出码 0，419 步 reimport，`missing_import= 0`）；程序侧绘制尺寸与纹理过滤调整属 IT-002 表现层实现。IT-003 口径（2026-12-29 S2 设计，S4 已落盘：2026-12-29）：界面素材接入按 §9.3 执行（12 张全部接入）；手部武器旋转原点 = 握把块中心与 `_hand_offset` 表 B 按 `art/ART.md` 3.1.0 §2.5；受击白闪按 `art/ART.md` §2.7 与 `docs/design/enemy-hurt.md` 0.5.1（近似 body 蒙版含误差范围、α 0.35）；门绘制框按 `art/ART.md` §2.6（`exit + (4, 0)`）；场景亮度修正按 `art/ART.md` §4.3 目标表由 S4 调素材落盘；素材张数仍为 460 张（不增删文件）。
 - IT-003 S6 返工（3.2.0 / 0.7.0，S4 返工已落盘，2026-12-29）：新增 6 张（商人 idle 3 新帧 + 街道道具 3 张）使总数 460 → 466；street 5 张 tile 与 `ui_shop_row.png` 同名重出（不增文件数）；受击白闪按近似 body 蒙版（含误差范围）口径（`art/ART.md` 3.2.0 §2.7、`docs/design/enemy-hurt.md` 0.5.1）；商人 4 帧 idle、地面 buff 点显示 64×64、商品行 300 × 16 按 §5.1 / §4 / §9.3.4。
 - IT-003 第 9 轮场景重做（3.3.0 / 0.8.0，场景搭建已落盘，2026-12-30）：新增 1 张 `Scenes/scene_street_01.png`（960 × 540、RGBA alpha 全 255）使总数 466 → 467；门 4 张同名重出为 32 × 64 俯视 T1 双开滑门（`x = exit.x + 28`、`y = exit.y - 32`）；street 旧 5 张 `tile_street_*` 与 `Props/prop_street_*` 3 张废止（历史保留、不再渲染、仍计入总数）；subway 5 张不变；RG-4 判定不变。
 - IT-003 第 2 轮场景搭建（3.4.0 / 0.9.0，场景第 2 轮已落盘，2026-12-30）：`Scenes/scene_street_01.png` 改为不含楼 / 车的基础街景（不增数）；新增 / 覆盖 18 个独立楼 / 车道具（楼 6 + 车 12）使总数 467 → 482（+15：楼 02–06 5 + 车 03–06 4 + 车左向 01–06 6；旧 3 张同名覆盖不增数）；每房间按 `RoomId` 确定性伪随机布局（纯表现，不改碰撞 / 逻辑 / RG）；人物脚底阴影调整重出 408 帧（外圈 `#161d2b` / 内芯 `#10151d`，64 帧 `(20,48)-(43,54)`、Boss `(40,96)-(87,110)`，不增数）。
+- IT-004 S2 设计（1.0.0，2026-12-30）：按用户 2026-12-30 确认的方案 1「冷青 · 克制工艺风」重写 §9（12 张界面素材新风格 + 四页面新布局与接入规格；用户 2026-12-30 拍板允许调整布局尺寸，IT-003 固定布局口径作废）；12 张 `ui_*` 同名同路径重出（画布不变、不增删文件，总数仍 482），程序化 PIL（`art/scripts/draw_ui_*.py`），十色色板 + 硬边无抗锯齿 + 透明角 1 px 切角；界面文字改用开源像素中文字体 Fusion Pixel 12px Proportional zh_hans（OFL-1.1 / MIT，S4 落盘 `client/Fonts/`，`client/main.gd` 以 `FontFile` 加载，`antialiasing = NONE`，字号名义值不变）；§9.2 新增 UI 素材质量口径（色数 ≤ 10 且属色板、九宫格 / 三段中段 1 列唯一、二值 alpha）；§13 新增 Q-14 字体许可登记；不改规则 / 数值 / 配置键 / schema。
 
 ## 12. 验收
 
 | 判据 | 执行 | 观察值 |
 |---|---|---|
-| AC-A1（规格） | 在仓库根执行 §12.1 AC-A1 命令 | `art_exists= 1`、`art_ver_340= 1`、`has_pixel= 1`、`has_64= 1`、`has_32= 1`、`has_neon_palette= 1`、`has_anim_tpl= 1`、`has_new_assets= 1`、`forbidden_old= 0` |
+| AC-A1（规格） | 在仓库根执行 §12.1 AC-A1 命令 | `art_exists= 1`、`art_ver_350= 1`、`has_pixel= 1`、`has_64= 1`、`has_32= 1`、`has_neon_palette= 1`、`has_anim_tpl= 1`、`has_new_assets= 1`、`forbidden_old= 0` |
 | AC-A2（契约总表） | 在仓库根执行 §12.1 AC-A2 命令 | `assets_doc= 1`、`has_all= 1`、`total_482= 1` |
 | AC-A3（落盘配对） | 在仓库根执行 §12.1 AC-A3 命令 | `png_files= 482`、`missing_import= 0` |
 | AC-A4（敌人与 Boss 清单） | 在仓库根执行 §12.1 AC-A4 命令 | `enemy_listed= 1`、`boss_listed= 1` |
@@ -432,20 +491,21 @@
 | AC-A10（章节主题门与手部武器） | 在仓库根执行 §12.1 AC-A10 命令 | `doors_ok= 4`、`hand_weapons_ok= 3` |
 | AC-A11（全部 PNG 画布尺寸逐类） | 在仓库根执行 §12.1 AC-A11 命令 | `canvas_checked= 482`、`canvas_bad= 0` |
 | AC-A12（RGBA 二值 alpha 非空） | 在仓库根执行 §12.1 AC-A12 命令 | `rgba_ok= 482`、`alpha_binary_ok= 482`、`nonempty= 482` |
-| AC-A13（界面接入规格，文档级） | 在仓库根执行 §12.1 AC-A13 命令 | `ui_ver_090= 1`、`ui_spec= 1`、`ui_margins= 1`、`boss_rule= 1` |
-| AC-A14（界面接入运行时，S4 已实现：2026-12-29） | 在仓库根执行 §12.1 AC-A14 命令 | `ui_refs= 12`、`ui_dir_ref= 1`、`boss_bar_rule= 1`（S4 实测；设计轮现状 `ui_refs= 0`、`ui_dir_ref= 0`、`boss_bar_rule= 1`） |
+| AC-A13（界面接入规格，文档级） | 在仓库根执行 §12.1 AC-A13 命令 | `ui_ver_100= 1`、`ui_spec= 1`、`ui_margins= 1`、`boss_rule= 1` |
+| AC-A14（界面接入运行时，S4 已实现：2026-12-29） | 在仓库根执行 §12.1 AC-A14 命令 | `ui_refs= 12`、`ui_dir_ref= 1`、`boss_bar_rule= 1`（S4 实测；IT-004 S4 复测同值，证据 `.cache/evidence/IT-004/acceptance-assets.txt`；设计轮现状 `ui_refs= 0`、`ui_dir_ref= 0`、`boss_bar_rule= 1`） |
 | AC-A15（新素材清点，IT-003 S6 返工） | 在仓库根执行 §12.1 AC-A15 命令 | `merchant_frames= 4` |
 | AC-A16（街景整图与俯视门清点，IT-003 第 9 轮场景重做） | 在仓库根执行 §12.1 AC-A16 命令 | `scene_ok= 1`、`door_top_ok= 4` |
 | AC-A17（街道道具清点，IT-003 第 2 轮场景搭建） | 在仓库根执行 §12.1 AC-A17 命令 | `props_ok= 18` |
+| AC-A18（UI 素材质量，IT-004 S2 设计，S4 已实测：2026-12-30） | 在仓库根执行 §12.1 AC-A18 命令 | `ui_colors_ok= 12`、`ui_palette_ok= 12`、`ui_mid_ok= 10`、`ui_quality= 1` |
 
-- 说明：AC-A1 / A2 / A4 / A13 / A15 为文档级 / 设计级判据（A15 兼查落盘）；AC-A7 / A8 对既有 45 张成立；AC-A14 为 IT-003 界面接入运行时判据，S4 已实现（2026-12-29）并实测通过（`ui_refs= 12`、`ui_dir_ref= 1`、`boss_bar_rule= 1`）；AC-A3 / A5 / A6 / A9 / A10 / A11 / A12 已在 2026-12-29 IT-002 S4 落盘（新增 415 张 + 4 张 decor 重出 + Godot 导入）后实测全绿（证据 `.cache/evidence/IT-002/acceptance-assets.txt`）；IT-003 S6 返工将总数 460 → 466（已实测 AC-A1~A15 全 PASS，证据 `.cache/evidence/IT-003/acceptance-assets-rework.txt`）；IT-003 第 9 轮场景重做将总数 466 → 467：AC-A1 版本关键字改 3.3.0（`art_ver_330= 1`）、AC-A2 改 `total_467= 1`、AC-A13 版本关键字改 0.8.0（`ui_ver_080= 1`），AC-A3 / A11 / A12 预期值改 467（A11 门画布期望改 32 × 64 并新增场景整图 960 × 540），新增 AC-A16（`scene_ok= 1`、`door_top_ok= 4`）；AC-A4 / A5 / A6 / A7 / A8 / A9 / A10 / A14 命令与预期值不变；IT-003 第 2 轮场景搭建将总数 467 → 482：AC-A1 版本关键字改 3.4.0（`art_ver_340= 1`）、AC-A2 改 `total_482= 1`、AC-A13 版本关键字改 0.9.0（`ui_ver_090= 1`），AC-A3 / A11 / A12 预期值改 482（A11 Props 期望改 18 个新画布），AC-A15 改为 `merchant_frames= 4`（仅商人 4 帧），新增 AC-A17（`props_ok= 18`）；AC-A16 保持 `scene_ok= 1`、`door_top_ok= 4`。
-- 现状实测（2026-12-29，IT-002 S4 已落盘）：`png_files= 460`、`missing_import= 0`、`enemy_anim= 216`、`boss_anim= 144`、`enemy_compat= 5`、`enemy_imports_ok= 365`、`player_anim= 48`、`player_imports_ok= 48`、`anim_total= 408`、`anim_missing= 0`、`doors_ok= 4`、`hand_weapons_ok= 3`、`canvas_checked= 460`、`canvas_bad= 0`、`rgba_ok= 460`、`alpha_binary_ok= 460`、`nonempty= 460`、`color_bad= 0`（415 张色数检查）。历史（2026-12-29 IT-001 交付后、IT-002 S4 前）：`png_files= 45`、`missing_import= 0`、`enemy_pngs= 5`（旧固定名兼容别名）、`icons_32= 13`、`weapons_64x32= 3`、`chars_64= 5`、`tiles_32= 10`、`ui_ok= 12`、`boss_128= 2`；旧版 AC-A3/A5 的 `png_files= 45` / `enemy_pngs= 5` 已按本版改写为 460 / 365（含 8 向帧与兼容别名）。IT-003（2026-12-29，S2 设计）：素材张数不变（460 张），AC-A1 版本关键字改为 3.1.0（`art_ver_310= 1`），新增 AC-A13（界面接入规格文档级）与 AC-A14（界面接入运行时，S4 已实现：2026-12-29），界面接入验收表见 §9.4。IT-003 S4 已落盘并实测（2026-12-29，证据 `.cache/evidence/IT-003/acceptance-assets.txt`）：Godot 导入 exit 0（reimport 6 步）；AC-A1~A14 全 PASS（`art_ver_310= 1`、`png_files= 460`、`missing_import= 0`、`canvas_bad= 0`、`ui_refs= 12`、`ui_dir_ref= 1`、`boss_bar_rule= 1`）；亮度 `wall_ok= 1` / `decor_ok= 1` / `neon_ok= 1` / `brightness_ok= 1`（墙均值 24.51 / 24.39，装饰均值 7.90 / 13.58 / 8.07 / 7.54，地面最大 20.30）；素材仍 460 张。IT-003 S6 返工（2026-12-29，S4 返工已落盘并实测）：总数 460 → 466（+6：商人 idle 3 新帧 + 街道道具 3 张），street 5 张 tile 与 `ui_shop_row.png` 同名重出；AC-A1 版本关键字改 3.2.0、AC-A2 改 `total_466= 1`、AC-A3 / A11 / A12 预期值改 466、AC-A13 版本关键字改 0.7.0、新增 AC-A15；实测 AC-A1~A15 全 PASS（`art_ver_320= 1`、`total_466= 1`、`png_files= 466`、`missing_import= 0`、`canvas_checked= 466`、`canvas_bad= 0`、`rgba_ok= 466`、`alpha_binary_ok= 466`、`nonempty= 466`、`ui_ver_070= 1`、`ui_refs= 12`、`merchant_frames= 4`、`props_ok= 3`）；亮度 `floor_ok= 1` / `wall_ok= 1` / `decor_ok= 1` / `neon_ok= 1` / `brightness_ok= 1`（street wall 24.48、subway wall 24.39；street decor 16.44 / 8.08；subway decor 8.07 / 7.54；地板 7.43 / 4.11 / 15.66 / 20.30）；Godot 导入 exit 0，reimport 13 步，新增 `.import` 6 个；证据 `.cache/evidence/IT-003/acceptance-assets-rework.txt`。IT-003 第 9 轮场景重做（2026-12-30，3.3.0 / 0.8.0，设计口径，待落盘）：总数 466 → 467（+1：`Scenes/scene_street_01.png`）；门 4 张同名重出为 32 × 64 俯视 T1 双开滑门；street 旧 5 张 `tile_street_*` 与 `Props/prop_street_*` 3 张废止（历史保留、不再渲染、仍计入总数）；AC-A1 版本关键字改 3.3.0、AC-A2 改 `total_467= 1`、AC-A3 / A11 / A12 预期值改 467、AC-A13 版本关键字改 0.8.0、新增 AC-A16（`scene_ok= 1`、`door_top_ok= 4`）；落盘后需全量复验 AC-A1~A16（预期 `png_files= 467`、`canvas_checked= 467`、`rgba_ok= 467`、`scene_ok= 1`、`door_top_ok= 4`）。IT-003 场景搭建（2026-12-30，场景搭建已落盘并实测）：总数 467 张已落盘（466 + `Scenes/scene_street_01.png`）；门 4 张 32 × 64 俯视 T1 双开滑门已落盘；street 旧 5 张 `tile_street_*` 与 `Props/prop_street_*` 3 张废止（历史保留、不再渲染、仍计入总数）；Godot 导入 exit 0（reimport 5 步，新增 `.import` 1 个：`Scenes/scene_street_01.png.import`）；AC-A1~A16 全 PASS（`art_ver_330= 1`、`total_467= 1`、`png_files= 467`、`missing_import= 0`、`canvas_checked= 467`、`canvas_bad= 0`、`rgba_ok= 467`、`alpha_binary_ok= 467`、`nonempty= 467`、`ui_ver_080= 1`、`ui_refs= 12`、`ui_dir_ref= 1`、`boss_bar_rule= 1`、`merchant_frames= 4`、`props_ok= 3`、`scene_ok= 1`、`door_top_ok= 4`）；`check_art_metrics.py` exit 0 五项全 1（floor/wall/decor/neon/brightness）；证据 `.cache/evidence/IT-003/acceptance-assets-scene.txt`。IT-003 第 2 轮场景搭建（2026-12-30，3.4.0 / 0.9.0，设计口径，待落盘）：总数 467 → 482（+15：楼 02–06 5 + 车 03–06 4 + 车左向 01–06 6；旧 3 张 Props 同名覆盖不增数）；`Scenes/scene_street_01.png` 改为不含楼 / 车的基础街景；独立道具 18 张（楼 6 + 车 12，每房间按 `RoomId` 随机布局）；脚底阴影调整重出 408 帧；AC-A1 版本关键字改 3.4.0、AC-A2 改 `total_482= 1`、AC-A3 / A11 / A12 预期值改 482、AC-A13 版本关键字改 0.9.0、AC-A15 改 `merchant_frames= 4`、新增 AC-A17（`props_ok= 18`）；落盘后需全量复验 AC-A1~A17（预期 `png_files= 482`、`canvas_checked= 482`、`rgba_ok= 482`、`props_ok= 18`、`scene_ok= 1`、`door_top_ok= 4`）。IT-003 场景第 2 轮（2026-12-30，场景第 2 轮已落盘并实测）：总数 482 张已落盘（467 + 15 张新增：楼 02–06 5 + 车 03–06 4 + 车左向 01–06 6）；`scene_street_01.png` 已改为基础街景（不含楼 / 车）；独立道具 18 张已落盘；脚底阴影重出 408 帧；Godot 导入 exit 0（reimport 427 步，新增 `.import` 15 个：`Props/` 新增 15 张；既有 `.import` 内容变化 0）；AC-A1~A17 全 PASS（`art_ver_340= 1`、`total_482= 1`、`png_files= 482`、`missing_import= 0`、`canvas_checked= 482`、`canvas_bad= 0`、`rgba_ok= 482`、`alpha_binary_ok= 482`、`nonempty= 482`、`ui_ver_090= 1`、`ui_refs= 12`、`ui_dir_ref= 1`、`boss_bar_rule= 1`、`merchant_frames= 4`、`scene_ok= 1`、`door_top_ok= 4`、`props_ok= 18`）；`check_art_metrics.py` exit 0 五项全 1（floor/wall/decor/neon/brightness）；证据 `.cache/evidence/IT-003/acceptance-assets-scene2.txt`。
+- 说明：AC-A1 / A2 / A4 / A13 / A15 为文档级 / 设计级判据（A15 兼查落盘）；AC-A7 / A8 对既有 45 张成立；AC-A14 为 IT-003 界面接入运行时判据，S4 已实现（2026-12-29）并实测通过（`ui_refs= 12`、`ui_dir_ref= 1`、`boss_bar_rule= 1`）；AC-A3 / A5 / A6 / A9 / A10 / A11 / A12 已在 2026-12-29 IT-002 S4 落盘（新增 415 张 + 4 张 decor 重出 + Godot 导入）后实测全绿（证据 `.cache/evidence/IT-002/acceptance-assets.txt`）；IT-003 S6 返工将总数 460 → 466（已实测 AC-A1~A15 全 PASS，证据 `.cache/evidence/IT-003/acceptance-assets-rework.txt`）；IT-003 第 9 轮场景重做将总数 466 → 467：AC-A1 版本关键字改 3.3.0（`art_ver_330= 1`）、AC-A2 改 `total_467= 1`、AC-A13 版本关键字改 0.8.0（`ui_ver_080= 1`），AC-A3 / A11 / A12 预期值改 467（A11 门画布期望改 32 × 64 并新增场景整图 960 × 540），新增 AC-A16（`scene_ok= 1`、`door_top_ok= 4`）；AC-A4 / A5 / A6 / A7 / A8 / A9 / A10 / A14 命令与预期值不变；IT-003 第 2 轮场景搭建将总数 467 → 482：AC-A1 版本关键字改 3.4.0（`art_ver_340= 1`）、AC-A2 改 `total_482= 1`、AC-A13 版本关键字改 0.9.0（`ui_ver_090= 1`），AC-A3 / A11 / A12 预期值改 482（A11 Props 期望改 18 个新画布），AC-A15 改为 `merchant_frames= 4`（仅商人 4 帧），新增 AC-A17（`props_ok= 18`）；AC-A16 保持 `scene_ok= 1`、`door_top_ok= 4`。IT-004（1.0.0，S2 设计，2026-12-30）：按方案 1 重写 §9 后，AC-A1 版本关键字改 3.5.0（`art_ver_350= 1`）、AC-A13 版本关键字改 1.0.0（`ui_ver_100= 1`）并改新 margins 字符串（`L12 T12 R12 B12`、`L24 T24 R24 B24`、`L12 T7 R12 B7`、`L16 T16 R16 B40`、`左帽 5`、`右帽 12`、`端帽 L8 / R8`；Boss 矩形 `(400, 16, 160, 16)`）、新增 AC-A18（UI 素材质量断言 `ui_quality= 1`）；AC-A8 / A11 / A12 计数保持（`ui_ok= 12`、`canvas_checked= 482`、`rgba_ok= 482`）；AC-A14 命令不变（素材名不变）。
+- 现状实测（2026-12-29，IT-002 S4 已落盘）：`png_files= 460`、`missing_import= 0`、`enemy_anim= 216`、`boss_anim= 144`、`enemy_compat= 5`、`enemy_imports_ok= 365`、`player_anim= 48`、`player_imports_ok= 48`、`anim_total= 408`、`anim_missing= 0`、`doors_ok= 4`、`hand_weapons_ok= 3`、`canvas_checked= 460`、`canvas_bad= 0`、`rgba_ok= 460`、`alpha_binary_ok= 460`、`nonempty= 460`、`color_bad= 0`（415 张色数检查）。历史（2026-12-29 IT-001 交付后、IT-002 S4 前）：`png_files= 45`、`missing_import= 0`、`enemy_pngs= 5`（旧固定名兼容别名）、`icons_32= 13`、`weapons_64x32= 3`、`chars_64= 5`、`tiles_32= 10`、`ui_ok= 12`、`boss_128= 2`；旧版 AC-A3/A5 的 `png_files= 45` / `enemy_pngs= 5` 已按本版改写为 460 / 365（含 8 向帧与兼容别名）。IT-003（2026-12-29，S2 设计）：素材张数不变（460 张），AC-A1 版本关键字改为 3.1.0（`art_ver_310= 1`），新增 AC-A13（界面接入规格文档级）与 AC-A14（界面接入运行时，S4 已实现：2026-12-29），界面接入验收表见 §9.4。IT-003 S4 已落盘并实测（2026-12-29，证据 `.cache/evidence/IT-003/acceptance-assets.txt`）：Godot 导入 exit 0（reimport 6 步）；AC-A1~A14 全 PASS（`art_ver_310= 1`、`png_files= 460`、`missing_import= 0`、`canvas_bad= 0`、`ui_refs= 12`、`ui_dir_ref= 1`、`boss_bar_rule= 1`）；亮度 `wall_ok= 1` / `decor_ok= 1` / `neon_ok= 1` / `brightness_ok= 1`（墙均值 24.51 / 24.39，装饰均值 7.90 / 13.58 / 8.07 / 7.54，地面最大 20.30）；素材仍 460 张。IT-003 S6 返工（2026-12-29，S4 返工已落盘并实测）：总数 460 → 466（+6：商人 idle 3 新帧 + 街道道具 3 张），street 5 张 tile 与 `ui_shop_row.png` 同名重出；AC-A1 版本关键字改 3.2.0、AC-A2 改 `total_466= 1`、AC-A3 / A11 / A12 预期值改 466、AC-A13 版本关键字改 0.7.0、新增 AC-A15；实测 AC-A1~A15 全 PASS（`art_ver_320= 1`、`total_466= 1`、`png_files= 466`、`missing_import= 0`、`canvas_checked= 466`、`canvas_bad= 0`、`rgba_ok= 466`、`alpha_binary_ok= 466`、`nonempty= 466`、`ui_ver_070= 1`、`ui_refs= 12`、`merchant_frames= 4`、`props_ok= 3`）；亮度 `floor_ok= 1` / `wall_ok= 1` / `decor_ok= 1` / `neon_ok= 1` / `brightness_ok= 1`（street wall 24.48、subway wall 24.39；street decor 16.44 / 8.08；subway decor 8.07 / 7.54；地板 7.43 / 4.11 / 15.66 / 20.30）；Godot 导入 exit 0，reimport 13 步，新增 `.import` 6 个；证据 `.cache/evidence/IT-003/acceptance-assets-rework.txt`。IT-003 第 9 轮场景重做（2026-12-30，3.3.0 / 0.8.0，设计口径，待落盘）：总数 466 → 467（+1：`Scenes/scene_street_01.png`）；门 4 张同名重出为 32 × 64 俯视 T1 双开滑门；street 旧 5 张 `tile_street_*` 与 `Props/prop_street_*` 3 张废止（历史保留、不再渲染、仍计入总数）；AC-A1 版本关键字改 3.3.0、AC-A2 改 `total_467= 1`、AC-A3 / A11 / A12 预期值改 467、AC-A13 版本关键字改 0.8.0、新增 AC-A16（`scene_ok= 1`、`door_top_ok= 4`）；落盘后需全量复验 AC-A1~A16（预期 `png_files= 467`、`canvas_checked= 467`、`rgba_ok= 467`、`scene_ok= 1`、`door_top_ok= 4`）。IT-003 场景搭建（2026-12-30，场景搭建已落盘并实测）：总数 467 张已落盘（466 + `Scenes/scene_street_01.png`）；门 4 张 32 × 64 俯视 T1 双开滑门已落盘；street 旧 5 张 `tile_street_*` 与 `Props/prop_street_*` 3 张废止（历史保留、不再渲染、仍计入总数）；Godot 导入 exit 0（reimport 5 步，新增 `.import` 1 个：`Scenes/scene_street_01.png.import`）；AC-A1~A16 全 PASS（`art_ver_330= 1`、`total_467= 1`、`png_files= 467`、`missing_import= 0`、`canvas_checked= 467`、`canvas_bad= 0`、`rgba_ok= 467`、`alpha_binary_ok= 467`、`nonempty= 467`、`ui_ver_080= 1`、`ui_refs= 12`、`ui_dir_ref= 1`、`boss_bar_rule= 1`、`merchant_frames= 4`、`props_ok= 3`、`scene_ok= 1`、`door_top_ok= 4`）；`check_art_metrics.py` exit 0 五项全 1（floor/wall/decor/neon/brightness）；证据 `.cache/evidence/IT-003/acceptance-assets-scene.txt`。IT-003 第 2 轮场景搭建（2026-12-30，3.4.0 / 0.9.0，设计口径，待落盘）：总数 467 → 482（+15：楼 02–06 5 + 车 03–06 4 + 车左向 01–06 6；旧 3 张 Props 同名覆盖不增数）；`Scenes/scene_street_01.png` 改为不含楼 / 车的基础街景；独立道具 18 张（楼 6 + 车 12，每房间按 `RoomId` 随机布局）；脚底阴影调整重出 408 帧；AC-A1 版本关键字改 3.4.0、AC-A2 改 `total_482= 1`、AC-A3 / A11 / A12 预期值改 482、AC-A13 版本关键字改 0.9.0、AC-A15 改 `merchant_frames= 4`、新增 AC-A17（`props_ok= 18`）；落盘后需全量复验 AC-A1~A17（预期 `png_files= 482`、`canvas_checked= 482`、`rgba_ok= 482`、`props_ok= 18`、`scene_ok= 1`、`door_top_ok= 4`）。IT-003 场景第 2 轮（2026-12-30，场景第 2 轮已落盘并实测）：总数 482 张已落盘（467 + 15 张新增：楼 02–06 5 + 车 03–06 4 + 车左向 01–06 6）；`scene_street_01.png` 已改为基础街景（不含楼 / 车）；独立道具 18 张已落盘；脚底阴影重出 408 帧；Godot 导入 exit 0（reimport 427 步，新增 `.import` 15 个：`Props/` 新增 15 张；既有 `.import` 内容变化 0）；AC-A1~A17 全 PASS（`art_ver_340= 1`、`total_482= 1`、`png_files= 482`、`missing_import= 0`、`canvas_checked= 482`、`canvas_bad= 0`、`rgba_ok= 482`、`alpha_binary_ok= 482`、`nonempty= 482`、`ui_ver_090= 1`、`ui_refs= 12`、`ui_dir_ref= 1`、`boss_bar_rule= 1`、`merchant_frames= 4`、`scene_ok= 1`、`door_top_ok= 4`、`props_ok= 18`）；`check_art_metrics.py` exit 0 五项全 1（floor/wall/decor/neon/brightness）；证据 `.cache/evidence/IT-003/acceptance-assets-scene2.txt`。IT-004 S4 已落盘并实测（2026-12-30，证据 `.cache/evidence/IT-004/acceptance-assets.txt`）：Godot 导入 exit 0（reimport 13 步：12 张 `ui_*.png` + `fusion-pixel-12px-proportional-zh_hans.ttf`；12 个 `ui_*.png.import` 未变更，新增 `client/Fonts/fusion-pixel-12px-proportional-zh_hans.ttf.import`）；AC-A1~A18 全 PASS（`art_ver_350= 1`、`total_482= 1`、`png_files= 482`、`missing_import= 0`、`canvas_checked= 482`、`canvas_bad= 0`、`rgba_ok= 482`、`alpha_binary_ok= 482`、`nonempty= 482`、`ui_ver_100= 1`、`ui_spec= 1`、`ui_margins= 1`、`boss_rule= 1`、`ui_refs= 12`、`ui_dir_ref= 1`、`boss_bar_rule= 1`、`ui_ok= 12`、`ui_colors_ok= 12`、`ui_palette_ok= 12`、`ui_mid_ok= 10`、`ui_quality= 1`）；素材仍 482 张。
 
 ### 12.1 验收命令（在仓库根执行）
 
 ```powershell
-# AC-A1 规格：art/ART.md 3.4.0 含像素霓虹口径、64/32 画布、8 向命名模板与新素材名，旧写实禁令句命中 0
-python -c "t=open('art/ART.md',encoding='utf-8').read(); bad=['不使用像素风','禁止高饱和霓虹','禁止场景地板','禁止 UI']; anim=['player_idle_<dir>_<NN>','player_walk_<dir>_<NN>','enemy_<x>_hit_<dir>_<NN>','enemy_boss_c<n>_hit_<dir>_<NN>']; new=['weapon_<id>_hand.png','door_<theme>_<state>.png','door_street_closed.png','door_subway_open.png','scene_street_01.png','prop_street_car_01_left.png']; print('art_exists= 1'); print('art_ver_340= %d'%int('版本：3.4.0' in t)); print('has_pixel= %d'%int('像素' in t)); print('has_64= %d'%int(('64 × 64' in t) or ('64×64' in t))); print('has_32= %d'%int(('32 × 32' in t) or ('32×32' in t))); print('has_neon_palette= %d'%int('霓虹色板' in t)); print('has_anim_tpl= %d'%int(all(k in t for k in anim))); print('has_new_assets= %d'%int(all(k in t for k in new))); print('forbidden_old= %d'%sum(t.count(b) for b in bad))"
+# AC-A1 规格：art/ART.md 3.5.0 含像素霓虹口径、64/32 画布、8 向命名模板与新素材名，旧写实禁令句命中 0
+python -c "t=open('art/ART.md',encoding='utf-8').read(); bad=['不使用像素风','禁止高饱和霓虹','禁止场景地板','禁止 UI']; anim=['player_idle_<dir>_<NN>','player_walk_<dir>_<NN>','enemy_<x>_hit_<dir>_<NN>','enemy_boss_c<n>_hit_<dir>_<NN>']; new=['weapon_<id>_hand.png','door_<theme>_<state>.png','door_street_closed.png','door_subway_open.png','scene_street_01.png','prop_street_car_01_left.png']; print('art_exists= 1'); print('art_ver_350= %d'%int('版本：3.5.0' in t)); print('has_pixel= %d'%int('像素' in t)); print('has_64= %d'%int(('64 × 64' in t) or ('64×64' in t))); print('has_32= %d'%int(('32 × 32' in t) or ('32×32' in t))); print('has_neon_palette= %d'%int('霓虹色板' in t)); print('has_anim_tpl= %d'%int(all(k in t for k in anim))); print('has_new_assets= %d'%int(all(k in t for k in new))); print('forbidden_old= %d'%sum(t.count(b) for b in bad))"
 
 # AC-A2 契约总表：覆盖现有类别 + 8 向动画帧 + 章节主题门 + 手部武器 + 街道道具（18）+ 场景整图，合计 482
 python -c "t=open('docs/design/roguelike-assets.md',encoding='utf-8').read(); ks=['skill_','buff_','merchant_idle_01','merchant_idle_04','player_idle_01','player_idle_<dir>_<NN>','player_walk_<dir>_<NN>','weapon_pistol_hand','enemy_a_hit_01','enemy_<x>_idle_<dir>_<NN>','enemy_<x>_walk_<dir>_<NN>','enemy_<x>_hit_<dir>_<NN>','enemy_boss_c1','enemy_boss_c1_hit_01','enemy_boss_c<n>_idle_<dir>_<NN>','enemy_boss_c<n>_walk_<dir>_<NN>','enemy_boss_c<n>_hit_<dir>_<NN>','door_street_closed','door_subway_open','tile_street_floor_01','ui_choice_card','prop_street_car_01','prop_street_car_01_left','prop_street_car_06','prop_street_building_01','prop_street_building_06','scene_street_01']; print('assets_doc= 1'); print('has_all= %d'%int(all(k in t for k in ks))); print('total_482= %d'%int('| 482 |' in t))"
@@ -480,8 +540,8 @@ python -c "from PIL import Image; import glob,os; d='client/Art/Sprites/'; ui={'
 # AC-A12 全部 PNG：RGBA、二值 alpha（仅 0 / 255）、非空（不透明像素 > 0）
 python -c "from PIL import Image; import glob; fs=glob.glob('client/Art/Sprites/**/*.png',recursive=True); r=lambda f: Image.open(f).mode=='RGBA'; b=lambda f: all(v in (0,255) for v in Image.open(f).getchannel('A').getdata()); n=lambda f: any(v>0 for v in Image.open(f).getchannel('A').getdata()); print('rgba_ok= %d'%sum(1 for f in fs if r(f))); print('alpha_binary_ok= %d'%sum(1 for f in fs if b(f))); print('nonempty= %d'%sum(1 for f in fs if n(f)))"
 
-# AC-A13 界面接入规格（文档级）：roguelike-assets.md 0.9.0 含 12 张 UI 素材名、四页面 margins、Boss 血条规则
-python -c "t=open('docs/design/roguelike-assets.md',encoding='utf-8').read(); names=['ui_hud_bar_frame','ui_hud_bar_fill_hp','ui_hud_bar_fill_xp','ui_hud_boss_bar_frame','ui_hud_boss_bar_fill','ui_choice_card','ui_choice_badge','ui_shop_panel','ui_shop_row','ui_end_panel','ui_end_banner_victory','ui_end_banner_defeat']; mg=['L19 T21 R19 B14','L28 T28 R29 B28','L18 T18 R18 B32','左帽 5','右帽 12','端帽 L6 / R8','L8 / R8','L7 / R6']; print('ui_ver_090= %d'%int('版本：0.9.0' in t)); print('ui_spec= %d'%int(all(n in t for n in names))); print('ui_margins= %d'%int(all(m in t for m in mg))); print('boss_rule= %d'%int(('enemy.boss_' in t) and ('(400, 12, 160, 16)' in t)))"
+# AC-A13 界面接入规格（文档级）：roguelike-assets.md 1.0.0 含 12 张 UI 素材名、四页面 margins、Boss 血条规则
+python -c "t=open('docs/design/roguelike-assets.md',encoding='utf-8').read(); names=['ui_hud_bar_frame','ui_hud_bar_fill_hp','ui_hud_bar_fill_xp','ui_hud_boss_bar_frame','ui_hud_boss_bar_fill','ui_choice_card','ui_choice_badge','ui_shop_panel','ui_shop_row','ui_end_panel','ui_end_banner_victory','ui_end_banner_defeat']; mg=['L12 T12 R12 B12','L24 T24 R24 B24','L12 T7 R12 B7','L16 T16 R16 B40','左帽 5','右帽 12','端帽 L8 / R8']; print('ui_ver_100= %d'%int('版本：1.0.0' in t)); print('ui_spec= %d'%int(all(n in t for n in names))); print('ui_margins= %d'%int(all(m in t for m in mg))); print('boss_rule= %d'%int(('enemy.boss_' in t) and ('(400, 16, 160, 16)' in t)))"
 
 # AC-A14 界面接入运行时（IT-003 S4 已实现：2026-12-29）：client/main.gd 引用 12 张 ui_ 素材 + Sprites/UI 路径 + Boss 血条前缀规则
 python -c "t=open('client/main.gd',encoding='utf-8').read(); names=['ui_hud_bar_frame','ui_hud_bar_fill_hp','ui_hud_bar_fill_xp','ui_hud_boss_bar_frame','ui_hud_boss_bar_fill','ui_choice_card','ui_choice_badge','ui_shop_panel','ui_shop_row','ui_end_panel','ui_end_banner_victory','ui_end_banner_defeat']; print('ui_refs= %d'%sum(1 for n in names if n in t)); print('ui_dir_ref= %d'%int('Sprites/UI' in t)); print('boss_bar_rule= %d'%int('enemy.boss_' in t))"
@@ -494,6 +554,9 @@ python -c "from PIL import Image; import os; d='client/Art/Sprites/'; sf=d+'Scen
 
 # AC-A17 街道道具清点（IT-003 第 2 轮场景搭建）：18 个 Props（楼 6 + 车 12）齐全、配 .import、画布符合
 python -c "from PIL import Image; import os; d='client/Art/Sprites/Props/'; pm={'prop_street_building_01.png':(72,72),'prop_street_building_02.png':(72,104),'prop_street_building_03.png':(104,72),'prop_street_building_04.png':(72,72),'prop_street_building_05.png':(72,72),'prop_street_building_06.png':(104,104)}; pm.update({('prop_street_car_%02d%s.png'%(i,sfx)):(72,40) for i in range(1,7) for sfx in ('','_left')}); print('props_ok= %d'%sum(1 for k,wh in pm.items() if os.path.exists(d+k) and os.path.exists(d+k+'.import') and Image.open(d+k).size==wh))"
+
+# AC-A18 UI 素材质量（IT-004 S2 设计）：12 张 UI 素材色数 ≤ 10 且属方案 1 十色色板、九宫格 / 三段中段 1 列唯一（九宫格另需 1 行唯一）、填充条列向平坦（fill_xp 每 16 px 段内体列唯一）
+python -c "from PIL import Image; d='client/Art/Sprites/UI/'; pal={'#0a0e14','#141b25','#1d2836','#24313f','#4fd6de','#7d95a8','#e3c98f','#e6eef3','#39ff88','#ff3b5c'}; names=['ui_hud_bar_frame','ui_hud_bar_fill_hp','ui_hud_bar_fill_xp','ui_hud_boss_bar_frame','ui_hud_boss_bar_fill','ui_choice_card','ui_choice_badge','ui_shop_panel','ui_shop_row','ui_end_panel','ui_end_banner_victory','ui_end_banner_defeat']; hx=lambda c:'#%02x%02x%02x'%tuple(c[:3]); op=lambda im:[im.getpixel((x,y)) for y in range(im.size[1]) for x in range(im.size[0]) if im.getpixel((x,y))[3]>0]; cs={n:{hx(c) for c in op(Image.open(d+n+'.png'))} for n in names}; nc=lambda im,x0,x1,y0,y1:len({tuple(im.getpixel((x,y)) for y in range(y0,y1+1)) for x in range(x0,x1+1)}); nr=lambda im,x0,x1,y0,y1:len({tuple(im.getpixel((x,y)) for x in range(x0,x1+1)) for y in range(y0,y1+1)}); mid={'ui_hud_bar_frame':(5,115,0,15,0),'ui_end_banner_victory':(8,119,0,31,0),'ui_end_banner_defeat':(8,119,0,31,0),'ui_choice_card':(12,83,12,115,1),'ui_shop_panel':(24,135,24,103,1),'ui_shop_row':(12,115,7,8,1),'ui_end_panel':(16,111,16,55,1),'ui_hud_bar_fill_hp':(0,63,0,7,0),'ui_hud_boss_bar_fill':(0,63,0,7,0)}; mo=sum(1 for n,(x0,x1,y0,y1,r) in mid.items() if nc(Image.open(d+n+'.png'),x0,x1,y0,y1)==1 and (not r or nr(Image.open(d+n+'.png'),x0,x1,y0,y1)==1)); xp=Image.open(d+'ui_hud_bar_fill_xp.png'); seg=all(nc(xp,16*k,16*k+14,0,7)==1 for k in range(4)); print('ui_colors_ok= %d'%sum(1 for n in names if len(cs[n])<=10)); print('ui_palette_ok= %d'%sum(1 for n in names if cs[n]<=pal)); print('ui_mid_ok= %d'%(mo+int(seg))); print('ui_quality= %d'%int(all(len(cs[n])<=10 for n in names) and all(cs[n]<=pal for n in names) and mo==9 and seg))"
 ```
 
 ## 13. 待确认
@@ -506,13 +569,15 @@ python -c "from PIL import Image; import os; d='client/Art/Sprites/Props/'; pm={
 | Q-4 | Boss 8 向动画帧本轮无运行时消费者 | Boss 程序（`boss` 房 / Boss 行为 / 配置与 schema 落盘）属 IT-001 遗留，IT-002 不实现；Boss 8 向动画帧 144 张与旧固定名兼容别名 2 张按契约出图，本轮无法实机验证，验收仅到素材级（§12 AC-A5 / AC-A9 / AC-A11 / AC-A12） | 素材按契约落盘，运行时接入随 Boss 程序后续轮次 | 本人 |
 | Q-5 | 旧固定名 7 张兼容别名保留 | `player_idle_01.png`、`merchant_idle_01.png`、`enemy_a/b/c_hit_01.png`、`enemy_boss_c1/c2_hit_01.png` 保留为兼容别名（默认朝 S，非渲染主路径，仅 `_<dir>_<NN>` 缺失时回退），不删除不改名；`art/ART.md` §2.4 已写死 | 保留；后续如需清理另开任务 | 本人 |
 | Q-6 | Boss 血条无真实运行时消费者 | Boss 程序（`boss` 房 / 行为 / 配置）属 IT-001 遗留，IT-003 不实现；血条显示规则（存活敌人中首个 `EnemyId` 以 `enemy.boss_` 开头者）无法在真实 run 触发，验收以桩数据 / 编辑截图验证（§9.4 UI-AC4） | S4 已按 §9.3.2.1 规格实现（2026-12-29）；桩数据验证；真实运行时随 Boss 程序后续轮次 | 本人 |
-| Q-7 | XP 分段条按比例裁切观感 | `ui_hud_bar_fill_xp` 为 4 段非等距分隔条（暗分隔 x≈7/19/28/52），按比例裁宽并拉伸到内腔宽后分隔线变宽（约 3.5×）、裁切点可能落在分隔线附近 | S4 已按 §9.3.2 规则实现（2026-12-29）；S6 截图人工确认观感；不作为阻塞项 | 本人 |
+| Q-7 | XP 分段条按比例裁切观感（已解决） | 旧问题：`ui_hud_bar_fill_xp` 为 4 段非等距分隔条（暗分隔 x≈7/19/28/52），按比例裁宽并拉伸到内腔宽后分隔线变宽（约 3.5×）、裁切点可能落在分隔线附近 | 2026-12-30 IT-004 S2 方案 1 已解决：`ui_hud_bar_fill_xp` 改 4 个等宽 16 px 段（1 px 暗分隔，段内列向平坦），目标内腔 `(21, 44, 223, 7)` 按 16 px 段 1:1 平铺、按整段数裁切（裁切只落段间），不再拉伸分隔列（§9.3.2）；S4 已落盘（2026-12-30）：`ui_hud_bar_fill_xp` 重出为 4 个等宽 16 px 段（AC-A18 实测 `ui_mid_ok= 10`、`ui_quality= 1`，证据 `.cache/evidence/IT-004/acceptance-assets.txt`）；观感复核归 S6 QA 视觉录帧（§9.4 UI-AC5） | 本人 |
 | Q-8 | 门嵌墙口径（已拍板） | 门贴图画布中心对齐 `exit + (4, 0)`（代码右移 4 px），可见门框 x 约 876..932、右缘嵌入右墙 4 px；进入判定仍 RG-4（`doorRadius` 32）不变；门贴图为四边闭合方环、无西侧缺口，本轮不改贴图，以「门框右缘嵌入右墙 + 门洞朝西（朝房间内）」位置口径表达 | 2026-12-29 用户 S2 拍板（代码右移 4 px），S4 已按规格实现（2026-12-29）；贴图形态如需缺口另开任务；2026-12-30 第 9 轮场景重做：门重做为 32 × 64 俯视 T1 双开滑门，绘制位置改为 `x = exit.x + 28`、`y = exit.y - 32`（占满右墙带 928–959），旧 `exit + (4, 0)` 口径作废，RG-4 判定不变（见 Q-11） | 本人 |
 | Q-9 | 白闪 body 蒙版为近似实现（S5 F-01） | 白闪叠层 body 蒙版为「形态学 + 颜色」近似启发式，与 3.1.0「仅覆盖 body 像素 / 排除 2 圈发光环 / 保留 1 px 外轮廓」有可测偏差：发光环误覆 0.2–7.8% opaque（峰值 `enemy_a_hit_ne_01` 107 px = 7.75%）、body 漏覆 0.8–9.3% body（峰值 `enemy_b_hit_ne_01` 99 px = 9.3%）、Boss 腐蚀深度曾为 e4（比常规敌人多剥 1 px）、body 最外 1 px 外轮廓被覆盖；数值判据（阴影 0 覆盖、蒙版面积 57–77%、对比度 ≥ 5.8）达标 | 2026-12-29 用户裁定「接受近似，修正口径与注释」：已按近似 body 蒙版（含误差范围）口径修订 `art/ART.md` 3.2.0 §2.7 与 `docs/design/enemy-hurt.md` 0.5.1（发光环误覆 ≤8% opaque、body 漏覆 ≤10% body、阴影 0 覆盖、蒙版面积 57–77%、对比度 ≥ 5.8、α 0.35；Boss 与常规敌人腐蚀深度统一 1 圈 e3）；代码注释与 `main.gd` e3 统一由 S6 返工实现轮次修正 | 本人 |
 | Q-10 | S6 用户视觉反馈返工待复看确认（可选登记） | 用户 2026-12-29 看 S6 截图后提出 4 点：背景需赛博街道（车 / 建筑）、buff 图标太小、商店界面文字与武器间大横条样式、商人需动画；本轮按 3.2.0 / 0.7.0 设计口径返工（street 5 张 tile 重出 + 街道道具 3 张、buff 点显示 64×64、`ui_shop_row` 新样式 + 商品行 300 × 16、商人 4 帧 idle），素材已落盘（S4 返工，2026-12-29）、代码待接入 | S4 返工已落盘（2026-12-29）：素材 466 张已落盘（6 张新增 + street 5 张 tile 与 `ui_shop_row` 重出）、AC-A1~A15 全 PASS；代码接入与实机后由 S6 复看确认 | 本人 |
 | Q-11 | 背景 / 门 / 街车重做（第 9 轮概念定稿） | 用户 2026-12-30 确认背景风格定稿：**A 简洁夜城** + 6 座俯视楼 + 6 种俯视车 + S 弯街道 + 俯视红绿灯 + 立体底商墙带 + **T1 双开滑门（俯视、贴右墙带）**；要求「废弃现在的背景、门和街道上的车（重做）」：street 改单张场景整图 `Scenes/scene_street_01.png`（960 × 540、RGBA alpha 全 255，`art/scripts/draw_scene_street.py`）、门 4 张重做为 32 × 64 俯视 T1 双开滑门（位置 `x = exit.x + 28`、`y = exit.y - 32`）、street 旧 5 张 `tile_street_*` 与 `Props/prop_street_*` 3 张废止（历史保留、不再渲染、仍计入总数）；subway 5 张不变；总数 466 → 467 | 设计口径已写入 `art/ART.md` 3.3.0 与本契约 0.8.0（§8.3 / §8.5 / §12 AC-A16）；S4 已落盘（2026-12-30，场景搭建）：素材 467 张已落盘（`scene_street_01.png` + 4 张 32 × 64 俯视门）、AC-A1~A16 全 PASS（`scene_ok= 1`、`door_top_ok= 4`、`png_files= 467`、`canvas_bad= 0`）；证据 `.cache/evidence/IT-003/acceptance-assets-scene.txt`；代码接入与实机后由 S6 复看确认；2026-12-30 第 2 轮场景搭建（见 Q-12）：street 整图改为不含楼 / 车的基础街景 + 18 个独立楼 / 车道具（每房间按 `RoomId` 随机布局），旧「6 楼 / 6 车烘焙进整图」口径作废 | 本人 |
 | Q-12 | S6 复看反馈：楼 / 车每房间随机位置 + 人物影子调整（2026-12-30） | 用户 2026-12-30 看场景搭建截图反馈：「场景效果不错；希望每个场景中车的位置和建筑的位置都是随机的；人的影子有点突兀（需要调整）。」：street 整图拆为**基础街景** `Scenes/scene_street_01.png`（移除 6 楼 / 6 车，门位留墙带）+ **18 个独立楼 / 车道具**（楼 6 + 车 12，每房间按 `RoomId` 确定性伪随机布局：楼 6 座 6 型各 1、x ∈ [40, 876]、顶部 y ∈ [44, 64]、间距 ≥ 12 px、底边 + 阴影 ≤ 195；车 6 辆 6 型、x ∈ [72, 720]、y ∈ 208..420、避让斑马线 x 788..852 / 停止线 / 红绿灯 / 门区 x ≥ 740、朝向随机左 / 右）；人物脚底阴影改外圈 `#161d2b` / 内芯 `#10151d`，64 帧 `(20,48)-(43,54)`、Boss `(40,96)-(87,110)`（408 帧重出）；玩家接触半径提示圆填充透明度 0.25 → 0.10；素材总数 467 → 482 | 设计口径已写入 `art/ART.md` 3.4.0 与本契约 0.9.0（§8.4 / §8.5 / §12 AC-A17）；S4 已落盘（场景第 2 轮，2026-12-30）：素材 482 张已落盘（18 个独立楼 / 车道具 + 基础街景）、AC-A1~A17 全 PASS（`props_ok= 18`、`scene_ok= 1`、`door_top_ok= 4`、`png_files= 482`、`canvas_bad= 0`）；证据 `.cache/evidence/IT-003/acceptance-assets-scene2.txt`；代码接入与实机后由 S6 复看确认 | 本人 |
 | Q-13 | 白闪近似蒙版面积包络收尾裁到 body（S6 R-11 / S5 F-1） | `client/main.gd` 白闪面积包络收尾（>77% 时按行序裁 glow 色蒙版像素）在 9 帧 `enemy_boss_c1` 实际裁掉 **335 px** 内部 body 像素（颜色 `#5c268c` / `#9d4edd`，与 Boss 本体同色；因 e3 已剔除全部发光环像素，蒙版内发光色即 body）；裁后数值均在容差内：body 漏覆 1.22–2.44%（max 2.44% ≤10%）、阴影 0 覆盖、蒙版面积 60.10–77.00%、发光环误覆 ≤7.94%、对比度 5.831 均达标 | 用户 2026-12-30 裁定：接受该偏差并登记（保留面积包络收尾 clamp；QA 改判通过后进入 S7）；处置：保留 clamp；Boss 程序后续迭代可复核 | 本人 |
+| Q-14 | 字体许可登记（Fusion Pixel 12px Proportional zh_hans） | 字体名：Fusion Pixel 12px Proportional zh_hans（开源像素中文字体）；版本：2026.11.10（GitHub Release tag，资产包 `fusion-pixel-font-12px-proportional-ttf-v2026.11.10.zip`）；来源 URL：https://github.com/TakWolf/fusion-pixel-font ；许可：字体 OFL-1.1（上游 `LICENSE-OFL`）、构建程序 MIT（上游 `LICENSE-MIT`）；OFL-1.1 文本随附路径：`client/Fonts/LICENSE-OFL.txt`（MIT 文本 `client/Fonts/LICENSE-MIT.txt`）；字体文件路径：`client/Fonts/fusion-pixel-12px-proportional-zh_hans.ttf` | 2026-12-30 用户拍板引入开源像素中文字体（OFL-1.1 / MIT，许可文本随附）；S2 登记，S4 已落盘（2026-12-30）：`client/Fonts/fusion-pixel-12px-proportional-zh_hans.ttf`（7316996 字节）+ `LICENSE-OFL.txt`（含 `SIL OPEN FONT LICENSE`）+ `LICENSE-MIT.txt`（含 `MIT`）齐全，Godot 导入新增 `client/Fonts/fusion-pixel-12px-proportional-zh_hans.ttf.import`；`client/main.gd` 以 `FontFile` 加载（`antialiasing = NONE`） | 本人 |
+| Q-15 | 切角口径与 AC-A18 未检切角（S5 F-01） | 原口径写 12 张界面素材均四角 1 px 切角透明，实测 9 张框体类切角、3 张填充条（`ui_hud_bar_fill_hp` / `ui_hud_bar_fill_xp` / `ui_hud_boss_bar_fill`）全不透明（AC-A18 要求填充条整宽列向平坦，与切角互斥）；AC-A18 命令只断言色数 / 色板 / 中段 / 填充列平坦，未检四角切角 | 已按 F-01 修订口径并登记：§9.2 新风格 / 质量口径补「9 张框体类四角 1 px 切角 + 3 张填充条全不透明」例外；`art/ART.md` 3.5.0 §3.1 / §6.2 / §7 #22 同步、质量断言第 4 条注明该例外；AC-A18 命令未改（不检切角） | 本人 |
 
 - 变更记录：0.5.0 → 0.6.0（IT-003，2026-12-29 S2 设计）：新增 §9.3 界面素材接入规格（HUD / Boss 血条 / 三选一 / 商店 / 结算的槽位、margins、填充与文字位置；12 张全部接入、无纯色矩形底板）与 §9.4 界面接入验收口径（UI-AC1~UI-AC5）；§2 / §6.2 手部武器旋转原点改为握把块中心（pistol / smg `(5, 10)`、shotgun `(5, 9.5)`）；§2 / §8.3 章节主题门画布中心改为 `exit + (4, 0)`（右移 4 px 嵌入右墙，进入判定仍 RG-4）；§12 验收 AC-A1 版本关键字改 3.1.0、新增 AC-A13 / AC-A14；§11 同步界面渲染接入口径（废止「界面渲染接入属后续程序实现」旧口径）；§13 新增 Q-6 ~ Q-8。素材张数仍 460 张，未增删文件。
 - 状态同步记录（2026-12-29，IT-003 S4 已落盘）：§9.2 / §9.3 / §9.4 / §11 / §12 状态文字同步为「S4 已实现 / 已落盘」并补实测值（AC-A1~A14 全 PASS、`ui_refs= 12`、`ui_dir_ref= 1`、`boss_bar_rule= 1`、`art_ver_310= 1`、`png_files= 460`、`missing_import= 0`、`canvas_bad= 0`；亮度 `wall_ok= 1` / `decor_ok= 1` / `neon_ok= 1` / `brightness_ok= 1`；证据 `.cache/evidence/IT-003/acceptance-assets.txt`）；Q-6 / Q-7 / Q-8 处置补「S4 已按规格实现」注记（结论不变）；规格、数值与验收命令语义未改，版本保持 0.6.0。
@@ -525,3 +590,7 @@ python -c "from PIL import Image; import os; d='client/Art/Sprites/Props/'; pm={
 - 变更记录：0.8.0 → 0.9.0（IT-003 第 2 轮场景搭建，2026-12-30，设计口径，待落盘）：§2 资产总表总数 467 → 482，街道道具行改 18 张（楼 6 + 车 12）、场景整图行改基础街景（不含楼 / 车）；§8.4 重写为 18 个独立楼 / 车道具（画布 / 本体 / 阴影扩展 / 配色 / 阴影色 `#10151d` / 左向 `_left` 规则，旧 3 张同名覆盖为新版 + 新增 15 张）；§8.5 改基础街景 + 每房间按 `RoomId` 随机布局（楼 / 车边界 / 避让 / 朝向 / 层级）与验收；§10 新增 `prop_street_car_<NN>_left.png` 与 18 道具命名；§11 同步；§12 验收更新至 482（AC-A1 `art_ver_340`、AC-A2 `total_482`、AC-A3 / A11 / A12 482、AC-A13 `ui_ver_090`、AC-A15 改 `merchant_frames= 4`、新增 AC-A17 `props_ok= 18`）；§13 新增 Q-12，Q-11 处置同步；引用同步 `art/ART.md` 3.4.0。
 - 状态同步记录（2026-12-30，IT-003 第 2 轮场景搭建设计）：§1 / §2 / §8.4 / §8.5 / §10 / §11 / §12 / §13 状态文字同步为「3.4.0 / 0.9.0 设计口径，待落盘」；§12 验收预期值更新为 482 并新增 AC-A17；规格、数值与既有验收命令语义除版本关键字、总数与道具画布外未改；版本 0.8.0 → 0.9.0。
 - 状态同步记录（2026-12-30，IT-003 场景第 2 轮已落盘）：§1 / §2 / §8.4 / §8.5 / §11 / §12 状态文字同步为「已落盘（场景第 2 轮，2026-12-30）」并补实测值（`png_files= 482`、`missing_import= 0`、`canvas_checked= 482`、`canvas_bad= 0`、`rgba_ok= 482`、`alpha_binary_ok= 482`、`nonempty= 482`、`props_ok= 18`、`scene_ok= 1`、`door_top_ok= 4`；Godot 导入 exit 0，reimport 427 步，新增 `.import` 15 个：`Props/` 新增 15 张；`check_art_metrics.py` exit 0 五项全 1；证据 `.cache/evidence/IT-003/acceptance-assets-scene2.txt`）；Q-12 处置补「S4 已落盘（场景第 2 轮，2026-12-30）」；规格、数值与验收命令语义未改，版本保持 0.9.0。
+- 变更记录：0.9.0 → 1.0.0（IT-004 S2 设计，2026-12-30）：按用户 2026-12-30 确认的方案 1「冷青 · 克制工艺风」重写 §9（IT-003 旧布局 / 旧 margins / 旧配色口径作废，允许调整四页面布局尺寸）：§9.2 12 张 UI 素材画布不变（128×16、64×8 ×3、160×16、96×128、16×16、160×128、128×16、128×96、128×32 ×2），新风格 = 方案 1 十色色板（`#0a0e14` `#141b25` `#1d2836` `#24313f` `#4fd6de` `#7d95a8` `#e3c98f` `#e6eef3` `#39ff88` `#ff3b5c`）+ 程序化 PIL（`art/scripts/draw_ui_*.py`）+ 硬边无抗锯齿 + 透明角 1 px 切角，新增 UI 素材质量口径（色数 ≤10 且属色板、九宫格 / 三段中段 1 列唯一、二值 alpha）；§9.3 按新布局写死四页面坐标 / 尺寸 / margins / hex 颜色 / 文案 / 字号：HUD 槽 `(16,16,240,16)` / `(16,40,240,16)`、内腔 `(21,20,223,7)` / `(21,44,223,7)`、HP 文字 `(264,29)` 14、XP 文字 `(264,53)` 12、Boss 条 `(400,16,160,16)` 内腔 `(414,20,132,7)`、金币 / 武器行与技能 / buff 行与房间行；三选一卡片 240×248 x=96/360/624 y=176、徽标 32×32 `(card.x+8, card.y+8)`、技能图标 96×96 `(card.x+72, card.y+16)`、分隔线 y+120、标题居中 `(480,96)` 22；商店四段式面板 `(224,104,512,336)`、标题栏 Merchant + 硬币金币 `124`、2 张商品卡 464×80 y=168/256、升级卡 464×48 y=352、键帽提示栏 y=410..427 基线 426、已装备标签 132×24、价格牌 72×32 / 64×24；结算面板 `(120,160,720,224)`、横幅 720×32、胜负字居中 `(480, box.y+80)` 34、统计行 `(480, box.y+112)` 14、提示行 `(480, box.y+160)` 16、底 32 px 装饰带；九宫格 margins 重定义（卡片 `L12 T12 R12 B12`、商店面板 `L24 T24 R24 B24`、商品卡 / 升级卡 `L12 T7 R12 B7`、结算面板 `L16 T16 R16 B40`、横幅 `端帽 L8 / R8`）；文字口径改为像素中文字体 Fusion Pixel 12px Proportional zh_hans（OFL-1.1 / MIT，字号按原值不变，`antialiasing = NONE`）；StockCount 容量口径（2 张商品卡，>2 不支持，需另开迭代）；§9.4 UI-AC1~UI-AC5 按新规格改写；§12.1 AC-A13 版本关键字改 1.0.0（`ui_ver_100`）与新 margins 字符串、AC-A1 版本关键字改 3.5.0（`art_ver_350`）、新增 AC-A18 UI 素材质量断言（`ui_quality= 1`）、AC-A8 / A11 / A12 计数保持（12 / 482）；§13 Q-7 更新为方案 1 已解决（XP 等宽 16 px 分段，裁切只落段间）、新增 Q-14 字体许可登记；§11 同步 IT-004 口径；引用同步 `art/ART.md` 3.5.0。
+- 状态同步记录（2026-12-30，IT-004 S4 已落盘）：§2 界面素材行 / §9.2 落盘状态 / §9.4 UI-AC1~UI-AC5 / §12 AC-A14、AC-A18 与现状实测行 / §13 Q-7、Q-14 状态文字同步为「已落盘 / 已实现（S4，2026-12-30）」并补实测值（Godot 导入 exit 0，reimport 13 步：12 张 `ui_*.png` + `fusion-pixel-12px-proportional-zh_hans.ttf`；12 个 `ui_*.png.import` 未变更，新增 `client/Fonts/fusion-pixel-12px-proportional-zh_hans.ttf.import`；AC-A1~A18 全 PASS：`art_ver_350= 1`、`total_482= 1`、`png_files= 482`、`missing_import= 0`、`canvas_checked= 482`、`canvas_bad= 0`、`rgba_ok= 482`、`alpha_binary_ok= 482`、`nonempty= 482`、`ui_ver_100= 1`、`ui_spec= 1`、`ui_margins= 1`、`boss_rule= 1`、`ui_refs= 12`、`ui_dir_ref= 1`、`boss_bar_rule= 1`、`ui_ok= 12`、`ui_colors_ok= 12`、`ui_palette_ok= 12`、`ui_mid_ok= 10`、`ui_quality= 1`；证据 `.cache/evidence/IT-004/acceptance-assets.txt`）；Q-7 / Q-14 处置补「S4 已落盘」注记（结论不变）；UI-AC3 / UI-AC4 / UI-AC5 的截图 / 桩数据 / 视觉确认归 S6 QA 视觉录帧（`.cache/shots/IT-004/`，待 S6）；规格语义、数值、版本号（1.0.0）与验收命令未改。
+
+- 状态同步记录（2026-12-30，IT-004 S5 P2 一致性修订）：按 S5 独立 Review F-01~F-04 修订两文档口径——§9.2 / §9.3.1 补透明角例外（9 张框体类四角 1 px 切角透明；3 张填充条 `ui_hud_bar_fill_hp` / `ui_hud_bar_fill_xp` / `ui_hud_boss_bar_fill` 全不透明、不做切角，AC-A18 要求整宽列向平坦）并新增 §13 Q-15；§9.3.4 副行句同步为「S4 已补只读接口 `StockLevel(int)` / `StockDamage(int)`（`client/CombatBridge.cs`）」并补非装备槽位语义（等级按 1、伤害取 `levels[0].damage`）；§9.3.4 键帽宽示例值按「字宽 + 8 px」与 Fusion Pixel 实测改为 `1` / `2` 15 px、`U` / `E` 16 px、`Esc` 30 px（提示栏总宽约 278 px、右缘约 526 ≤ 712）；`art/ART.md` 3.5.0 同步 XP 段间分隔色 `#0a0e14`、透明角例外与质量断言第 4 条；复跑 AC-A1 / AC-A13 / AC-A18 全绿（`art_ver_350= 1`、`ui_ver_100= 1`、`ui_margins= 1`、`ui_quality= 1`）；规格语义、数值、版本号（1.0.0）与验收命令未改。

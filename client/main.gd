@@ -1,5 +1,5 @@
 extends Node2D
-## Roguelike scene (docs/design/roguelike-core.md, docs/design/roguelike-assets.md 0.9.0, art/ART.md 3.4.0).
+## Roguelike scene (docs/design/roguelike-core.md, docs/design/roguelike-assets.md 1.0.0, art/ART.md 3.5.0).
 ## Draws the street scene image (Scenes/scene_street_01.png) plus 6 randomized buildings and 6 cars (per-RoomId
 ## deterministic layout) or the subway tiled room (ground / decor / walls), the chapter theme door (32 x 64
 ## top-down T1 sliding door at exit.x + 28), the 8-direction animated player, enemies and Boss, the hand
@@ -19,7 +19,7 @@ const BULLET_RADIUS := 4.0
 const PLAYER_DRAW_RADIUS := 10.0
 const BUFF_POINT_DRAW_SIZE := 64.0  # 32 x 32 icon drawn at 2x nearest (art/ART.md 3.2.0 §3).
 const MERCHANT_DRAW_SIZE := 96.0
-const CARD_SIZE := Vector2(200.0, 250.0)
+const CARD_SIZE := Vector2(240.0, 248.0)
 const CARD_GAP := 24.0
 
 # Sprite paths (ART.md 3.0.0): 8-direction actor frames, legacy aliases kept for missing-frame fallback.
@@ -78,7 +78,7 @@ const PROP_CAR_SIZE := Vector2(72.0, 40.0)
 const MERCHANT_IDLE_PATH := "res://Art/Sprites/merchant_idle_%02d.png"
 const MERCHANT_IDLE_FALLBACK_PATH := "res://Art/Sprites/merchant_idle_01.png"
 
-# UI textures (docs/design/roguelike-assets.md 0.7.0 §9.3): all 12 UI sprites live under res://Art/Sprites/UI/.
+# UI textures (docs/design/roguelike-assets.md 1.0.0 §9.2): all 12 UI sprites live under res://Art/Sprites/UI/.
 const UI_HUD_BAR_FRAME_PATH := "res://Art/Sprites/UI/ui_hud_bar_frame.png"
 const UI_HUD_BAR_FILL_HP_PATH := "res://Art/Sprites/UI/ui_hud_bar_fill_hp.png"
 const UI_HUD_BAR_FILL_XP_PATH := "res://Art/Sprites/UI/ui_hud_bar_fill_xp.png"
@@ -92,23 +92,53 @@ const UI_END_PANEL_PATH := "res://Art/Sprites/UI/ui_end_panel.png"
 const UI_END_BANNER_VICTORY_PATH := "res://Art/Sprites/UI/ui_end_banner_victory.png"
 const UI_END_BANNER_DEFEAT_PATH := "res://Art/Sprites/UI/ui_end_banner_defeat.png"
 
-# UI layout (docs/design/roguelike-assets.md 0.7.0 §9.3): slot rects, inner cavities and panel rects.
-# HUD HP slot (12, 12, 240, 16), XP slot (12, 34, 240, 16); frame 3-slice left cap 5 / right cap 12, height 16 1:1;
-# inner cavities (17, 16, 223, 7) and (17, 38, 223, 7). Boss bar frame 1:1 at (400, 12, 160, 16), inner (414, 17, 130, 3).
-const HUD_HP_SLOT := Rect2(12.0, 12.0, 240.0, 16.0)
-const HUD_XP_SLOT := Rect2(12.0, 34.0, 240.0, 16.0)
-const HUD_HP_INNER := Rect2(17.0, 16.0, 223.0, 7.0)
-const HUD_XP_INNER := Rect2(17.0, 38.0, 223.0, 7.0)
+# UI font (docs/design/roguelike-assets.md 1.0.0 §9.3, art/ART.md 3.5.0 §3.2): Fusion Pixel 12 px Proportional
+# zh_hans loaded as a FontFile with antialiasing = NONE; nominal font sizes are unchanged.
+const UI_FONT_PATH := "res://Fonts/fusion-pixel-12px-proportional-zh_hans.ttf"
+
+# UI palette (docs/design/roguelike-assets.md 1.0.0 §9.3.1): plan-1 ten-colour palette (hard-edged, no
+# gradients / translucency; every text and widget draw call uses these colours, the 12 ui_* textures too).
+const UI_COLOR_BG := Color8(10, 14, 20)        # #0a0e14 deepest background / empty slots / chips
+const UI_COLOR_LINE := Color8(36, 49, 63)      # #24313f hairlines / separators / dots / brackets
+const UI_COLOR_ACCENT := Color8(79, 214, 222)  # #4fd6de main accent / equipped outline / diamond
+const UI_COLOR_SUB := Color8(125, 149, 168)    # #7d95a8 secondary text / keycap outline / brackets
+const UI_COLOR_WARM := Color8(227, 201, 143)   # #e3c98f titles / gold / coins / price chips
+const UI_COLOR_TEXT := Color8(230, 238, 243)   # #e6eef3 primary text
+const UI_COLOR_GREEN := Color8(57, 255, 136)   # #39ff88 victory
+const UI_COLOR_RED := Color8(255, 59, 92)      # #ff3b5c defeat
+
+# UI layout (docs/design/roguelike-assets.md 1.0.0 §9.3): HUD slots (16, 16, 240, 16) / (16, 40, 240, 16),
+# 3-slice caps 5 / 12, inner cavities (21, 20, 223, 7) / (21, 44, 223, 7); boss frame (400, 16, 160, 16)
+# 1:1, inner (414, 20, 132, 7).
+const HUD_HP_SLOT := Rect2(16.0, 16.0, 240.0, 16.0)
+const HUD_XP_SLOT := Rect2(16.0, 40.0, 240.0, 16.0)
+const HUD_HP_INNER := Rect2(21.0, 20.0, 223.0, 7.0)
+const HUD_XP_INNER := Rect2(21.0, 44.0, 223.0, 7.0)
 const HUD_BAR_CAP_LEFT := 5.0
 const HUD_BAR_CAP_RIGHT := 12.0
-const HUD_BOSS_BAR_RECT := Rect2(400.0, 12.0, 160.0, 16.0)
-const HUD_BOSS_INNER := Rect2(414.0, 17.0, 130.0, 3.0)
-# Shop panel (220, 100, 520, 340); shop row 3-slice 300 x 16, caps L6 / R8, first row (240, 164, 300, 16).
-# End panel (240, 160, 480, 220); outcome banner 3-slice 480 x 32 at (240, 160, 480, 32).
-const SHOP_PANEL_RECT := Rect2(220.0, 100.0, 520.0, 340.0)
-const SHOP_ROW_SIZE := Vector2(300.0, 16.0)
-const END_PANEL_RECT := Rect2(240.0, 160.0, 480.0, 220.0)
-const END_BANNER_SIZE := Vector2(480.0, 32.0)
+const HUD_BOSS_BAR_RECT := Rect2(400.0, 16.0, 160.0, 16.0)
+const HUD_BOSS_INNER := Rect2(414.0, 20.0, 132.0, 7.0)
+const HUD_XP_SEGMENT := 16.0
+const HUD_XP_SEGMENT_COUNT := 14
+# Choice cards: 3 x 240 x 248 at x = 96 / 360 / 624, y = 176; 9-slice margins L12 T12 R12 B12.
+const CHOICE_CARD_MARGIN := 12.0
+# Shop panel (224, 104, 512, 336) 9-slice L24 T24 R24 B24; product cards 464 x 80 at (248, 168 / 256),
+# upgrade card 464 x 48 at (248, 352); ui_shop_row 9-slice margins L12 T7 R12 B7.
+const SHOP_PANEL_RECT := Rect2(224.0, 104.0, 512.0, 336.0)
+const SHOP_PANEL_MARGIN := 24.0
+const SHOP_CARD_X := 248.0
+const SHOP_CARD_TOP := 168.0
+const SHOP_CARD_WIDTH := 464.0
+const SHOP_CARD_HEIGHT := 80.0
+const SHOP_CARD_STEP := 88.0
+const SHOP_CARD_SLOTS := 2
+const SHOP_ROW_MARGIN_LEFT := 12.0
+const SHOP_ROW_MARGIN_TOP := 7.0
+const SHOP_UPGRADE_Y := 352.0
+const SHOP_UPGRADE_HEIGHT := 48.0
+# End panel (120, 160, 720, 224) 9-slice L16 T16 R16 B40; outcome banner (120, 160, 720, 32) caps L8 / R8.
+const END_PANEL_RECT := Rect2(120.0, 160.0, 720.0, 224.0)
+const END_BANNER_SIZE := Vector2(720.0, 32.0)
 
 # Frame cadence (ART.md 2.4): idle 2 frames x 400 ms, walk 4 frames x 100 ms, hit 3 frames x 40 ms.
 const PLAYER_IDLE_FRAME_MS := 400.0
@@ -172,9 +202,14 @@ func _ready() -> void:
 		print(summary)
 		get_tree().quit(0)
 		return
-	var system_font := SystemFont.new()
-	system_font.font_names = PackedStringArray(["Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "sans-serif"])
-	_font = system_font
+	var ui_font := FontFile.new()
+	var font_err := ui_font.load_dynamic_font(UI_FONT_PATH)
+	if font_err == OK:
+		ui_font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+		_font = ui_font
+	else:
+		push_warning("UI font missing: %s" % UI_FONT_PATH)
+		_font = ThemeDB.fallback_font
 	get_window().size = Vector2i(int(_bridge.call("MapWidth")), int(_bridge.call("MapHeight")))
 	_update_enemy_animation()
 	print("controls: WASD / arrows move, auto fire, 1/2/3 choose or buy, E merchant, U upgrade, R restart, Esc quit")
@@ -1055,7 +1090,7 @@ func _draw_world(_map_size: Vector2, theme: String) -> void:
 	_draw_bullets()
 	_draw_flash_overlays()
 
-# 9-slice / 3-slice UI drawing (docs/design/roguelike-assets.md 0.6.0 §9.3): caps stay 1:1, only the middle
+# 9-slice / 3-slice UI drawing (docs/design/roguelike-assets.md 1.0.0 §9.3): caps stay 1:1, only the middle
 # sections stretch. Pass top / bottom margins = 0 for a horizontal 3-slice; a missing texture draws nothing.
 func _draw_nine_slice(tex: Texture2D, rect: Rect2, margin_left: float, margin_top: float, margin_right: float, margin_bottom: float) -> void:
 	if tex == null:
@@ -1079,7 +1114,8 @@ func _draw_nine_slice(tex: Texture2D, rect: Rect2, margin_left: float, margin_to
 				continue
 			draw_texture_rect_region(tex, Rect2(dst_x[col], dst_y[row], dst_w[col], dst_h[row]), Rect2(src_x[col], src_y[row], src_w[col], src_h[row]))
 
-# HUD bar: 3-slice frame (left / right caps 1:1) then proportionally cropped fill inside the inner cavity.
+# HUD bar: 3-slice frame (left / right caps 1:1) then a proportionally cropped fill inside the inner cavity
+# (HP: source (0, 0, 64 * ratio, 7) -> target (21, 20, 223 * ratio, 7); the 8th source row is cropped off).
 func _draw_hud_bar(slot: Rect2, inner: Rect2, frame_path: String, fill_path: String, cap_left: float, cap_right: float, ratio: float) -> void:
 	_draw_nine_slice(_get_texture(frame_path), slot, cap_left, 0.0, cap_right, 0.0)
 	if ratio <= 0.0 or inner.size.x <= 0.0 or inner.size.y <= 0.0:
@@ -1091,7 +1127,29 @@ func _draw_hud_bar(slot: Rect2, inner: Rect2, frame_path: String, fill_path: Str
 	var src_h := minf(float(fill_tex.get_height()), inner.size.y)
 	draw_texture_rect_region(fill_tex, Rect2(inner.position.x, inner.position.y, inner.size.x * ratio, inner.size.y), Rect2(0.0, 0.0, src_w, src_h))
 
-# Boss bar (docs/design/roguelike-assets.md 0.6.0 §9.3.2.1): first alive enemy whose id starts with "enemy.boss_".
+# XP fill (docs/design/roguelike-assets.md 1.0.0 §9.3.2): 16 px segments tiled 1:1, never scaled:
+# n = clamp(round(ratio * 223 / 16), 0, 14), fw = min(223, n * 16); each tile copies the source
+# (0, 0, 16, 7) segment to (21 + k * 16, 44, 16, 7); the cut only falls on 16 px boundaries.
+func _draw_xp_fill(inner: Rect2, fill_path: String, ratio: float) -> void:
+	if ratio <= 0.0 or inner.size.x <= 0.0 or inner.size.y <= 0.0:
+		return
+	var fill_tex := _get_texture(fill_path)
+	if fill_tex == null:
+		return
+	var n := clampi(int(round(ratio * inner.size.x / HUD_XP_SEGMENT)), 0, HUD_XP_SEGMENT_COUNT)
+	if n <= 0:
+		return
+	var fw := minf(inner.size.x, float(n) * HUD_XP_SEGMENT)
+	var seg_h := minf(float(fill_tex.get_height()), inner.size.y)
+	for k in n:
+		var x := inner.position.x + float(k) * HUD_XP_SEGMENT
+		var w := minf(HUD_XP_SEGMENT, inner.position.x + fw - x)
+		if w <= 0.0:
+			break
+		draw_texture_rect_region(fill_tex, Rect2(x, inner.position.y, w, inner.size.y), Rect2(0.0, 0.0, w, seg_h))
+
+# Boss bar (docs/design/roguelike-assets.md 1.0.0 §9.3.2.1): first alive enemy whose id starts with
+# "enemy.boss_"; frame 1:1 at (400, 16, 160, 16), inner cavity (414, 20, 132, 7).
 func _draw_boss_bar() -> void:
 	var count := int(_bridge.call("EnemyCount"))
 	var boss_index := -1
@@ -1116,24 +1174,155 @@ func _draw_boss_bar() -> void:
 	var src_h := minf(float(fill_tex.get_height()), HUD_BOSS_INNER.size.y)
 	draw_texture_rect_region(fill_tex, Rect2(HUD_BOSS_INNER.position.x, HUD_BOSS_INNER.position.y, HUD_BOSS_INNER.size.x * ratio, HUD_BOSS_INNER.size.y), Rect2(0.0, 0.0, float(fill_tex.get_width()) * ratio, src_h))
 
+# ---------- UI text / widget helpers (IT-004 plan 1 ten-colour palette) ----------
+
+func _text_width(font: Font, text: String, font_size: int) -> float:
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+
+func _draw_centered_text(font: Font, center_x: float, baseline_y: float, text: String, font_size: int, color: Color) -> void:
+	var text_w := _text_width(font, text, font_size)
+	draw_string(font, Vector2(center_x - text_w * 0.5, baseline_y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+
+func _draw_right_text(font: Font, right_x: float, baseline_y: float, text: String, font_size: int, color: Color) -> void:
+	var text_w := _text_width(font, text, font_size)
+	draw_string(font, Vector2(right_x - text_w, baseline_y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+
+# Baseline y that vertically centres a text line on center_y (used by the 32 x 32 choice badge number).
+func _centered_baseline(font: Font, font_size: int, center_y: float) -> float:
+	return center_y + (font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5
+
+func _draw_diamond(center: Vector2, radius: int, color: Color) -> void:
+	for dy in range(-radius, radius + 1):
+		var half := radius - absi(dy)
+		draw_rect(Rect2(center.x - float(half), center.y + float(dy), float(half * 2 + 1), 1.0), color)
+
+func _draw_coin(top_left: Vector2) -> void:
+	# 7 x 7 diamond coin (rows 1 / 3 / 5 / 7 / 5 / 3 / 1) = diamond radius 3.
+	_draw_diamond(top_left + Vector2(3.0, 3.0), 3, UI_COLOR_WARM)
+
+func _draw_dot_row(x_start: float, x_end: float, y: float, color: Color) -> void:
+	var x := x_start
+	while x <= x_end:
+		draw_rect(Rect2(x, y, 2.0, 2.0), color)
+		x += 8.0
+
+func _draw_box_stroke(rect: Rect2, color: Color) -> void:
+	draw_rect(Rect2(rect.position.x, rect.position.y, rect.size.x, 1.0), color)
+	draw_rect(Rect2(rect.position.x, rect.position.y + rect.size.y - 1.0, rect.size.x, 1.0), color)
+	draw_rect(Rect2(rect.position.x, rect.position.y, 1.0, rect.size.y), color)
+	draw_rect(Rect2(rect.position.x + rect.size.x - 1.0, rect.position.y, 1.0, rect.size.y), color)
+
+# 1 px outline with the outer corner pixels cut (plan-1 1 px chamfer; equipped shop card overlay).
+func _draw_chamfer_stroke(rect: Rect2, color: Color) -> void:
+	draw_rect(Rect2(rect.position.x + 1.0, rect.position.y, rect.size.x - 2.0, 1.0), color)
+	draw_rect(Rect2(rect.position.x + 1.0, rect.position.y + rect.size.y - 1.0, rect.size.x - 2.0, 1.0), color)
+	draw_rect(Rect2(rect.position.x, rect.position.y + 1.0, 1.0, rect.size.y - 2.0), color)
+	draw_rect(Rect2(rect.position.x + rect.size.x - 1.0, rect.position.y + 1.0, 1.0, rect.size.y - 2.0), color)
+
+func _draw_corner_brackets(rect: Rect2, inset: float, length: float, color: Color) -> void:
+	var x0 := rect.position.x + inset
+	var y0 := rect.position.y + inset
+	var x1 := rect.position.x + rect.size.x - 1.0 - inset
+	var y1 := rect.position.y + rect.size.y - 1.0 - inset
+	draw_rect(Rect2(x0, y0, length, 1.0), color)
+	draw_rect(Rect2(x0, y0, 1.0, length), color)
+	draw_rect(Rect2(x1 - length + 1.0, y0, length, 1.0), color)
+	draw_rect(Rect2(x1, y0, 1.0, length), color)
+	draw_rect(Rect2(x0, y1, length, 1.0), color)
+	draw_rect(Rect2(x0, y1 - length + 1.0, 1.0, length), color)
+	draw_rect(Rect2(x1 - length + 1.0, y1, length, 1.0), color)
+	draw_rect(Rect2(x1, y1 - length + 1.0, 1.0, length), color)
+
+# Keycap: deep bg + 1 px #7d95a8 border + 1 px top #24313f line; 14 px text; width = text width + 8 px.
+func _draw_keycap(font: Font, x: float, y: float, height: float, label: String) -> float:
+	var width := _text_width(font, label, 14) + 8.0
+	draw_rect(Rect2(x, y, width, height), UI_COLOR_BG)
+	_draw_box_stroke(Rect2(x, y, width, height), UI_COLOR_SUB)
+	draw_rect(Rect2(x + 1.0, y + 1.0, width - 2.0, 1.0), UI_COLOR_LINE)
+	draw_string(font, Vector2(x + 4.0, y + height - 4.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UI_COLOR_TEXT)
+	return width
+
+# Price chip: deep bg + 1 px warm border; optional 7 x 7 coin at (x + 8, y + h / 2 - 4);
+# text right-aligned at (x + w - 9, y + h - 8) with 16 px warm type.
+func _draw_price_chip(font: Font, rect: Rect2, text: String, show_coin: bool) -> void:
+	draw_rect(rect, UI_COLOR_BG)
+	_draw_box_stroke(rect, UI_COLOR_WARM)
+	if show_coin:
+		_draw_coin(Vector2(rect.position.x + 8.0, rect.position.y + rect.size.y * 0.5 - 4.0))
+	_draw_right_text(font, rect.position.x + rect.size.x - 9.0, rect.position.y + rect.size.y - 8.0, text, 16, UI_COLOR_WARM)
+
+# Choice card skill icon frame: deep bg + 1 px line + inset-4 line + inset-4 corner brackets (#7d95a8, length 6).
+func _draw_icon_frame(rect: Rect2) -> void:
+	draw_rect(rect, UI_COLOR_BG)
+	_draw_box_stroke(rect, UI_COLOR_LINE)
+	_draw_box_stroke(rect.grow(-4.0), UI_COLOR_LINE)
+	_draw_corner_brackets(rect, 4.0, 6.0, UI_COLOR_SUB)
+
+# Shop product icon frame: deep bg + 1 px line + inset-2 corner brackets (#7d95a8, length 4).
+func _draw_weapon_icon_frame(rect: Rect2) -> void:
+	draw_rect(rect, UI_COLOR_BG)
+	_draw_box_stroke(rect, UI_COLOR_LINE)
+	_draw_corner_brackets(rect, 2.0, 4.0, UI_COLOR_SUB)
+
+# Word / CJK-aware greedy wrap measured with font.get_string_size; hard cap at max_lines.
+func _wrap_text_lines(font: Font, text: String, max_width: float, font_size: int, max_lines: int) -> PackedStringArray:
+	var lines := PackedStringArray()
+	if text == "":
+		return lines
+	for paragraph in text.split("\n"):
+		var tokens := PackedStringArray()
+		var ascii_token := ""
+		for i in paragraph.length():
+			var ch := paragraph.substr(i, 1)
+			var code := ch.unicode_at(0)
+			if code > 32 and code < 128:
+				ascii_token += ch
+				continue
+			if ascii_token != "":
+				tokens.append(ascii_token)
+				ascii_token = ""
+			tokens.append(ch)
+		if ascii_token != "":
+			tokens.append(ascii_token)
+		var line := ""
+		for token in tokens:
+			var candidate := line + token
+			if line != "" and _text_width(font, candidate, font_size) > max_width:
+				lines.append(line.strip_edges(false, true))
+				if lines.size() >= max_lines:
+					return lines
+				line = "" if token == " " else token
+			elif line != "" or token != " ":
+				line = candidate
+		if line != "":
+			lines.append(line.strip_edges(false, true))
+			if lines.size() >= max_lines:
+				return lines
+	return lines
+
 func _draw_hud(map_size: Vector2) -> void:
 	var font := _get_font()
 	var hp := int(_bridge.call("PlayerHp"))
 	var max_hp := int(_bridge.call("PlayerMaxHp"))
 	var hp_ratio := clampf(float(hp) / float(maxi(1, max_hp)), 0.0, 1.0)
 	_draw_hud_bar(HUD_HP_SLOT, HUD_HP_INNER, UI_HUD_BAR_FRAME_PATH, UI_HUD_BAR_FILL_HP_PATH, HUD_BAR_CAP_LEFT, HUD_BAR_CAP_RIGHT, hp_ratio)
-	draw_string(font, Vector2(18.0, 26.0), "HP %d/%d" % [hp, max_hp], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1.0, 1.0, 1.0))
+	# HP text sits outside the bar on the right: left baseline (264, 29), 14 px, #e6eef3.
+	draw_string(font, Vector2(264.0, 29.0), "HP %d/%d" % [hp, max_hp], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UI_COLOR_TEXT)
 
 	var xp := int(_bridge.call("Xp"))
 	var xp_need := int(_bridge.call("XpToNextLevel"))
 	var level := int(_bridge.call("Level"))
 	var xp_ratio := 0.0 if xp_need <= 0 else clampf(float(xp) / float(xp_need), 0.0, 1.0)
-	_draw_hud_bar(HUD_XP_SLOT, HUD_XP_INNER, UI_HUD_BAR_FRAME_PATH, UI_HUD_BAR_FILL_XP_PATH, HUD_BAR_CAP_LEFT, HUD_BAR_CAP_RIGHT, xp_ratio)
+	_draw_nine_slice(_get_texture(UI_HUD_BAR_FRAME_PATH), HUD_XP_SLOT, HUD_BAR_CAP_LEFT, 0.0, HUD_BAR_CAP_RIGHT, 0.0)
+	_draw_xp_fill(HUD_XP_INNER, UI_HUD_BAR_FILL_XP_PATH, xp_ratio)
 	var xp_text := "Lv %d  XP %d/%d" % [level, xp, xp_need] if xp_need > 0 else "Lv %d  XP MAX" % level
-	draw_string(font, Vector2(18.0, 46.0), xp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1.0, 1.0, 1.0))
+	# XP text: left baseline (264, 53), 12 px, #4fd6de.
+	draw_string(font, Vector2(264.0, 53.0), xp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UI_COLOR_ACCENT)
 
 	_draw_boss_bar()
 
+	# Gold / weapon line: 5 x 5 warm diamond, centre (18, 70) + text baseline (24, 80), 15 px, #e3c98f.
+	_draw_diamond(Vector2(18.0, 70.0), 2, UI_COLOR_WARM)
 	var gold := int(_bridge.call("Gold"))
 	var weapon_line := "Gold %d   %s Lv %d/%d" % [
 		gold,
@@ -1141,8 +1330,9 @@ func _draw_hud(map_size: Vector2) -> void:
 		int(_bridge.call("WeaponLevel")),
 		int(_bridge.call("WeaponMaxLevel")),
 	]
-	draw_string(font, Vector2(12.0, 70.0), weapon_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.85, 0.4))
+	draw_string(font, Vector2(24.0, 80.0), weapon_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UI_COLOR_WARM)
 
+	# Room line: left baseline (16, 528), 13 px, #e6eef3.
 	var room_line := "Ch %d  Room %d  %s  [%s]  %s  %d ms" % [
 		int(_bridge.call("ChapterIndex")) + 1,
 		int(_bridge.call("RoomIndex")) + 1,
@@ -1151,15 +1341,16 @@ func _draw_hud(map_size: Vector2) -> void:
 		"CLEARED" if bool(_bridge.call("RoomCleared")) else "FIGHT",
 		int(_bridge.call("ElapsedMs")),
 	]
-	draw_string(font, Vector2(12.0, map_size.y - 14.0), room_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.8, 0.85, 0.95))
+	draw_string(font, Vector2(16.0, 528.0), room_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI_COLOR_TEXT)
 
+	# Owned skills / buffs line: left baseline (16, 504), 12 px, #7d95a8; only when something is owned.
 	var owned := PackedStringArray()
 	for i in int(_bridge.call("OwnedSkillCount")):
 		owned.append("%s x%d" % [str(_bridge.call("OwnedSkillName", i)), int(_bridge.call("OwnedSkillStacks", i))])
 	for i in int(_bridge.call("OwnedBuffCount")):
 		owned.append("[buff] %s x%d" % [str(_bridge.call("OwnedBuffName", i)), int(_bridge.call("OwnedBuffStacks", i))])
 	if owned.size() > 0:
-		draw_string(font, Vector2(12.0, map_size.y - 34.0), ", ".join(owned), HORIZONTAL_ALIGNMENT_LEFT, map_size.x - 24.0, 12, Color(0.75, 0.85, 1.0))
+		draw_string(font, Vector2(16.0, 504.0), ", ".join(owned), HORIZONTAL_ALIGNMENT_LEFT, map_size.x - 32.0, 12, UI_COLOR_SUB)
 
 func _draw_choice_ui(map_size: Vector2) -> void:
 	var count := int(_bridge.call("ChoiceCount"))
@@ -1167,7 +1358,13 @@ func _draw_choice_ui(map_size: Vector2) -> void:
 		return
 	var font := _get_font()
 	draw_rect(Rect2(Vector2.ZERO, map_size), Color(0.0, 0.0, 0.0, 0.55))
-	draw_string(font, Vector2(map_size.x * 0.5 - 150.0, 92.0), "Level Up! Choose a skill  [1-%d]" % count, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1.0, 0.92, 0.6))
+	# Title: centred baseline (480, 96), 22 px, #e3c98f; 5 x 5 warm diamonds at y = 88, x = 480 +/- (w / 2 + 18).
+	var title := "Level Up! Choose a skill  [1-%d]" % count
+	var title_w := _text_width(font, title, 22)
+	_draw_centered_text(font, 480.0, 96.0, title, 22, UI_COLOR_WARM)
+	_draw_diamond(Vector2(480.0 - title_w * 0.5 - 18.0, 88.0), 2, UI_COLOR_WARM)
+	_draw_diamond(Vector2(480.0 + title_w * 0.5 + 18.0, 88.0), 2, UI_COLOR_WARM)
+	# Cards: 240 x 248 at x = 96 / 360 / 624 (start_x = (960 - total_w) / 2, gap 24), y = 176.
 	var total_w := CARD_SIZE.x * count + CARD_GAP * (count - 1)
 	var start_x := (map_size.x - total_w) * 0.5
 	var top_y := (map_size.y - CARD_SIZE.y) * 0.5 + 30.0
@@ -1175,25 +1372,31 @@ func _draw_choice_ui(map_size: Vector2) -> void:
 	var badge_tex := _get_texture(UI_CHOICE_BADGE_PATH)
 	for i in count:
 		var rect := Rect2(start_x + i * (CARD_SIZE.x + CARD_GAP), top_y, CARD_SIZE.x, CARD_SIZE.y)
-		# Card 9-slice: margins L19 T21 R19 B14 (middle 58 x 93 -> 162 x 215).
-		_draw_nine_slice(card_tex, rect, 19.0, 21.0, 19.0, 14.0)
-		# Badge 16 x 16 drawn at an exact 2x integer scale in the 32 x 32 slot at (+8, +8).
+		# Card 9-slice: margins L12 T12 R12 B12 (middle 72 x 104 -> 216 x 224).
+		_draw_nine_slice(card_tex, rect, CHOICE_CARD_MARGIN, CHOICE_CARD_MARGIN, CHOICE_CARD_MARGIN, CHOICE_CARD_MARGIN)
+		# Badge 16 x 16 at an exact 2x integer scale in the 32 x 32 slot at (+8, +8).
 		if badge_tex != null:
 			draw_texture_rect(badge_tex, Rect2(rect.position + Vector2(8.0, 8.0), Vector2(32.0, 32.0)), false)
 		var number_text := str(i + 1)
-		var number_w := font.get_string_size(number_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-		draw_string(font, Vector2(rect.position.x + 24.0 - number_w * 0.5, rect.position.y + 30.0), number_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.1, 0.1, 0.1))
+		_draw_centered_text(font, rect.position.x + 24.0, _centered_baseline(font, 18, rect.position.y + 24.0), number_text, 18, UI_COLOR_WARM)
+		# Skill icon frame 96 x 96 at (+72, +16) with the 32 x 32 icon drawn at 3x nearest on top.
+		var icon_rect := Rect2(rect.position + Vector2(72.0, 16.0), Vector2(96.0, 96.0))
+		_draw_icon_frame(icon_rect)
 		var icon := _get_texture(str(_bridge.call("ChoiceSkillIcon", i)))
 		if icon != null:
-			draw_texture_rect(icon, Rect2(rect.position + Vector2(58.0, 16.0), Vector2(88.0, 88.0)), false)
-		draw_string(font, rect.position + Vector2(12.0, 130.0), str(_bridge.call("ChoiceSkillName", i)), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 24.0, 18, Color(1.0, 1.0, 1.0))
+			draw_texture_rect(icon, icon_rect, false)
+		# Separator: y = card.y + 120, x = card.x + 16 .. card.x + 223 (208 px), 1 px #24313f.
+		draw_rect(Rect2(rect.position.x + 16.0, rect.position.y + 120.0, 208.0, 1.0), UI_COLOR_LINE)
+		draw_string(font, rect.position + Vector2(16.0, 144.0), str(_bridge.call("ChoiceSkillName", i)), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UI_COLOR_TEXT)
 		var stack_text := "Stacks %d/%d  %s" % [
 			int(_bridge.call("ChoiceSkillStacks", i)),
 			int(_bridge.call("ChoiceSkillMaxStacks", i)),
 			str(_bridge.call("ChoiceSkillFamily", i)),
 		]
-		draw_string(font, rect.position + Vector2(12.0, 154.0), stack_text, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 24.0, 12, Color(0.7, 0.8, 0.95))
-		draw_multiline_string(font, rect.position + Vector2(12.0, 176.0), str(_bridge.call("ChoiceSkillDesc", i)), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 24.0, 13, 3, Color(0.85, 0.88, 0.92))
+		draw_string(font, rect.position + Vector2(16.0, 164.0), stack_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UI_COLOR_SUB)
+		var desc_lines := _wrap_text_lines(font, str(_bridge.call("ChoiceSkillDesc", i)), rect.size.x - 32.0, 13, 3)
+		for k in desc_lines.size():
+			draw_string(font, rect.position + Vector2(16.0, 192.0 + float(k) * 16.0), desc_lines[k], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI_COLOR_TEXT)
 
 func _draw_merchant_ui(map_size: Vector2) -> void:
 	if not bool(_bridge.call("MerchantOpen")):
@@ -1201,36 +1404,83 @@ func _draw_merchant_ui(map_size: Vector2) -> void:
 	var font := _get_font()
 	draw_rect(Rect2(Vector2.ZERO, map_size), Color(0.0, 0.0, 0.0, 0.5))
 	var panel := SHOP_PANEL_RECT
-	# Shop panel 9-slice: margins L28 T28 R29 B28 (middle 103 x 72 -> 463 x 284).
-	_draw_nine_slice(_get_texture(UI_SHOP_PANEL_PATH), panel, 28.0, 28.0, 29.0, 28.0)
-	draw_string(font, panel.position + Vector2(28.0, 46.0), "Merchant  (Gold %d)" % int(_bridge.call("Gold")), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1.0, 0.92, 0.6))
+	# Shop panel 9-slice: margins L24 T24 R24 B24 (middle 112 x 80 -> 464 x 288).
+	_draw_nine_slice(_get_texture(UI_SHOP_PANEL_PATH), panel, SHOP_PANEL_MARGIN, SHOP_PANEL_MARGIN, SHOP_PANEL_MARGIN, SHOP_PANEL_MARGIN)
+
+	# Title bar: Merchant baseline (248, 136), 20 px; 7 x 7 coin at (654, 124); gold right-aligned (712, 136), 16 px.
+	draw_string(font, Vector2(248.0, 136.0), "Merchant", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UI_COLOR_WARM)
+	_draw_coin(Vector2(654.0, 124.0))
+	_draw_right_text(font, 712.0, 136.0, "%d" % int(_bridge.call("Gold")), 16, UI_COLOR_WARM)
+	# Separator (248, 152) .. (711, 152) and 2 x 2 dot row y = 156 every 8 px to x <= 704.
+	draw_rect(Rect2(248.0, 152.0, 464.0, 1.0), UI_COLOR_LINE)
+	_draw_dot_row(248.0, 704.0, 156.0, UI_COLOR_LINE)
+
 	var row_tex := _get_texture(UI_SHOP_ROW_PATH)
 	var stock_count := int(_bridge.call("StockCount"))
-	for i in stock_count:
-		var row_y := panel.position.y + 56.0 + i * 66.0
-		# Row 3-slice: 300 x 16 at (panel.x + 20, row_y + 8) = first row (240, 164, 300, 16); caps L6 / R8 1:1.
-		_draw_nine_slice(row_tex, Rect2(panel.position.x + 20.0, row_y + 8.0, SHOP_ROW_SIZE.x, SHOP_ROW_SIZE.y), 6.0, 0.0, 8.0, 0.0)
+	var visible_cards := mini(stock_count, SHOP_CARD_SLOTS)
+	for i in visible_cards:
+		# Product cards: 464 x 80 at x = 248, y = 168 / 256; 9-slice margins L12 T7 R12 B7.
+		var card_rect := Rect2(SHOP_CARD_X, SHOP_CARD_TOP + float(i) * SHOP_CARD_STEP, SHOP_CARD_WIDTH, SHOP_CARD_HEIGHT)
 		var owned := bool(_bridge.call("StockOwned", i))
-		var label := "%d) %s  %d gold%s" % [
-			i + 1,
-			str(_bridge.call("StockName", i)),
-			int(_bridge.call("StockPrice", i)),
-			"  [equipped]" if owned else "",
-		]
-		draw_string(font, Vector2(panel.position.x + 32.0, row_y + 24.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1.0, 1.0, 1.0))
+		_draw_nine_slice(row_tex, card_rect, SHOP_ROW_MARGIN_LEFT, SHOP_ROW_MARGIN_TOP, SHOP_ROW_MARGIN_LEFT, SHOP_ROW_MARGIN_TOP)
+		if owned:
+			# Equipped state: 1 px chamfered #4fd6de outline + #4fd6de corner brackets overlay.
+			_draw_chamfer_stroke(card_rect, UI_COLOR_ACCENT)
+			_draw_corner_brackets(card_rect, 4.0, 6.0, UI_COLOR_ACCENT)
+		else:
+			_draw_corner_brackets(card_rect, 4.0, 6.0, UI_COLOR_LINE)
+		# Keycap 24 x 24 at (card.x + 8, card.y + 28); label baseline (card.x + 12, card.y + 48).
+		_draw_keycap(font, card_rect.position.x + 8.0, card_rect.position.y + 28.0, 24.0, str(i + 1))
+		# Icon frame 64 x 64 at (+40, +8); weapon image 64 x 32 drawn 1:1 at (+40, +24).
+		_draw_weapon_icon_frame(Rect2(card_rect.position.x + 40.0, card_rect.position.y + 8.0, 64.0, 64.0))
 		var icon := _get_texture(str(_bridge.call("StockIcon", i)))
 		if icon != null:
-			draw_texture_rect(icon, Rect2(panel.position.x + panel.size.x - 120.0, row_y + 2.0, 96.0, 40.0), false)
+			draw_texture_rect(icon, Rect2(card_rect.position.x + 40.0, card_rect.position.y + 24.0, 64.0, 32.0), false)
+		# Name baseline (+120, +40), 16 px, #e6eef3; sub line (+120, +62), 13 px, #7d95a8.
+		draw_string(font, Vector2(card_rect.position.x + 120.0, card_rect.position.y + 40.0), str(_bridge.call("StockName", i)), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UI_COLOR_TEXT)
+		var sub_line := "Lv %d  DMG %d" % [int(_bridge.call("StockLevel", i)), int(_bridge.call("StockDamage", i))]
+		draw_string(font, Vector2(card_rect.position.x + 120.0, card_rect.position.y + 62.0), sub_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI_COLOR_SUB)
+		if owned:
+			# Equipped label 132 x 24 at (+320, +28); EQUIPPED baseline (label.x + 3, label.y + 18), 16 px.
+			var label_rect := Rect2(card_rect.position.x + 320.0, card_rect.position.y + 28.0, 132.0, 24.0)
+			draw_rect(label_rect, UI_COLOR_BG)
+			_draw_box_stroke(label_rect, UI_COLOR_ACCENT)
+			draw_string(font, Vector2(card_rect.position.x + 323.0, card_rect.position.y + 46.0), "EQUIPPED", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UI_COLOR_ACCENT)
+		else:
+			# Price chip 72 x 32 at (+380, +24).
+			var chip_rect := Rect2(card_rect.position.x + 380.0, card_rect.position.y + 24.0, 72.0, 32.0)
+			_draw_price_chip(font, chip_rect, str(int(_bridge.call("StockPrice", i))), true)
 
+	# Upgrade card: separator (248, 344) .. (711, 344); card 464 x 48 at (248, 352); 9-slice L12 T7 R12 B7.
+	draw_rect(Rect2(248.0, 344.0, 464.0, 1.0), UI_COLOR_LINE)
+	var upgrade_rect := Rect2(SHOP_CARD_X, SHOP_UPGRADE_Y, SHOP_CARD_WIDTH, SHOP_UPGRADE_HEIGHT)
+	_draw_nine_slice(row_tex, upgrade_rect, SHOP_ROW_MARGIN_LEFT, SHOP_ROW_MARGIN_TOP, SHOP_ROW_MARGIN_LEFT, SHOP_ROW_MARGIN_TOP)
+	_draw_corner_brackets(upgrade_rect, 4.0, 6.0, UI_COLOR_LINE)
+	_draw_keycap(font, 256.0, 364.0, 24.0, "U")
+	draw_string(font, Vector2(288.0, 382.0), "Upgrade %s" % str(_bridge.call("CurrentWeaponName")), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UI_COLOR_TEXT)
+	draw_string(font, Vector2(474.0, 382.0), "Lv %d/%d" % [int(_bridge.call("WeaponLevel")), int(_bridge.call("WeaponMaxLevel"))], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI_COLOR_SUB)
+	var upgrade_chip := Rect2(636.0, 364.0, 64.0, 24.0)
 	var upgrade_cost := int(_bridge.call("UpgradeCost"))
-	var upgrade_label := "U) Upgrade %s Lv %d/%d" % [
-		str(_bridge.call("CurrentWeaponName")),
-		int(_bridge.call("WeaponLevel")),
-		int(_bridge.call("WeaponMaxLevel")),
+	if upgrade_cost < 0:
+		_draw_price_chip(font, upgrade_chip, "MAX", false)
+	else:
+		_draw_price_chip(font, upgrade_chip, str(upgrade_cost), true)
+
+	# Keycap hint bar: keycaps 18 px tall at y = 410..427, hint text baseline y = 426, 13 px; starts at x = 248.
+	var hint_x := 248.0
+	var hint_segments := [
+		["key", "1"], ["key", "2"], ["text", " buy   "], ["key", "U"],
+		["text", " upgrade   "], ["key", "E"], ["text", " / "], ["key", "Esc"], ["text", " close"],
 	]
-	upgrade_label += ("  MAX" if upgrade_cost < 0 else "  cost %d" % upgrade_cost)
-	draw_string(font, Vector2(panel.position.x + 28.0, panel.position.y + panel.size.y - 48.0), upgrade_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.95, 0.85, 0.4))
-	draw_string(font, Vector2(panel.position.x + 28.0, panel.position.y + panel.size.y - 20.0), "1-%d buy   U upgrade   E / Esc close" % stock_count, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.75, 0.8, 0.9))
+	for segment in hint_segments:
+		var label := str(segment[1])
+		if str(segment[0]) == "key":
+			hint_x += _draw_keycap(font, hint_x, 410.0, 18.0, label) + 4.0
+		else:
+			draw_string(font, Vector2(hint_x, 426.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI_COLOR_SUB)
+			hint_x += _text_width(font, label, 13)
+	# Total width must stay within the panel content column (x <= 712, width <= 464).
+	assert(hint_x <= 712.0, "shop keycap hint bar overflow")
 
 func _draw_end_overlay(_map_size: Vector2) -> void:
 	if not _finished:
@@ -1240,17 +1490,27 @@ func _draw_end_overlay(_map_size: Vector2) -> void:
 	var font := _get_font()
 	var outcome := str(_bridge.call("OutcomeName"))
 	var won := outcome == "Won"
-	var color := Color(0.45, 0.95, 0.55) if won else Color(0.95, 0.35, 0.35)
+	var outcome_color := UI_COLOR_GREEN if won else UI_COLOR_RED
 	var box := END_PANEL_RECT
-	# End panel 9-slice: margins L18 T18 R18 B32 (middle 92 x 46 -> 444 x 170; bottom 32 px stays 1:1).
-	_draw_nine_slice(_get_texture(UI_END_PANEL_PATH), box, 18.0, 18.0, 18.0, 32.0)
-	# Outcome banner 3-slice across the panel top: victory caps L8 / R8, defeat caps L7 / R6.
+	# End panel 9-slice: margins L16 T16 R16 B40 (middle 96 x 40 -> 688 x 168; bottom 40 px cap 1:1).
+	_draw_nine_slice(_get_texture(UI_END_PANEL_PATH), box, 16.0, 16.0, 16.0, 40.0)
+	# Outcome banner 3-slice across the panel top: caps L8 / R8 (middle 112 -> 704).
 	var banner_rect := Rect2(box.position.x, box.position.y, END_BANNER_SIZE.x, END_BANNER_SIZE.y)
 	if won:
 		_draw_nine_slice(_get_texture(UI_END_BANNER_VICTORY_PATH), banner_rect, 8.0, 0.0, 8.0, 0.0)
 	else:
-		_draw_nine_slice(_get_texture(UI_END_BANNER_DEFEAT_PATH), banner_rect, 7.0, 0.0, 6.0, 0.0)
-	draw_string(font, box.position + Vector2(190.0, 66.0), "VICTORY" if won else "DEFEATED", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, color)
+		_draw_nine_slice(_get_texture(UI_END_BANNER_DEFEAT_PATH), banner_rect, 8.0, 0.0, 8.0, 0.0)
+	# Bottom decoration band (box.y + 192 .. box.y + 219): 1 px top line + deep bg, dot rows, centre diamond.
+	var band_x := box.position.x + 4.0
+	var band_y := box.position.y + 192.0
+	var band_w := box.size.x - 8.0
+	draw_rect(Rect2(band_x, band_y, band_w, 1.0), UI_COLOR_LINE)
+	draw_rect(Rect2(band_x, band_y + 1.0, band_w, 27.0), UI_COLOR_BG)
+	_draw_dot_row(box.position.x + 16.0, 456.0, box.position.y + 204.0, UI_COLOR_LINE)
+	_draw_dot_row(504.0, box.position.x + box.size.x - 17.0, box.position.y + 204.0, UI_COLOR_LINE)
+	_draw_diamond(Vector2(480.0, box.position.y + 205.0), 2, UI_COLOR_ACCENT)
+	# Text: centred baselines (480, box.y + 80 / + 112 / + 160), 34 / 14 / 16 px.
+	_draw_centered_text(font, 480.0, box.position.y + 80.0, "VICTORY" if won else "DEFEATED", 34, outcome_color)
 	var stats := "Rooms %d   Level ups %d   Skills %d   Buffs %d   Merchant %d" % [
 		int(_bridge.call("RoomsCleared")),
 		int(_bridge.call("LevelUps")),
@@ -1258,5 +1518,5 @@ func _draw_end_overlay(_map_size: Vector2) -> void:
 		int(_bridge.call("BuffsPicked")),
 		int(_bridge.call("MerchantBuys")),
 	]
-	draw_string(font, box.position + Vector2(40.0, 114.0), stats, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.9, 0.92, 0.96))
-	draw_string(font, box.position + Vector2(110.0, 160.0), "Press R to restart   Esc to quit", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.9, 0.9, 0.6))
+	_draw_centered_text(font, 480.0, box.position.y + 112.0, stats, 14, UI_COLOR_TEXT)
+	_draw_centered_text(font, 480.0, box.position.y + 160.0, "Press R to restart   Esc to quit", 16, UI_COLOR_WARM)
