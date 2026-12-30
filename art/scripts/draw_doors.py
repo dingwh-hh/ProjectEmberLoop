@@ -1,13 +1,22 @@
 # -*- coding: utf-8 -*-
-"""IT-002 A2: chapter themed doors (64x64, top-down 90deg, right-wall door).
+"""IT-003 scene redo: chapter themed doors — 32x64 top-down T1 double sliding doors.
 
 Generates 4 PNGs into client/Art/Sprites/Doors/:
   door_street_closed.png, door_street_open.png,
   door_subway_closed.png, door_subway_open.png
 
-Spec: art/ART.md 3.0.0 §2.6 / §3 / §4.1 / §6.2, docs/design/roguelike-assets.md 0.8.3.
-Pure PIL/numpy, deterministic (same input -> same bytes), binary alpha, no text.
-Door centre anchor (32, 32) aligns with rooms[].exit (right wall, opening faces west).
+Spec: art/ART.md 3.3.0 §2.6 / §3 / §4.3 / §6.2, docs/design/roguelike-assets.md 0.8.0 §8.3.
+Top-down 90deg view; canvas 32x64 (w x h = 1 x 2 tiles); right-wall door, top-left corner (0, 0)
+aligns to (exit.x + 28, exit.y - 32) -> occupies the full right wall band x 928..959, y 238..301
+for exit = (900, 270). Fully opaque (transparent border 0 px <= 1 px), x = 31 is the outer wall edge.
+Door type: T1 double sliding door — two 8 px thick metal panels (x 12..19) + centre seam + handle
+grooves + guide rails (x 2..4 / 27..29) + door posts (y 3..6 / 57..60).
+  closed: panels closed (y 7..31 / 32..56) + inner-side neon red status strip #ff3b5c (x 0..2, y 28..35);
+  open  : panels retracted to both ends (y 7..16 / 47..56), doorway exposed (y 17..46) + neon green
+          status strip #39ff88 (x 0..2, y 28..35).
+Theme accent: street #4fd6de; subway #00f0ff + #9d4edd. Same frame pixels for closed/open of a theme
+(only panel pixels and the status strip change -> switchable in place).
+RGBA, binary alpha, non-empty, colors 8-16 (opaque only), deterministic (same bytes every run), no text.
 """
 from pathlib import Path
 
@@ -17,38 +26,52 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / "client" / "Art" / "Sprites" / "Doors"
 
+W, H = 32, 64
+
 
 def C(h):
     h = h.lstrip("#")
     return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
 
 
-# Neon palette (art/ART.md §4.1 + derived dark/light shades, same family as Tiles/)
-DEEP = C("#0b0b1a")
-DARK = C("#1b1440")
-MID = C("#2a1d5a")
-MID2 = C("#3a1f6e")
-MAG = C("#ff2e97")
-MAG_D = C("#a01560")
-MAG_DD = C("#5a0f45")
-MAG_L = C("#ff8ac4")
-CYAN = C("#00f0ff")
-CYAN_D = C("#0b8ea0")
-CYAN_DD = C("#0a5566")
-CYAN_L = C("#9df7ff")
-PURP = C("#9d4edd")
-PURP_D = C("#5c2a8f")
-PURP_L = C("#c77dff")
+def mix(c1, c2, t):
+    a = C(c1) if isinstance(c1, str) else c1
+    b = C(c2) if isinstance(c2, str) else c2
+    return tuple(int(round(a[i] * (1 - t) + b[i] * t)) for i in range(3))
+
+
+# A "clean night city" palette (scene_street_01.png) + neon semantic colours (art/ART.md §4.1)
+FLOOR = C("#1c2433")
+ROOF_DARK = C("#232c3e")
+METAL = C("#5a6678")
+METAL_DARK = C("#3a4354")
+METAL_HI = C("#7a889c")
+PANEL_L = C("#4f5c72")
+PANEL_R = C("#465267")
 RED = C("#ff3b5c")
-RED_D = C("#a01a35")
-RED_L = C("#ff8a9a")
 GREEN = C("#39ff88")
-GREEN_D = C("#1a9950")
-GREEN_L = C("#a8ffcf")
+ACCENT = {"street": C("#4fd6de"), "subway": C("#00f0ff")}
+ACCENT2 = {"street": mix(C("#4fd6de"), (255, 255, 255), 0.35), "subway": C("#9d4edd")}
+STATUS = {"closed": RED, "open": GREEN}
+
+BASE = mix(FLOOR, ROOF_DARK, 0.55)      # wall-band backing plate
+VOID = mix(FLOOR, (0, 0, 0), 0.35)      # exposed doorway floor (dark recess)
+
+# panels / aperture (x 12..19 = 8 px thick metal panels)
+AP_X0, AP_X1 = 12, 19
+AP_Y0, AP_Y1 = 7, 56
+PANEL_TOP_CLOSED = (7, 31)
+PANEL_BOT_CLOSED = (32, 56)
+PANEL_TOP_OPEN = (7, 16)                # retracted 10 px visible at the north end
+PANEL_BOT_OPEN = (47, 56)               # retracted 10 px visible at the south end
+DOORWAY_OPEN = (17, 46)                 # exposed opening in the open state
+STATUS_X0, STATUS_X1 = 0, 2
+STATUS_CORE_Y = (28, 35)
+STATUS_HALO_Y = (26, 37)
 
 
-def new_canvas(w=64, h=64):
-    return np.zeros((h, w, 4), dtype=np.uint8)
+def new_canvas():
+    return np.zeros((H, W, 4), dtype=np.uint8)
 
 
 def put(a, x, y, c):
@@ -61,232 +84,104 @@ def rect(a, x0, y0, x1, y1, c):
             put(a, x, y, c)
 
 
-# ---------------------------------------------------------------- frame (shared by closed/open)
-# Outer frame rect x,y in [4,59]; rings from outside in:
-#   d=0 deep outline, d=1 theme dark, d=2..3 theme main (+ secondary accents), d=4 status inner rim
-# Interior cavity: x,y in [9,54].
-FX0, FY0, FX1, FY1 = 4, 4, 59, 59
-
-
+# ---------------------------------------------------------------- shared frame (closed / open identical)
 def draw_frame(a, theme, status):
-    if theme == "street":
-        ring1 = MAG_D
-        main, sec, sec_d = MAG, CYAN, CYAN_D
-        hi, notch = MAG_L, MAG_DD
-    else:
-        ring1 = PURP_D
-        main, sec, sec_d = CYAN, PURP, PURP_D
-        hi, notch = CYAN_L, PURP_D
+    accent = ACCENT[theme]
+    accent2 = ACCENT2[theme]
+    accent_dim = mix(accent, ROOF_DARK, 0.35)
+    status_dim = mix(status, ROOF_DARK, 0.5)
 
-    for y in range(FY0, FY1 + 1):
-        for x in range(FX0, FX1 + 1):
-            dx = x - FX0
-            dy = y - FY0
-            d = min(dx, dy, (FX1 - FX0) - dx, (FY1 - FY0) - dy)
-            if d == 0:
-                c = DEEP
-            elif d == 1:
-                c = ring1
-            elif d == 4:
-                c = status
-            else:  # d in (2, 3)
-                on_h = (dy == d) or ((FY1 - FY0) - dy == d)  # top / bottom bar
-                on_v = (dx == d) or ((FX1 - FX0) - dx == d)  # left / right bar
-                if on_h and on_v:
-                    # corner bracket: 1 px highlight dot at the very corner
-                    c = hi if (d == 2) else main
-                elif on_h:
-                    if 22 <= x <= 41:
-                        c = sec if d == 2 else sec_d
-                    else:
-                        c = main
-                        if theme == "street" and d == 3 and x % 8 == 0:
-                            c = notch  # iron-grate tick
-                else:
-                    if 22 <= y <= 41:
-                        c = sec if d == 2 else sec_d
-                    else:
-                        c = main
-                        if theme == "street" and d == 3 and y % 8 == 0:
-                            c = notch
-            put(a, x, y, c)
+    # wall-band backing plate (fully opaque; fills the 32x64 right-wall slot)
+    rect(a, 0, 0, 31, 63, BASE)
+    # top / bottom end frames
+    rect(a, 0, 0, 31, 1, METAL)
+    rect(a, 0, 2, 31, 2, METAL_DARK)
+    rect(a, 0, 61, 31, 61, METAL_DARK)
+    rect(a, 0, 62, 31, 63, METAL)
+    # vertical guide rails: room side x 2..4, outer side x 27..29
+    rect(a, 2, 3, 4, 60, METAL_DARK)
+    rect(a, 3, 3, 3, 60, METAL_HI)
+    rect(a, 27, 3, 29, 60, METAL_DARK)
+    rect(a, 28, 3, 28, 60, METAL_HI)
+    # room-facing accent line x = 1 (theme accent, dimmed)
+    rect(a, 1, 4, 1, 59, accent_dim)
+    # door posts (门垛) at both ends of the aperture, x 5..26
+    rect(a, 5, 3, 26, 6, METAL)
+    rect(a, 5, 3, 26, 3, METAL_HI)
+    rect(a, 10, 5, 21, 5, accent)
+    rect(a, 10, 6, 21, 6, accent2)
+    rect(a, 5, 57, 26, 60, METAL)
+    rect(a, 10, 57, 21, 57, accent2)
+    rect(a, 10, 58, 21, 58, accent)
+    rect(a, 5, 59, 26, 59, METAL_DARK)
+    rect(a, 5, 60, 26, 60, METAL_DARK)
+    # aperture jambs
+    rect(a, 11, AP_Y0, 11, AP_Y1, METAL_DARK)
+    rect(a, 20, AP_Y0, 20, AP_Y1, METAL_DARK)
+    # inner-side status light strip: dim halo + neon core (x 0..2, y 28..35)
+    rect(a, STATUS_X0, STATUS_HALO_Y[0], STATUS_X1, STATUS_HALO_Y[1], status_dim)
+    rect(a, STATUS_X0, STATUS_CORE_Y[0], STATUS_X1, STATUS_CORE_Y[1], status)
 
 
-# ---------------------------------------------------------------- interiors
-def _lock_bar(a):
-    """Red energy/lock bar across the doorway (closed state)."""
-    for x in range(11, 53):
-        put(a, x, 30, RED_D)
-        put(a, x, 31, RED)
-        put(a, x, 32, RED)
-        put(a, x, 33, RED_D)
-    # centre emitter block
-    rect(a, 28, 28, 35, 35, RED_D)
-    rect(a, 29, 29, 34, 34, RED)
-    rect(a, 30, 30, 33, 33, RED_L)
-    rect(a, 31, 31, 32, 32, RED)
+# ---------------------------------------------------------------- door panels / doorway
+def draw_panel(a, y0, y1, body):
+    """8 px thick metal panel (x 12..19) with lit room-side edge and shaded outer edge."""
+    rect(a, AP_X0, y0, AP_X1, y1, body)
+    rect(a, AP_X0, y0, AP_X0, y1, METAL_HI)
+    rect(a, AP_X1, y0, AP_X1, y1, METAL_DARK)
+    rect(a, AP_X0 + 1, y0, AP_X1 - 1, y0, METAL_DARK)
+    rect(a, AP_X0 + 1, y1, AP_X1 - 1, y1, METAL_DARK)
 
 
-def _hazard_band(a, y0, y1):
-    """Diagonal red/dark warning stripes."""
-    for y in range(y0, y1 + 1):
-        for x in range(9, 55):
-            v = (x + y) % 6
-            c = RED_D if v == 0 else (RED if v < 4 else DEEP)
-            put(a, x, y, c)
+def interior_closed(a, theme):
+    draw_panel(a, PANEL_TOP_CLOSED[0], PANEL_TOP_CLOSED[1], PANEL_L)
+    draw_panel(a, PANEL_BOT_CLOSED[0], PANEL_BOT_CLOSED[1], PANEL_R)
+    rect(a, 13, 31, 18, 32, METAL_DARK)          # centre seam between the two panels
+    rect(a, 15, 25, 16, 28, METAL_DARK)          # handle groove (top panel)
+    rect(a, 15, 35, 16, 38, METAL_DARK)          # handle groove (bottom panel)
 
 
-def _green_side_bands(a, y0, y1):
-    for y in range(y0, y1 + 1):
-        put(a, 9, y, GREEN)
-        put(a, 10, y, GREEN_D)
-        put(a, 53, y, GREEN_D)
-        put(a, 54, y, GREEN_D)
+def interior_open(a, theme):
+    status = STATUS["open"]
+    y0, y1 = DOORWAY_OPEN
+    rect(a, AP_X0, y0, AP_X1, y1, VOID)          # exposed doorway floor recess
+    rect(a, AP_X0, y0, AP_X0, y1, METAL_DARK)    # empty room-side guide track
+    rect(a, AP_X1, y0, AP_X1, y1, METAL_DARK)    # empty outer-side guide track
+    rect(a, 13, 24, 18, 24, BASE)                # floor seams across the opening
+    rect(a, 13, 40, 18, 40, BASE)
+    rect(a, 13, 31, 18, 32, mix(status, VOID, 0.55))  # lit green threshold strip
+    draw_panel(a, PANEL_TOP_OPEN[0], PANEL_TOP_OPEN[1], PANEL_L)
+    draw_panel(a, PANEL_BOT_OPEN[0], PANEL_BOT_OPEN[1], PANEL_R)
+    rect(a, 15, 13, 16, 15, METAL_DARK)          # handle groove on retracted top panel
+    rect(a, 15, 48, 16, 50, METAL_DARK)          # handle groove on retracted bottom panel
 
 
-def _floor_recess(a, y0, y1):
-    for y in range(y0, y1 + 1):
-        for x in range(9, 55):
-            seam = (x in (20, 32, 44)) or (y in (26, 37, 48) or y == 31)
-            put(a, x, y, DARK if seam else DEEP)
-
-
-def interior_street_closed(a):
-    # horizontal roller-shutter slats
-    for y in range(9, 55):
-        ry = (y - 9) % 4
-        c = (MID2, MID, DARK, DEEP)[ry]
-        for x in range(9, 55):
-            put(a, x, y, c)
-    # side guide rails
-    for y in range(9, 55):
-        put(a, 9, y, MAG_DD)
-        put(a, 10, y, MAG_D)
-        put(a, 53, y, MAG_D)
-        put(a, 54, y, MAG_DD)
-    # warning stripes top / bottom
-    _hazard_band(a, 9, 12)
-    _hazard_band(a, 51, 54)
-    # barrier / lock bar
-    _lock_bar(a)
-
-
-def interior_street_open(a):
-    # open floor recess
-    _floor_recess(a, 16, 54)
-    # retracted roller shutter roll at the north side (y 9..14)
-    roll = {9: DEEP, 10: MID, 11: MID2, 12: MID, 13: DARK, 14: MAG_DD}
-    for y in range(9, 15):
-        for x in range(9, 55):
-            put(a, x, y, roll[y])
-    # roll end caps
-    for cx0 in (9, 52):
-        rect(a, cx0, 9, cx0 + 2, 14, DEEP)
-        rect(a, cx0, 10, cx0 + 2, 13, MAG_D)
-        put(a, cx0 + 1, 10, MAG_L)
-        put(a, cx0 + 1, 13, MAG_DD)
-    # green glow bands along both inner sides
-    _green_side_bands(a, 16, 54)
-    # green floor light strip
-    for x in range(12, 52):
-        put(a, x, 42, GREEN if ((x - 12) % 6) < 3 else GREEN_D)
-    put(a, 12, 42, GREEN_L)
-    put(a, 51, 42, GREEN_L)
-
-
-def interior_subway_closed(a):
-    # base + two sliding screen-door panels
-    for y in range(9, 55):
-        for x in range(9, 55):
-            put(a, x, y, DARK)
-    for (px0, px1) in ((10, 30), (33, 53)):
-        # panel 1 px purple frame
-        for x in range(px0, px1 + 1):
-            put(a, x, 10, PURP_D)
-            put(a, x, 53, PURP_D)
-        for y in range(10, 54):
-            put(a, px0, y, PURP_D)
-            put(a, px1, y, PURP_D)
-        # vertical ribs
-        for y in range(11, 53):
-            for x in range(px0 + 1, px1):
-                r = (x - px0) % 5
-                if r == 0:
-                    put(a, x, y, MID)
-                elif r == 1:
-                    put(a, x, y, MID2)
-        # glass strip near the top
-        for x in range(px0 + 1, px1):
-            put(a, x, 15, CYAN_D)
-            put(a, x, 16, CYAN_DD)
-            put(a, x, 17, CYAN_DD)
-        # purple bolts
-        for (bx, by) in ((px0 + 2, 23), (px1 - 2, 23), (px0 + 2, 40), (px1 - 2, 40)):
-            put(a, bx, by, PURP_L)
-    # red energy seam between the two panels
-    for y in range(11, 53):
-        put(a, 31, y, RED if y % 5 == 2 else RED_D)
-        put(a, 32, y, RED_L if y % 5 == 2 else RED)
-    put(a, 31, 11, DEEP)
-    put(a, 32, 11, DEEP)
-    # warning stripes top / bottom
-    _hazard_band(a, 9, 11)
-    _hazard_band(a, 52, 54)
-
-
-def interior_subway_open(a):
-    # open floor recess
-    _floor_recess(a, 15, 48)
-    # retracted panels: narrow stacks at north (y 9..14) and south (y 49..54)
-    north = {9: PURP_D, 10: MID2, 11: MID, 12: MID, 13: MID2, 14: CYAN}
-    south = {49: CYAN, 50: MID2, 51: MID, 52: MID, 53: MID2, 54: PURP_D}
-    for y in range(9, 15):
-        for x in range(9, 55):
-            c = north[y]
-            if y == 14 and x % 6 == 0:
-                c = CYAN_D  # dashed light band edge
-            put(a, x, y, c)
-    for y in range(49, 55):
-        for x in range(9, 55):
-            c = south[y]
-            if y == 49 and x % 6 == 0:
-                c = CYAN_D
-            put(a, x, y, c)
-    # green glow bands along both inner sides
-    _green_side_bands(a, 15, 48)
-    # green floor light strip
-    for x in range(12, 52):
-        put(a, x, 33, GREEN if ((x - 12) % 6) < 3 else GREEN_D)
-    put(a, 12, 33, GREEN_L)
-    put(a, 51, 33, GREEN_L)
-
-
-# ---------------------------------------------------------------- build / verify
-THEMES = {
-    "street": {"closed": interior_street_closed, "open": interior_street_open},
-    "subway": {"closed": interior_subway_closed, "open": interior_subway_open},
+INTERIORS = {
+    "street": {"closed": interior_closed, "open": interior_open},
+    "subway": {"closed": interior_closed, "open": interior_open},
 }
-STATUS_COLOR = {"closed": RED, "open": GREEN}
 
 
 def build_door(theme, state):
     a = new_canvas()
-    draw_frame(a, theme, STATUS_COLOR[state])
-    THEMES[theme][state](a)
+    draw_frame(a, theme, STATUS[state])
+    INTERIORS[theme][state](a, theme)
     return a
 
 
 def check_door(name, a):
-    assert a.shape == (64, 64, 4), (name, a.shape)
+    assert a.shape == (H, W, 4), (name, a.shape)
     alpha = a[:, :, 3]
     assert set(np.unique(alpha)).issubset({0, 255}), (name, "alpha not binary")
     opaque = a[alpha == 255]
     assert len(opaque) > 0, (name, "empty")
-    assert len(set(map(tuple, opaque[:, :3]))) <= 16, (name, "too many colors")
+    colors = set(map(tuple, opaque[:, :3]))
+    assert 8 <= len(colors) <= 16, (name, "colors out of 8-16", len(colors))
     ys, xs = np.where(alpha == 255)
-    margins = (int(xs.min()), int(ys.min()), 63 - int(xs.max()), 63 - int(ys.max()))
-    assert min(margins) >= 1, (name, "safe margin", margins)
-    return margins
+    margins = (int(xs.min()), int(ys.min()), W - 1 - int(xs.max()), H - 1 - int(ys.max()))
+    assert min(margins) <= 1, (name, "transparent border must be <= 1 px", margins)
+    assert np.all(alpha[:, 31] == 255), (name, "outer edge x = 31 must be opaque")
+    return len(colors), margins
 
 
 def main():
@@ -296,33 +191,29 @@ def main():
         for state in ("closed", "open"):
             a = build_door(theme, state)
             name = "door_%s_%s.png" % (theme, state)
-            margins = check_door(name, a)
-            path = OUT_DIR / name
-            Image.fromarray(a, "RGBA").save(path, format="PNG", optimize=False)
-            opaque = a[a[:, :, 3] == 255][:, :3]
-            colors = len(set(map(tuple, opaque)))
+            colors, margins = check_door(name, a)
+            Image.fromarray(a, "RGBA").save(OUT_DIR / name, format="PNG", optimize=False)
             frames[(theme, state)] = a
-            print("%s size=64x64 colors=%d margins=%s" % (name, colors, margins))
-    # same-theme closed/open must share the identical frame geometry (d <= 3);
-    # only the d == 4 inner rim changes with the status colour (red / green).
+            print("%s size=%dx%d colors=%d margins=%s" % (name, W, H, colors, margins))
+
+    # same-theme closed/open share identical frame pixels; only the aperture (panels / doorway)
+    # and the status strip change -> the two states are switchable in place.
     for theme in ("street", "subway"):
-        ca = frames[(theme, "closed")]
-        oa = frames[(theme, "open")]
-        diff = 0
-        rim_bad = 0
-        for y in range(FY0, FY1 + 1):
-            for x in range(FX0, FX1 + 1):
-                d = min(x - FX0, y - FY0, (FX1 - FX0) - (x - FX0), (FY1 - FY0) - (y - FY0))
-                if d <= 3 and not np.array_equal(ca[y, x], oa[y, x]):
-                    diff += 1
-                if d == 4:
-                    if tuple(int(v) for v in ca[y, x]) != (*RED, 255):
-                        rim_bad += 1
-                    if tuple(int(v) for v in oa[y, x]) != (*GREEN, 255):
-                        rim_bad += 1
-        assert diff == 0, (theme, "frame geometry differs between closed/open", diff)
-        assert rim_bad == 0, (theme, "inner rim status colour wrong", rim_bad)
-        print("frame_align_%s= ok" % theme)
+        ca, oa = frames[(theme, "closed")], frames[(theme, "open")]
+        for y in range(H):
+            for x in range(W):
+                if AP_X0 <= x <= AP_X1 and AP_Y0 <= y <= AP_Y1:
+                    continue
+                if STATUS_X0 <= x <= STATUS_X1 and STATUS_HALO_Y[0] <= y <= STATUS_HALO_Y[1]:
+                    continue
+                assert np.array_equal(ca[y, x], oa[y, x]), (theme, "frame differs", x, y)
+        assert np.all(ca[STATUS_CORE_Y[0]:STATUS_CORE_Y[1] + 1, STATUS_X0:STATUS_X1 + 1, :3] == RED), \
+            (theme, "closed status strip must be #ff3b5c")
+        assert np.all(oa[STATUS_CORE_Y[0]:STATUS_CORE_Y[1] + 1, STATUS_X0:STATUS_X1 + 1, :3] == GREEN), \
+            (theme, "open status strip must be #39ff88")
+        cols = set(map(tuple, ca[ca[:, :, 3] == 255][:, :3]))
+        assert ACCENT[theme] in cols and ACCENT2[theme] in cols, (theme, "theme accent missing")
+        print("door_frame_align_%s= ok" % theme)
     print("doors_written= 4")
 
 

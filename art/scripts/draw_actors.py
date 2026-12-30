@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """draw_actors.py — IT-002 主角 / 常规敌人 / Boss 8 向动画帧生成器（408 张）。
 
-规格：art/ART.md 3.0.0 §2.3 / §2.4 / §3 / §4 / §5 / §6.2
+规格：art/ART.md 3.4.0 §2.3 / §2.4 / §3 / §4 / §5 / §6.2
 产物（client/Art/Sprites/ 下，全部 RGBA 二值 alpha、非空、8-24 色）：
   Player/   player_idle_<dir>_<NN>.png (2 帧) + player_walk_<dir>_<NN>.png (4 帧)  = 48 张 64x64
   Enemies/  enemy_<a|b|c>_<idle|walk|hit>_<dir>_<NN>.png                            = 216 张 64x64
@@ -37,8 +37,10 @@ STATE_FRAMES = {"idle": 2, "walk": 4, "hit": 3}
 # ---------------------------------------------------------------------------
 # 调色板（art/ART.md §4.1 霓虹色板及其暗一档 / 亮一档，复用 IT-001 既有色阶，保证色数 8-24）
 # ---------------------------------------------------------------------------
-DEEP = (11, 11, 26)        # #0b0b1a 深底 / 脚底阴影
-DARK = (27, 20, 64)        # #1b1440 暗部蓝紫 / 阴影内圈
+DEEP = (11, 11, 26)        # #0b0b1a 深底
+DARK = (27, 20, 64)        # #1b1440 暗部蓝紫
+SHADOW_OUT = (22, 29, 43)  # #161d2b 脚底阴影外圈（3.4.0，与场景投影同源）
+SHADOW_IN = (16, 21, 29)   # #10151d 脚底阴影内芯（3.4.0）
 MID = (58, 31, 110)        # #3a1f6e 中间调紫
 MIDL = (88, 52, 150)       # #583496
 CYAN = (0, 240, 255)       # #00f0ff 霓虹青
@@ -84,17 +86,17 @@ PALETTES = {
 
 OBJECT_SPECS = [
     dict(id="player", sub="Player", prefix="player", states=("idle", "walk"),
-         size=64, pivot=(32, 52), shadow=(18, 48, 45, 55), body=(8, 52)),
+         size=64, pivot=(32, 52), shadow=(20, 48, 43, 54), body=(8, 52)),
     dict(id="enemy_a", sub="Enemies", prefix="enemy_a", states=("idle", "walk", "hit"),
-         size=64, pivot=(32, 52), shadow=(18, 48, 45, 55), body=(8, 52)),
+         size=64, pivot=(32, 52), shadow=(20, 48, 43, 54), body=(8, 52)),
     dict(id="enemy_b", sub="Enemies", prefix="enemy_b", states=("idle", "walk", "hit"),
-         size=64, pivot=(32, 52), shadow=(18, 48, 45, 55), body=(8, 52)),
+         size=64, pivot=(32, 52), shadow=(20, 48, 43, 54), body=(8, 52)),
     dict(id="enemy_c", sub="Enemies", prefix="enemy_c", states=("idle", "walk", "hit"),
-         size=64, pivot=(32, 52), shadow=(18, 48, 45, 55), body=(8, 52)),
+         size=64, pivot=(32, 52), shadow=(20, 48, 43, 54), body=(8, 52)),
     dict(id="enemy_boss_c1", sub="Boss", prefix="enemy_boss_c1", states=("idle", "walk", "hit"),
-         size=128, pivot=(64, 104), shadow=(36, 96, 91, 111), body=(16, 104)),
+         size=128, pivot=(64, 104), shadow=(40, 96, 87, 110), body=(16, 104)),
     dict(id="enemy_boss_c2", sub="Boss", prefix="enemy_boss_c2", states=("idle", "walk", "hit"),
-         size=128, pivot=(64, 104), shadow=(36, 96, 91, 111), body=(16, 104)),
+         size=128, pivot=(64, 104), shadow=(40, 96, 87, 110), body=(16, 104)),
 ]
 SPEC_BY_ID = {s["id"]: s for s in OBJECT_SPECS}
 
@@ -181,8 +183,8 @@ def compose(body, size, shadow_box, glow_bright, glow_dark):
     shadow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     ds = ImageDraw.Draw(shadow)
     x0, y0, x1, y1 = shadow_box
-    ds.ellipse(shadow_box, fill=(*DARK, 255))            # 1px #1b1440 内圈
-    ds.ellipse((x0 + 1, y0 + 1, x1 - 1, y1 - 1), fill=(*DEEP, 255))
+    ds.ellipse(shadow_box, fill=(*SHADOW_OUT, 255))      # 1px 外圈 #161d2b
+    ds.ellipse((x0 + 1, y0 + 1, x1 - 1, y1 - 1), fill=(*SHADOW_IN, 255))  # 内芯 #10151d
     sarr = np.array(shadow)
     sm = sarr[..., 3] == 255
     out[sm & ~bm] = sarr[sm & ~bm]                        # 阴影不被发光覆盖
@@ -619,7 +621,8 @@ def render_frame(oid, state, dirname, frame):
     assert int(fxs.max()) <= size - 2 and int(fys.max()) <= size - 2, (oid, state, dirname, frame)
     cols = set(map(tuple, farr[fm][:, :3].tolist()))
     assert 8 <= len(cols) <= 24, (oid, state, dirname, frame, len(cols))
-    assert cols <= set(P["colors"]), (oid, state, dirname, frame, cols - set(P["colors"]))
+    allowed = set(P["colors"]) | {SHADOW_OUT, SHADOW_IN}
+    assert cols <= allowed, (oid, state, dirname, frame, cols - allowed)
     return img
 
 
@@ -662,8 +665,8 @@ def _shadow_ref(size, box):
     im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     dr = ImageDraw.Draw(im)
     x0, y0, x1, y1 = box
-    dr.ellipse(box, fill=(*DARK, 255))
-    dr.ellipse((x0 + 1, y0 + 1, x1 - 1, y1 - 1), fill=(*DEEP, 255))
+    dr.ellipse(box, fill=(*SHADOW_OUT, 255))
+    dr.ellipse((x0 + 1, y0 + 1, x1 - 1, y1 - 1), fill=(*SHADOW_IN, 255))
     return np.array(im)
 
 
@@ -742,20 +745,28 @@ def run_selfcheck(write_evidence=True):
             stats["color_ok"] += 1
         else:
             bad_notes.append(f"COLORS {path} {len(cols)}")
-        if cols <= set(PALETTES[oid]["colors"]):
+        allowed = set(PALETTES[oid]["colors"]) | {SHADOW_OUT, SHADOW_IN}
+        if cols <= allowed:
             stats["palette_ok"] += 1
         else:
-            bad_notes.append(f"PALETTE {path} {sorted(cols - set(PALETTES[oid]['colors']))}")
+            bad_notes.append(f"PALETTE {path} {sorted(cols - allowed)}")
         if (arr[0, :, 3].max() == 0 and arr[-1, :, 3].max() == 0 and
                 arr[:, 0, 3].max() == 0 and arr[:, -1, 3].max() == 0):
             stats["margin_ok"] += 1
         else:
             bad_notes.append(f"MARGIN {path}")
-        # shadow rows at/below pivot must exactly equal reference ellipse (no glow, no body)
+        # shadow ellipse pixels at/below pivot must exactly equal the reference ellipse
+        # (no glow, no body over the shadow); body glow outside the ellipse is allowed
         py = spec["pivot"][1]
         y1 = spec["shadow"][3]
         ref = refs[oid]
-        if np.array_equal(arr[py:y1 + 1], ref[py:y1 + 1]):
+        band = arr[py:y1 + 1]
+        band_ref = ref[py:y1 + 1]
+        rim = band_ref[..., 3] == 255
+        shadow_ok = np.array_equal(band[rim], band_ref[rim])
+        is_shadow = (((arr[..., :3] == SHADOW_OUT).all(axis=-1)
+                      | (arr[..., :3] == SHADOW_IN).all(axis=-1)) & (arr[..., 3] == 255))
+        if shadow_ok and not (is_shadow & (ref[..., 3] != 255)).any():
             stats["shadow_ok"] += 1
         else:
             bad_notes.append(f"SHADOW {path}")

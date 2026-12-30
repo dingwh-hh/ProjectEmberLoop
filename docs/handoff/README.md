@@ -8,7 +8,8 @@
 |---|---|---|---|---|
 | IT-000 | `docs/handoff/IT-000-doc-flow.md` | 文档产出接入（语雀新库目录、docs_flow 工具、设计模板、收尾三项强制输出） | 2026-12-29 | 历史 |
 | IT-001 | `docs/handoff/IT-001-art-neon-boss.md` | 像素霓虹美术切换（45 张素材 + 管线脚本）+ 章末 Boss 战设计 | 2026-12-29 | 历史 |
-| IT-002 | `docs/handoff/IT-002-art-animation.md` | 美术表现优化：8 向动画 / 手持武器 / 场景与门 / 受击动画 | 2026-12-29 | 当前 |
+| IT-002 | `docs/handoff/IT-002-art-animation.md` | 美术表现优化：8 向动画 / 手持武器 / 场景与门 / 受击动画 | 2026-12-29 | 历史 |
+| IT-003 | `docs/handoff/IT-003-ui-polish.md` | UI 素材接入与视觉打磨（场景/门/道具/受击/UI） | 2026-12-30 | 当前 |
 
 ## 维护约定
 
