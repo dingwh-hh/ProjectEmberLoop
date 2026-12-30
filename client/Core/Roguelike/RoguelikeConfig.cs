@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using Core.Config;
 
 namespace Core.Roguelike;
@@ -10,6 +11,8 @@ namespace Core.Roguelike;
 /// </summary>
 public sealed class RoguelikeConfig
 {
+    private static readonly Regex BossEnemyIdPattern = new("^enemy\\.boss_c[0-9]+$", RegexOptions.CultureInvariant);
+
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -99,7 +102,8 @@ public sealed class RoguelikeConfig
 
     /// <summary>
     /// Cross-config reference check (EX-12): room enemyPool / enemyRewards must point to enemies
-    /// defined in combat.json.
+    /// defined in combat.json; enemyRewards must cover every combat enemy; boss rooms must point
+    /// to a boss enemy with a boss section; summonEnemyId must be a defined regular enemy.
     /// </summary>
     public void ValidateAgainstCombat(CombatConfig combat)
     {
@@ -109,18 +113,28 @@ public sealed class RoguelikeConfig
             throw new InvalidDataException("combat config is missing enemies");
         }
 
-        var enemyIds = new HashSet<string>(StringComparer.Ordinal);
+        var enemiesById = new Dictionary<string, EnemyConfig>(StringComparer.Ordinal);
         foreach (var enemy in combat.Enemies)
         {
-            enemyIds.Add(enemy.Id);
+            enemiesById[enemy.Id] = enemy;
         }
 
         var missing = new List<string>();
+        var rewardIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var reward in EnemyRewards)
         {
-            if (!enemyIds.Contains(reward.Id))
+            rewardIds.Add(reward.Id);
+            if (!enemiesById.ContainsKey(reward.Id))
             {
                 missing.Add($"enemyRewards -> {reward.Id}");
+            }
+        }
+
+        foreach (var enemy in combat.Enemies)
+        {
+            if (!rewardIds.Contains(enemy.Id))
+            {
+                missing.Add($"enemyRewards missing combat enemy -> {enemy.Id}");
             }
         }
 
@@ -128,17 +142,67 @@ public sealed class RoguelikeConfig
         {
             foreach (var enemyId in room.EnemyPool)
             {
-                if (!enemyIds.Contains(enemyId))
+                if (!enemiesById.ContainsKey(enemyId))
                 {
                     missing.Add($"room {room.Id}.enemyPool -> {enemyId}");
                 }
             }
+
+            if (room.Type == "boss" && room.EnemyPool.Count > 0)
+            {
+                string bossId = room.EnemyPool[0];
+                if (enemiesById.TryGetValue(bossId, out var bossEnemy) && bossEnemy.Boss is null)
+                {
+                    missing.Add($"room {room.Id}.enemyPool -> {bossId} has no boss section");
+                }
+            }
+        }
+
+        foreach (var enemy in combat.Enemies)
+        {
+            if (enemy.Boss is null)
+            {
+                continue;
+            }
+
+            ValidateSummonIds(enemy, enemy.Boss.Phase1Attacks, enemiesById, missing);
+            ValidateSummonIds(enemy, enemy.Boss.Phase2Attacks, enemiesById, missing);
         }
 
         if (missing.Count > 0)
         {
             throw new InvalidDataException(
                 "roguelike config missing reference id(s): " + string.Join(", ", missing));
+        }
+    }
+
+    private static void ValidateSummonIds(
+        EnemyConfig enemy,
+        IReadOnlyList<BossAttackConfig>? attacks,
+        Dictionary<string, EnemyConfig> enemiesById,
+        List<string> missing)
+    {
+        if (attacks is null)
+        {
+            return;
+        }
+
+        foreach (var attack in attacks)
+        {
+            if (attack is null || attack.Type != "summon")
+            {
+                continue;
+            }
+
+            string? summonId = attack.SummonEnemyId;
+            if (string.IsNullOrEmpty(summonId) || !enemiesById.TryGetValue(summonId, out var summon))
+            {
+                missing.Add($"enemy {enemy.Id}.summonEnemyId -> {summonId ?? "(null)"}");
+            }
+            else if (summon.Boss is not null || BossEnemyIdPattern.IsMatch(summon.Id))
+            {
+                missing.Add($"enemy {enemy.Id}.summonEnemyId -> {summonId} must be a regular enemy");
+            }
         }
     }
 
@@ -254,6 +318,54 @@ public sealed class RoguelikeConfig
             {
                 throw new InvalidDataException($"chapter roomIds must not be empty: {chapter.Id}");
             }
+
+            ValidateChapterBossRoom(chapter);
+        }
+    }
+
+    /// <summary>EX-16: every chapter has exactly one boss room and it is the last room of roomIds.</summary>
+    private void ValidateChapterBossRoom(RoguelikeChapterConfig chapter)
+    {
+        var roomTypes = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (Rooms is not null)
+        {
+            foreach (var room in Rooms)
+            {
+                if (room is not null && !string.IsNullOrWhiteSpace(room.Id))
+                {
+                    roomTypes.TryAdd(room.Id, room.Type ?? string.Empty);
+                }
+            }
+        }
+
+        var bossRoomIds = new List<string>();
+        int lastBossIndex = -1;
+        for (int i = 0; i < chapter.RoomIds.Count; i++)
+        {
+            string? roomId = chapter.RoomIds[i];
+            if (roomId is not null && roomTypes.TryGetValue(roomId, out string? type) && type == "boss")
+            {
+                bossRoomIds.Add(roomId);
+                lastBossIndex = i;
+            }
+        }
+
+        if (bossRoomIds.Count == 0)
+        {
+            throw new InvalidDataException(
+                $"chapter {chapter.Id} has no boss room in roomIds ({string.Join(", ", chapter.RoomIds)})");
+        }
+
+        if (bossRoomIds.Count > 1)
+        {
+            throw new InvalidDataException(
+                $"chapter {chapter.Id} must have exactly one boss room, found: {string.Join(", ", bossRoomIds)}");
+        }
+
+        if (lastBossIndex != chapter.RoomIds.Count - 1)
+        {
+            throw new InvalidDataException(
+                $"chapter {chapter.Id} boss room {bossRoomIds[0]} must be the last room (last: {chapter.RoomIds[chapter.RoomIds.Count - 1]})");
         }
     }
 
@@ -279,7 +391,8 @@ public sealed class RoguelikeConfig
 
             bool isShop = room.Type == "shop";
             bool isBattle = room.Type == "battle" || room.Type == "elite";
-            if (!isShop && !isBattle)
+            bool isBoss = room.Type == "boss";
+            if (!isShop && !isBattle && !isBoss)
             {
                 throw new InvalidDataException($"unknown room type '{room.Type}': {room.Id}");
             }
@@ -294,6 +407,14 @@ public sealed class RoguelikeConfig
                 if (room.EnemyCount != 0 || room.EnemyPool.Count != 0)
                 {
                     throw new InvalidDataException($"shop room must have no enemies: {room.Id}");
+                }
+            }
+            else if (isBoss)
+            {
+                if (room.EnemyCount != 1 || room.EnemyPool.Count != 1 ||
+                    string.IsNullOrEmpty(room.EnemyPool[0]) || !BossEnemyIdPattern.IsMatch(room.EnemyPool[0]))
+                {
+                    throw new InvalidDataException($"boss room needs exactly 1 boss enemy: {room.Id}");
                 }
             }
             else

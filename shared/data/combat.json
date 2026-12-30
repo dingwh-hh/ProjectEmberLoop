@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "map": {
     "width": 960,
     "height": 540
@@ -28,6 +28,48 @@
       "speed": 35,
       "contactDamage": 12,
       "contactCooldownMs": 1000
+    },
+    {
+      "id": "enemy.boss_c1",
+      "maxHp": 900,
+      "hitFlashMs": 120,
+      "speed": 35,
+      "contactDamage": 20,
+      "contactCooldownMs": 1000,
+      "boss": {
+        "phase2HpPercent": 50,
+        "attackIntervalMs": 1600,
+        "phase1Attacks": [
+          { "type": "fan", "telegraphMs": 500, "count": 5, "spreadDeg": 60, "bulletSpeed": 180, "bulletDamage": 8 },
+          { "type": "dash", "telegraphMs": 600, "dashSpeed": 320, "dashDurationMs": 600 }
+        ],
+        "phase2Attacks": [
+          { "type": "fan", "telegraphMs": 400, "count": 7, "spreadDeg": 90, "bulletSpeed": 200, "bulletDamage": 8 },
+          { "type": "ring", "telegraphMs": 400, "count": 12, "bulletSpeed": 170, "bulletDamage": 8 },
+          { "type": "dash", "telegraphMs": 450, "dashSpeed": 380, "dashDurationMs": 700 }
+        ]
+      }
+    },
+    {
+      "id": "enemy.boss_c2",
+      "maxHp": 1500,
+      "hitFlashMs": 150,
+      "speed": 28,
+      "contactDamage": 24,
+      "contactCooldownMs": 1000,
+      "boss": {
+        "phase2HpPercent": 50,
+        "attackIntervalMs": 1400,
+        "phase1Attacks": [
+          { "type": "ring", "telegraphMs": 500, "count": 12, "bulletSpeed": 150, "bulletDamage": 10 },
+          { "type": "summon", "telegraphMs": 600, "summonEnemyId": "enemy.b", "summonCount": 2 }
+        ],
+        "phase2Attacks": [
+          { "type": "ring", "telegraphMs": 450, "count": 16, "bulletSpeed": 170, "bulletDamage": 12 },
+          { "type": "summon", "telegraphMs": 500, "summonEnemyId": "enemy.b", "summonCount": 2 },
+          { "type": "fan", "telegraphMs": 400, "count": 7, "spreadDeg": 90, "bulletSpeed": 200, "bulletDamage": 12 }
+        ]
+      }
     }
   ],
   "weapon": {

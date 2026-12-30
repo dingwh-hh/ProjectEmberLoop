@@ -5,7 +5,8 @@
 范围：俯视角 2D 肉鸽射击玩法的核心循环、房间制关卡与 Chapter 结构、章末 Boss 战（Boss 房与 Boss 敌人）、经验 / 升级 / 三选一技能、技能池、地面 buff 点、金币与商人（买武器 / 升级武器）、武器、失败与重开；数值均为 AI 初值，可调；不含美术资源、界面与服务端联机
 关联配置：shared/data/roguelike.json、shared/data/combat.json
 关联 proto：无
-版本：0.3.4
+版本：0.3.6
+最后更新：2026-12-30
 
 ## 1. 需求摘要
 
@@ -198,14 +199,14 @@
 #### 4.10.3 阶段
 
 - RG-20（两阶段）：Boss 有阶段 1 / 阶段 2。进入时为阶段 1；一次受击结算后，若 Boss 生命 > 0 且 ≤ 当前最大生命（房间倍率后）× `boss.phase2HpPercent` / 100（向下取整），同一 tick 立即进入阶段 2。
-  - 无无敌帧、不暂停受击判定：阶段切换沿用 `enemy-hurt.md`（存活期间每一发命中都按 2.1 结算）；阶段只切换一次，阶段 2 不回退；表现层以着色 / 闪白表达，不新增阶段专用帧（见 `roguelike-assets.md` §7.2；IT-002 起 Boss 受击帧按 8 向 `hit` 3 帧出图，见 `art/ART.md` §2.4）。
+  - 无无敌帧、不暂停受击判定：阶段切换沿用 `enemy-hurt.md`（存活期间每一发命中都按 2.1 结算）；阶段只切换一次，阶段 2 不回退；表现层以着色 / 闪白表达（阶段 2 常驻电光紫 `#9d4edd` 叠色 alpha 约 0.25 + 阶段切换瞬间白闪 200 ms，见 4.10.7），不新增阶段专用帧（见 `roguelike-assets.md` §7.2；IT-002 起 Boss 受击帧按 8 向 `hit` 3 帧出图，见 `art/ART.md` §2.4）。
   - 单次受击后生命 ≤ 0 → 直接死亡，不进入阶段 2（EX-18）。
 - RG-21（阶段差异）：阶段 1 按 `boss.phase1Attacks` 数组顺序循环攻击；阶段 2 按 `boss.phase2Attacks` 数组顺序循环攻击（同名字段取各自条目值，弹幕密度与速度由配置表达）。
 
 #### 4.10.4 移动与攻击循环
 
 - RG-22（移动）：非前摇 / 非冲刺期间，Boss 按常规敌人规则直线朝玩家移动，速度 = `enemies[].speed` × `rooms[].enemySpeedPercent` / 100（向下取整，最低 1）；前摇期间 Boss 停步（不移动）；冲刺期间按 `dashSpeed` 沿锁定方向移动（见攻击类型 `dash`）。
-- RG-23（攻击循环）：Boss 入场后先等待 `boss.attackIntervalMs`，再开始攻击序列第 1 个攻击的前摇；此后每个攻击依次经历「前摇 `telegraphMs` → 释放 → 间隔 `boss.attackIntervalMs`」并循环。攻击顺序 = 当前阶段攻击序列的数组顺序（固定、非随机）。前摇为可视预警（按攻击类型显示预警区域，不含文字）；前摇期间 Boss 可受击、可被击退。
+- RG-23（攻击循环）：Boss 入场后先等待 `boss.attackIntervalMs`，再开始攻击序列第 1 个攻击的前摇；此后每个攻击依次经历「前摇 `telegraphMs` → 释放 → 间隔 `boss.attackIntervalMs`」并循环。攻击顺序 = 当前阶段攻击序列的数组顺序（固定、非随机）。前摇为可视预警（按攻击类型显示预警区域，不含文字；预警几何每帧以当前 Boss 位置重算，见 4.10.7）；前摇期间 Boss 可受击、可被击退。
 - RG-24（阶段切换与攻击循环）：阶段切换时正在前摇或释放中的攻击不打断，按当前攻击完成；完成后攻击循环下标重置为 0，改按阶段 2 的 `phase2Attacks` 从下标 0 继续（EX-17）。
 - 攻击类型（`phase1Attacks[]` / `phase2Attacks[]` 条目 `type` 枚举，4 种）：
 
@@ -213,7 +214,7 @@
 |---|---|---|---|---|
 | `fan` | 扇形弹幕 | 前摇开始瞬间锁定方向 = Boss → 玩家当前位置 | 从 Boss 位置朝锁定方向以中轴发射 `count` 发敌方子弹，相邻夹角 = `spreadDeg` / (count − 1)（`count` = 1 时单发；`spreadDeg` = 0 时同轴） | `telegraphMs`、`count`、`spreadDeg`、`bulletSpeed`、`bulletDamage` |
 | `ring` | 环形弹幕 | 不锁定方向 | 以 Boss 位置为圆心向 360° 均匀发射 `count` 发敌方子弹，相邻夹角 = 360 / `count`，首发射向 +x（正右）并顺时针均分；不随玩家变化、不旋转 | `telegraphMs`、`count`、`bulletSpeed`、`bulletDamage` |
-| `dash` | 冲锋 | 前摇开始瞬间锁定方向 = Boss → 玩家当前位置 | Boss 沿锁定方向以 `dashSpeed` 直线移动 `dashDurationMs` 后停止（不跟踪玩家转向）；碰到地图边界立即停在边界（EX-21）；冲锋接触玩家按接触伤害规则结算（`player.contactRadius`、`contactCooldownMs`），无额外伤害 | `telegraphMs`、`dashSpeed`、`dashDurationMs` |
+| `dash` | 冲锋 | 前摇开始瞬间锁定方向 = Boss → 玩家当前位置 | Boss 沿锁定方向以 `dashSpeed` 直线移动 `dashDurationMs` 后停止（不跟踪玩家转向）；碰到地图边界立即停在边界（EX-21）；前摇预警走廊按地图边界截断且每帧以当前 Boss 位置重算（见 4.10.7）；冲锋接触玩家按接触伤害规则结算（`player.contactRadius`、`contactCooldownMs`），无额外伤害 | `telegraphMs`、`dashSpeed`、`dashDurationMs` |
 | `summon` | 召唤 | 不锁定方向 | 前摇结束在 Boss 当前位置左右两侧刷出 `summonCount` 只 `summonEnemyId` 召唤物：第 1 只左 48 px、第 2 只右 48 px、第 3 只左 96 px，依次左右交替、间隔 48 px；出生点夹在地图内 `[0, map.width]` × `[0, map.height]`（EX-22）；召唤物为常规敌人（HP / 速度 / 接触伤害按 4.2 房间倍率缩放，AI 与普通敌人一致：直线追击 + 接触伤害） | `telegraphMs`、`summonEnemyId`、`summonCount` |
 
 - 敌方子弹（`fan` / `ring` 产生）：
@@ -254,6 +255,15 @@ Boss 房与奖励初值（`shared/data/roguelike.json`，AI 初值，可调）�
 | `room.c1_boss` | `type: boss`，`enemyPool: ["enemy.boss_c1"]`，`enemyCount: 1`，`spawnIntervalMs: 1500`（不生效），`enemyHpPercent: 100`，`enemyDamagePercent: 100`，`enemySpeedPercent: 100`，`exit: {x: 900, y: 270}`，`buffPoints: []` |
 | `room.c2_boss` | `type: boss`，`enemyPool: ["enemy.boss_c2"]`，`enemyCount: 1`，`spawnIntervalMs: 1500`（不生效），`enemyHpPercent: 100`，`enemyDamagePercent: 100`，`enemySpeedPercent: 100`，`exit: {x: 900, y: 270}`，`buffPoints: []` |
 | `enemyRewards` 新增 | `{id: "enemy.boss_c1", xp: 40, gold: 50}`、`{id: "enemy.boss_c2", xp: 80, gold: 100}` |
+
+#### 4.10.7 表现与边界口径（IT-005 用户裁定，2026-12-30）
+
+| # | 项 | 口径 |
+|---|---|---|
+| 1 | 阶段 2 表现 | 阶段 2 期间 Boss 整帧常驻电光紫 `#9d4edd` 叠色（`art/ART.md` §4.1 语义色「Boss = 电光紫」，alpha 约 0.25）；阶段切换瞬间白闪 200 ms；不新增阶段专用帧 / 素材；叠色覆盖整帧、含脚底阴影一并染色属允许的近似口径 |
+| 2 | Boss 血条 | Boss 隐藏世界层 4 px 小血条，只保留 HUD 顶部 Boss 血条（`ui_hud_boss_bar_frame` / `ui_hud_boss_bar_fill`，见 `roguelike-assets.md` §9.3.2.1） |
+| 3 | `dash` 前摇预警走廊 | 按地图边界截断：长度 = min(`dashSpeed` × `dashDurationMs`, 沿锁定方向到地图边界的距离)；预警几何每帧以当前 Boss 位置重算（前摇期间 Boss 可被击退，不缓存起点） |
+| 4 | M0 战斗循环边界 | M0 的 `CombatLoop` 过滤 Boss 敌人，只用 `enemy.a`–`enemy.c`（与 `combat-loop.md` §3 一致）；Boss 敌人与 `boss` 段只由本文件 4.10 消费 |
 
 ## 5. 异常流程
 
@@ -446,8 +456,9 @@ Boss 房与奖励初值（`shared/data/roguelike.json`，AI 初值，可调）�
 | AC-B3（失败·Boss 房，下一轮实现后） | 同上测试命令（或实机），令玩家生命降到 ≤ 0 | 判失败；同一 tick 玩家生命 ≤ 0 且 Boss 死亡仍判失败（死亡优先） |
 | AC-B4（边界·阶段切换，下一轮实现后） | 同上测试命令，把 Boss 生命打到 ≤ `boss.phase2HpPercent`% × 最大生命 且 > 0 | 同一 tick 进入阶段 2、攻击序列切到 `phase2Attacks` 下标 0；单次受击使生命 ≤ 0 时直接死亡、不进入阶段 2 |
 | AC-B5（边界·重开重置，下一轮实现后） | 同上测试命令，Boss 房内失败 / 通关后重开 | 阶段回到 1、攻击循环下标 0、敌方子弹与召唤物清空，进度回 `chapters[0].roomIds[0]` |
+| AC-B6（契约·Boss 表现与边界口径，文档级当前可复跑 + 实机 / 测试下一轮实现后） | 文档级：在仓库根执行 §8.3 的 AC-B6 命令；实现后：`dotnet test client\Core.Tests\Core.Tests.csproj --filter "FullyQualifiedName~Boss"` 或实机进入 Boss 房 | 文档含 `#9d4edd`、`200 ms`、`隐藏世界层`、`按地图边界截断`、`enemy.a`–`enemy.c` 与 `AC-B6`（命令输出 `boss_visual= 1`、`boss_bar= 1`、`dash_clip= 1`、`m0_filter= 1`、`ac_b6= 1`）；实机：阶段 2 Boss 整帧常驻电光紫叠色 + 阶段切换瞬间白闪 200 ms、无阶段专用帧；Boss 只显示 HUD 顶部血条、隐藏世界层 4 px 小血条；`dash` 前摇预警走廊按地图边界截断且每帧以当前 Boss 位置重算；M0 `CombatLoop` 不刷出 `enemy.boss_*` |
 
-- 说明：AC-R1 ~ AC-R4、AC-A2 / A4、AC-B1 为文档级判据，当前即可复跑；AC-A8 已成立（2026-12-29 素材已落盘）；AC-B2 ~ AC-B5 在下一轮 Boss 程序实现后成立。
+- 说明：AC-R1 ~ AC-R4、AC-A2 / A4、AC-B1 为文档级判据，当前即可复跑；AC-A8 已成立（2026-12-29 素材已落盘）；AC-B2 ~ AC-B5 在下一轮 Boss 程序实现后成立；AC-B6 的文档级部分当前即可复跑，实机 / 测试部分在下一轮 Boss 程序实现后成立。
 
 ### 8.2 不做
 
@@ -468,6 +479,9 @@ Boss 房与奖励初值（`shared/data/roguelike.json`，AI 初值，可调）�
 ```powershell
 # AC-B1 Boss 设计口径：roguelike-core.md 含 boss 房类型、2 个 Boss id、阶段/攻击键、奖励放宽，旧口径命中 0
 python -c "t=open('docs/design/roguelike-core.md',encoding='utf-8').read(); print('boss_room= %d'%int(('boss' in t) and ('Boss 房' in t))); print('boss_ids= %d'%int(('enemy.boss_c1' in t) and ('enemy.boss_c2' in t))); print('boss_phase= %d'%int(('phase1Attacks' in t) and ('phase2Attacks' in t))); print('boss_reward_relax= %d'%int(('enemyRewards[]' in t) and ('1–8' in t))); bad=['不做'+' Boss','不做'+' Boss 专属行为']; print('old_slogan_hits= %d'%sum(t.count(b) for b in bad))"
+
+# AC-B6 Boss 表现与边界口径（IT-005 用户裁定）：roguelike-core.md 含阶段 2 着色 / 白闪、隐藏世界层小血条、dash 预警截断、M0 过滤与 AC-B6 标注
+python -c "t=open('docs/design/roguelike-core.md',encoding='utf-8').read(); print('boss_visual= %d'%int(('#9d4edd' in t) and ('200 ms' in t))); print('boss_bar= %d'%int('隐藏世界层' in t)); print('dash_clip= %d'%int('按地图边界截断' in t)); print('m0_filter= %d'%int(('enemy.a' in t) and ('enemy.c' in t) and ('CombatLoop' in t))); print('ac_b6= %d'%int('AC-B6' in t))"
 ```
 
 ### 8.4 设计轮次说明（IT-001）
@@ -492,6 +506,8 @@ python -c "t=open('docs/design/roguelike-core.md',encoding='utf-8').read(); prin
 | Q-12 | 章节数量与每章关卡数、各项数值初值是否合适 | 当前初值：2 章（5 关 + 6 关，含章末 Boss 房），数值见 `shared/data/roguelike.json`、`shared/data/combat.json` | 已裁定：按推荐值 | 本人（试玩后直接改配置） |
 | Q-13 | 局外解锁（新武器 / 新技能进池、图鉴）是否后续做 | 初版不做 | 已裁定：按推荐值 | 本人 |
 | Q-14 | `pixel-art-xl` 许可证待确认（Boss 与像素霓虹素材出图依赖该 LoRA，许可证字段「待填」；若最终不可商用须更换 LoRA 并重出） | 先用并登记风险，记入交接遗留；详见 `docs/design/roguelike-assets.md` §13 Q-1 | 2026-12-29 用户已裁定：先用并登记风险 | 本人 / 合规 |
+| Q-15 | Review R-01（P2）：攻击对象未用字段未禁止（`ring` 带 `spreadDeg` 等被 schema / C# 静默放行，与 6.2「未用字段省略」口径不符） | A：schema 各 `type` 分支加 `not.required` + C# 禁止不适用字段 / B：6.2 明确「允许出现但忽略」并登记 | 待拍板 | 本人 |
+| Q-16 | 平台层导出构建未覆盖（`client/export_presets.cfg` 不存在、导出模板条目 0；环境限制，qa-full U-1 未覆盖，不计入分母） | 待导出预设与模板具备后补跑 / 本轮豁免 | 待拍板 | 本人 |
 
 ## 10. 评审记录
 
@@ -510,3 +526,5 @@ python -c "t=open('docs/design/roguelike-core.md',encoding='utf-8').read(); prin
 | 本人 | 2026-12-29 | 状态同步（IT-003 S4 返工已落盘，版本保持 0.3.2）：§7 素材清单状态列同步为已落盘（466 张；商人 4 帧 idle、街道道具 3 张、street 5 张 tile 与 `ui_shop_row` 重出均已落盘，`png_files= 466`、`missing_import= 0`，证据 `.cache/evidence/IT-003/acceptance-assets-rework.txt`）；§2 引用表同步；规则、数值、配置键与 schema 未改 |
 | 本人 | 2026-12-30 | 变更记录（IT-003 第 2 轮场景搭建，0.3.3 → 0.3.4）：仅同步引用口径——§7 素材清单同步 482 张（467 已落盘 + 15 张待落盘）、street 基础街景 `scene_street_01.png`（不含楼 / 车）、18 个独立楼 / 车道具（楼 6 + 车 12，每房间按 `RoomId` 确定性伪随机布局为纯表现，不改碰撞 / 规则 / RG）、street 旧 5 张 tile 仍废止；§2 引用表同步 `roguelike-assets.md` 0.9.0 与 `art/ART.md` 3.4.0；§8.1 AC-A2 预期改 `total_482= 1`；§8.2 引用同步；规则、数值、配置键与 schema 未改 |
 | 本人 | 2026-12-30 | 状态同步（IT-003 场景第 2 轮已落盘，版本保持 0.3.4）：§7 素材清单状态列同步为已落盘（482 张：基础街景 `scene_street_01.png` + 18 个独立楼 / 车道具 + 脚底阴影重出 408 帧，`png_files= 482`、`missing_import= 0`、`canvas_checked= 482`、`canvas_bad= 0`、`scene_ok= 1`、`door_top_ok= 4`、`props_ok= 18`，证据 `.cache/evidence/IT-003/acceptance-assets-scene2.txt`）；§2 引用表同步；规则、数值、配置键与 schema 未改 |
+| 本人 | 2026-12-30 | 变更记录（IT-005，0.3.4 → 0.3.5）：按用户 2026-12-30 对 4 项设计未定项的裁定写入 Boss 表现与边界口径（新增 §4.10.7：阶段 2 电光紫 `#9d4edd` 常驻叠色 alpha 约 0.25 + 阶段切换瞬间白闪 200 ms、不新增阶段专用帧 / 素材、整帧含脚底阴影染色允许；Boss 隐藏世界层 4 px 小血条、只保留 HUD 顶部 Boss 血条；`dash` 前摇预警走廊按地图边界截断且每帧以当前 Boss 位置重算；M0 `CombatLoop` 过滤 Boss 敌人、只用 `enemy.a`–`enemy.c`）；同步 RG-20 / RG-23 / `dash` 行引用；§8.1 新增 AC-B6、§8.3 新增 AC-B6 命令；规则与数值未改 |
+| 本人 | 2026-12-30 | IT-005 收口（0.3.5 → 0.3.6）：内部版本 v0.1.0-dev.5；摘要「章末 Boss 战程序实现：boss 房、两阶段 4 种攻击、敌方子弹与召唤、配置/schema 落盘、桥与表现层接入」；涉及文件（shared/data 4 json+schema、client/Core/**、client/Core.Tests/**、client/CombatBridge.cs、client/main.gd、docs/design 2 篇）；影响面（rules_version 1→2、StateHash 覆盖 Boss 状态与敌弹、M0 CombatLoop 过滤 Boss）；验证结论（Review 通过 P0/P1=0 P2=2 P3=7；QA 通过 qa-scoped 9/9=100%、qa-full 11/11=100%，用户 2026-12-30 确认视觉定稿；G1–G12 通过）；§9 新增 Q-15（R-01 P2）、Q-16（平台层未覆盖） |

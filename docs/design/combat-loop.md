@@ -5,7 +5,7 @@
 范围：1 角色 / 3 敌人 / 1 地图（960×540，`map.width` × `map.height`）/ 1 武器，单局上限 300000 ms（`run.durationMs`）；不含服务端联机与局外成长
 关联配置：shared/data/combat.json
 关联 proto：无
-版本：0.3.4
+版本：0.3.5
 
 ## 1. 需求摘要
 
@@ -33,7 +33,7 @@
 ### 2.2 推进与结算（每个 tick）
 
 1. 时间推进（CL-1）：逻辑以固定步长 tick 推进，步长 20 ms；每个 tick 累加已进行时间 20 ms。
-2. 刷新敌人（CL-3）：开局场上 0 个敌人；每隔 `run.spawnIntervalMs` 生成 1 个敌人；种类按 `enemy.a` → `enemy.b` → `enemy.c` 轮换（循环）；刷新点为地图边缘随机点（地图尺寸 `map.width` × `map.height`）；随机数使用注入的种子，同一局可复现。
+2. 刷新敌人（CL-3）：开局场上 0 个敌人；每隔 `run.spawnIntervalMs` 生成 1 个敌人；种类按 `enemy.a` → `enemy.b` → `enemy.c` 轮换（循环；`CombatLoop` 过滤 Boss 敌人，只用 `enemy.a`–`enemy.c`，见 §3）；刷新点为地图边缘随机点（地图尺寸 `map.width` × `map.height`）；随机数使用注入的种子，同一局可复现。
 3. 玩家移动（CL-2）：开局时玩家位于地图中心（`map.width` / 2、`map.height` / 2）；手动移动（方向键 / WASD），速度 `player.moveSpeed`（逻辑单位/秒，1 单位 = 1 px），移动范围限制在地图 `map.width` × `map.height` 内；无头 autoplay 模式不接收玩家输入，改由自动移动策略驱动同一移动入口——远离最近存活敌人（沿与最近存活敌人相反的方向移动；场上无存活敌人时不移动）。
 4. 玩家开火（CL-2）：自动瞄准最近存活敌人（手动移动不改变自动开火）；每 `weapon.cooldownMs` 最多发射 1 发；命中敌人按 `docs/design/enemy-hurt.md` 结算（伤害 `weapon.damage`、击退 `weapon.knockback`）；场上无存活敌人时不开火。
 5. 子弹（CL-4）：以 `weapon.bulletSpeed`（逻辑单位/秒，1 单位 = 1 px）飞行；命中首个敌人即消失；飞出地图边界（`map.width` × `map.height`）即消失。
@@ -78,7 +78,7 @@
 | `enemies[].contactDamage` | 接触伤害 | 点 | 0–999 | AI 初值，可调 |
 | `enemies[].contactCooldownMs` | 同一敌人对玩家接触伤害的冷却 | 毫秒 | 0–60000 | AI 初值，可调 |
 
-- IT-001 起 `enemies[]` 新增 Boss 敌人（`enemy.boss_c1` / `enemy.boss_c2`）与 `boss` 段，由 `docs/design/roguelike-core.md` 4.10 消费；本战斗循环的规则与刷怪只使用 `enemy.a`–`enemy.c` 与其基础字段，规则不变。
+- IT-001 起 `enemies[]` 新增 Boss 敌人（`enemy.boss_c1` / `enemy.boss_c2`）与 `boss` 段，由 `docs/design/roguelike-core.md` 4.10 消费；本战斗循环的规则与刷怪只使用 `enemy.a`–`enemy.c` 与其基础字段，规则不变。IT-005（2026-12-30 用户裁定）：M0 战斗循环 `CombatLoop` 过滤 Boss 敌人（`enemy.boss_*`），只用 `enemy.a`–`enemy.c`（与 `docs/design/roguelike-core.md` 4.10.7 一致）。
 
 ## 4. 素材清单
 
@@ -121,3 +121,4 @@
 | 本人 | 2026-12-29 | 状态同步（IT-003 S6 返工，版本保持 0.3.2）：仅同步引用口径——§4 素材清单指向 `enemy-hurt.md` 0.5.1、`roguelike-assets.md` 0.7.0 与 `art/ART.md` 3.2.0（新增街道道具 3 张、商人 4 帧 idle 引用，总数 466）；规则、数值、配置键与日志口径未改 |
 | 本人 | 2026-12-30 | 变更记录（IT-003 第 9 轮场景重做，0.3.2 → 0.3.3）：仅同步引用口径——§4 素材清单指向 `enemy-hurt.md` 0.5.1、`roguelike-assets.md` 0.8.0 与 `art/ART.md` 3.3.0（新增 street 场景整图 `scene_street_01.png`、门 32 × 64 俯视 T1 双开滑门，街道道具 3.3.0 废止历史，总数 467）；规则、数值、配置键与日志口径未改 |
 | 本人 | 2026-12-30 | 变更记录（IT-003 第 2 轮场景搭建，0.3.3 → 0.3.4）：仅同步引用口径——§4 素材清单指向 `enemy-hurt.md` 0.5.1、`roguelike-assets.md` 0.9.0 与 `art/ART.md` 3.4.0（street 改基础街景 `scene_street_01.png` + 18 个独立楼 / 车道具，每房间按 `RoomId` 随机布局为纯表现，总数 482）；规则、数值、配置键与日志口径未改 |
+| 本人 | 2026-12-30 | 变更记录（IT-005，0.3.4 → 0.3.5）：按用户 2026-12-30 裁定明确 M0 战斗循环 `CombatLoop` 过滤 Boss 敌人、只用 `enemy.a`–`enemy.c`（§2.2 CL-3、§3）；规则、数值、配置键与日志口径未改 |

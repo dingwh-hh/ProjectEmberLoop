@@ -1,14 +1,17 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace Core.Config;
 
 /// <summary>
-/// Root object of shared/data/combat.json (version 2).
+/// Root object of shared/data/combat.json (version 4).
 /// Single source of truth for all combat tunables; no numbers are duplicated in code.
 /// </summary>
 public sealed class CombatConfig
 {
+    private static readonly Regex BossEnemyIdPattern = new("^enemy\\.boss_c[0-9]+$", RegexOptions.CultureInvariant);
+    private static readonly Regex SummonEnemyIdPattern = new("^enemy\\.[a-c]$", RegexOptions.CultureInvariant);
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -116,6 +119,96 @@ public sealed class CombatConfig
             {
                 throw new InvalidDataException($"enemy values are out of range: {enemy.Id}");
             }
+
+            bool isBoss = BossEnemyIdPattern.IsMatch(enemy.Id);
+            if (isBoss)
+            {
+                if (enemy.Boss is null)
+                {
+                    throw new InvalidDataException($"boss enemy requires a boss section: {enemy.Id}");
+                }
+
+                ValidateBoss(enemy);
+            }
+            else if (enemy.Boss is not null)
+            {
+                throw new InvalidDataException($"regular enemy must not have a boss section: {enemy.Id}");
+            }
+        }
+    }
+
+    private static void ValidateBoss(EnemyConfig enemy)
+    {
+        var boss = enemy.Boss!;
+        if (boss.Phase2HpPercent < 10 || boss.Phase2HpPercent > 90)
+        {
+            throw new InvalidDataException($"boss.phase2HpPercent is out of range: {enemy.Id}");
+        }
+
+        if (boss.AttackIntervalMs < 100 || boss.AttackIntervalMs > 10000)
+        {
+            throw new InvalidDataException($"boss.attackIntervalMs is out of range: {enemy.Id}");
+        }
+
+        ValidateBossAttacks(boss.Phase1Attacks, enemy.Id, "phase1Attacks");
+        ValidateBossAttacks(boss.Phase2Attacks, enemy.Id, "phase2Attacks");
+    }
+
+    private static void ValidateBossAttacks(IReadOnlyList<BossAttackConfig>? attacks, string enemyId, string field)
+    {
+        if (attacks is null || attacks.Count < 1 || attacks.Count > 8)
+        {
+            throw new InvalidDataException($"boss.{field} must have 1-8 attacks: {enemyId}");
+        }
+
+        foreach (var attack in attacks)
+        {
+            if (attack is null)
+            {
+                throw new InvalidDataException($"boss.{field} has a null attack: {enemyId}");
+            }
+
+            if (attack.TelegraphMs < 100 || attack.TelegraphMs > 5000)
+            {
+                throw new InvalidDataException($"boss.{field} telegraphMs is out of range: {enemyId}");
+            }
+
+            switch (attack.Type)
+            {
+                case "fan":
+                    RequireRange(attack.Count, 1, 36, enemyId, field, "count");
+                    RequireRange(attack.SpreadDeg, 0, 180, enemyId, field, "spreadDeg");
+                    RequireRange(attack.BulletSpeed, 1, 999, enemyId, field, "bulletSpeed");
+                    RequireRange(attack.BulletDamage, 0, 999, enemyId, field, "bulletDamage");
+                    break;
+                case "ring":
+                    RequireRange(attack.Count, 1, 36, enemyId, field, "count");
+                    RequireRange(attack.BulletSpeed, 1, 999, enemyId, field, "bulletSpeed");
+                    RequireRange(attack.BulletDamage, 0, 999, enemyId, field, "bulletDamage");
+                    break;
+                case "dash":
+                    RequireRange(attack.DashSpeed, 1, 999, enemyId, field, "dashSpeed");
+                    RequireRange(attack.DashDurationMs, 100, 5000, enemyId, field, "dashDurationMs");
+                    break;
+                case "summon":
+                    if (string.IsNullOrEmpty(attack.SummonEnemyId) || !SummonEnemyIdPattern.IsMatch(attack.SummonEnemyId))
+                    {
+                        throw new InvalidDataException($"boss.{field} summonEnemyId is invalid: {enemyId}");
+                    }
+
+                    RequireRange(attack.SummonCount, 1, 8, enemyId, field, "summonCount");
+                    break;
+                default:
+                    throw new InvalidDataException($"unknown boss attack type '{attack.Type}': {enemyId}");
+            }
+        }
+    }
+
+    private static void RequireRange(int? value, int min, int max, string enemyId, string field, string key)
+    {
+        if (!value.HasValue || value.Value < min || value.Value > max)
+        {
+            throw new InvalidDataException($"boss.{field} {key} is required and out of range: {enemyId}");
         }
     }
 }

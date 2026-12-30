@@ -36,4 +36,74 @@ public class CombatConfigTests
         MarkerSink.Emit("hp_from_config", ok ? "True" : "False");
         Assert.True(ok, "enemy/player MaxHp must come from shared/data/combat.json");
     }
+
+    [Fact]
+    public void CombatConfig_Load_Default_BossEntries_UseSharedJsonValues()
+    {
+        var cfg = TestConfig.LoadDefault();
+        Assert.Equal(4, cfg.Version);
+
+        var bossC1 = cfg.Enemies.Single(e => e.Id == "enemy.boss_c1");
+        Assert.Equal(900, bossC1.MaxHp);
+        Assert.NotNull(bossC1.Boss);
+        Assert.Equal(50, bossC1.Boss!.Phase2HpPercent);
+        Assert.Equal(1600, bossC1.Boss.AttackIntervalMs);
+        Assert.Equal(2, bossC1.Boss.Phase1Attacks.Count);
+        Assert.Equal(3, bossC1.Boss.Phase2Attacks.Count);
+        Assert.Equal("fan", bossC1.Boss.Phase1Attacks[0].Type);
+        Assert.Equal("dash", bossC1.Boss.Phase1Attacks[1].Type);
+
+        var bossC2 = cfg.Enemies.Single(e => e.Id == "enemy.boss_c2");
+        Assert.Equal(1500, bossC2.MaxHp);
+        Assert.NotNull(bossC2.Boss);
+        Assert.Equal("summon", bossC2.Boss!.Phase1Attacks[1].Type);
+        Assert.Equal("enemy.b", bossC2.Boss.Phase1Attacks[1].SummonEnemyId);
+        Assert.Equal(2, bossC2.Boss.Phase1Attacks[1].SummonCount);
+
+        // Regular enemies never carry a boss section in the shipped config.
+        Assert.All(cfg.Enemies.Where(e => !e.Id.StartsWith("enemy.boss_", StringComparison.Ordinal)),
+            e => Assert.Null(e.Boss));
+    }
+
+    [Fact]
+    public void CombatConfig_Load_BossRules_Throw()
+    {
+        // Boss enemy id requires a boss section.
+        var exMissing = Assert.Throws<InvalidDataException>(() =>
+            TestConfig.LoadVariant("combat_boss_missing", root =>
+            {
+                var boss = TestConfig.EnemyNode(root, "enemy.boss_c1");
+                boss.Remove("boss");
+            }));
+        Assert.Contains("enemy.boss_c1", exMissing.Message);
+
+        // Regular enemy must not have a boss section.
+        var exForbidden = Assert.Throws<InvalidDataException>(() =>
+            TestConfig.LoadVariant("combat_regular_boss", root =>
+            {
+                TestConfig.EnemyNode(root, "enemy.a")["boss"] = root["enemies"]![3]!["boss"]!.DeepClone();
+            }));
+        Assert.Contains("enemy.a", exForbidden.Message);
+
+        // Unknown boss attack type.
+        Assert.Throws<InvalidDataException>(() =>
+            TestConfig.LoadVariant("combat_boss_type", root =>
+            {
+                TestConfig.EnemyNode(root, "enemy.boss_c1")["boss"]!["phase1Attacks"]![0]!["type"] = "laser";
+            }));
+
+        // Missing required attack parameter for the declared type.
+        Assert.Throws<InvalidDataException>(() =>
+            TestConfig.LoadVariant("combat_boss_fan", root =>
+            {
+                TestConfig.EnemyNode(root, "enemy.boss_c1")["boss"]!["phase1Attacks"]![0]!.AsObject().Remove("spreadDeg");
+            }));
+
+        // Out-of-range phase2HpPercent.
+        Assert.Throws<InvalidDataException>(() =>
+            TestConfig.LoadVariant("combat_boss_pct", root =>
+            {
+                TestConfig.EnemyNode(root, "enemy.boss_c1")["boss"]!["phase2HpPercent"] = 95;
+            }));
+    }
 }

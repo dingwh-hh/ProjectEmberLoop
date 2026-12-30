@@ -33,7 +33,7 @@
     "enemies": {
       "type": "array",
       "minItems": 1,
-      "description": "敌人配置列表（对应 3 种敌人 enemy.a / enemy.b / enemy.c）",
+      "description": "敌人配置列表（常规敌人 enemy.a / enemy.b / enemy.c 与 Boss 敌人 enemy.boss_c1 / enemy.boss_c2）",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -41,7 +41,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^enemy\\.[a-c]$",
+            "pattern": "^enemy\\.[a-z0-9_]+$",
             "description": "敌人编号"
           },
           "maxHp": {
@@ -73,8 +73,25 @@
             "minimum": 0,
             "maximum": 60000,
             "description": "同一敌人对玩家接触伤害的冷却（毫秒）"
+          },
+          "boss": {
+            "$ref": "#/$defs/bossConfig"
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": { "id": { "pattern": "^enemy\\.boss_c[0-9]+$" } },
+              "required": ["id"]
+            },
+            "then": {
+              "required": ["boss"]
+            },
+            "else": {
+              "properties": { "boss": false }
+            }
+          }
+        ]
       }
     },
     "weapon": {
@@ -157,6 +174,124 @@
           "description": "敌人刷新间隔（毫秒）"
         }
       }
+    }
+  },
+  "$defs": {
+    "bossConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["phase2HpPercent", "attackIntervalMs", "phase1Attacks", "phase2Attacks"],
+      "properties": {
+        "phase2HpPercent": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 90,
+          "description": "阶段 2 触发阈值（最大生命百分比，受击后生命 ≤ floor(最大生命 × 该值 / 100) 且 > 0 进入阶段 2）"
+        },
+        "attackIntervalMs": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 10000,
+          "description": "攻击间隔（毫秒，上次攻击结束 → 下次前摇开始；入场首攻同样等待）"
+        },
+        "phase1Attacks": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/bossAttack" },
+          "description": "阶段 1 攻击序列（数组顺序循环）"
+        },
+        "phase2Attacks": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/bossAttack" },
+          "description": "阶段 2 攻击序列（数组顺序循环）"
+        }
+      }
+    },
+    "bossAttack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "telegraphMs"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["fan", "ring", "dash", "summon"],
+          "description": "攻击类型"
+        },
+        "telegraphMs": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 5000,
+          "description": "前摇时长（毫秒）"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 36,
+          "description": "弹丸数（fan / ring 必填）"
+        },
+        "spreadDeg": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 180,
+          "description": "扇形总夹角（度，fan 必填）"
+        },
+        "bulletSpeed": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999,
+          "description": "敌方子弹速度（fan / ring 必填，逻辑单位/秒）"
+        },
+        "bulletDamage": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 999,
+          "description": "敌方子弹伤害（fan / ring 必填）"
+        },
+        "dashSpeed": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999,
+          "description": "冲锋速度（dash 必填，逻辑单位/秒）"
+        },
+        "dashDurationMs": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 5000,
+          "description": "冲锋持续时间（dash 必填，毫秒）"
+        },
+        "summonEnemyId": {
+          "type": "string",
+          "pattern": "^enemy\\.[a-c]$",
+          "description": "召唤敌人 id（summon 必填，仅常规敌人）"
+        },
+        "summonCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8,
+          "description": "召唤数量（summon 必填）"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "fan" } }, "required": ["type"] },
+          "then": { "required": ["count", "spreadDeg", "bulletSpeed", "bulletDamage"] }
+        },
+        {
+          "if": { "properties": { "type": { "const": "ring" } }, "required": ["type"] },
+          "then": { "required": ["count", "bulletSpeed", "bulletDamage"] }
+        },
+        {
+          "if": { "properties": { "type": { "const": "dash" } }, "required": ["type"] },
+          "then": { "required": ["dashSpeed", "dashDurationMs"] }
+        },
+        {
+          "if": { "properties": { "type": { "const": "summon" } }, "required": ["type"] },
+          "then": { "required": ["summonEnemyId", "summonCount"] }
+        }
+      ]
     }
   }
 }

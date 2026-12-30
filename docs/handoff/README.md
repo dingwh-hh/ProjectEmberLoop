@@ -10,7 +10,8 @@
 | IT-001 | `docs/handoff/IT-001-art-neon-boss.md` | 像素霓虹美术切换（45 张素材 + 管线脚本）+ 章末 Boss 战设计 | 2026-12-29 | 历史 |
 | IT-002 | `docs/handoff/IT-002-art-animation.md` | 美术表现优化：8 向动画 / 手持武器 / 场景与门 / 受击动画 | 2026-12-29 | 历史 |
 | IT-003 | `docs/handoff/IT-003-ui-polish.md` | UI 素材接入与视觉打磨（场景/门/道具/受击/UI） | 2026-12-30 | 历史 |
-| IT-004 | `docs/handoff/IT-004-ui-polish2.md` | UI 视觉打磨第二批（方案 1 冷青·克制工艺风） | 2026-12-30 | 当前 |
+| IT-004 | `docs/handoff/IT-004-ui-polish2.md` | UI 视觉打磨第二批（方案 1 冷青·克制工艺风） | 2026-12-30 | 历史 |
+| IT-005 | `docs/handoff/IT-005-boss-battle.md` | 章末 Boss 战程序实现（boss 房、两阶段 4 种攻击、敌方子弹与召唤） | 2026-12-30 | 当前 |
 
 ## 维护约定
 

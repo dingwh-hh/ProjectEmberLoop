@@ -36,6 +36,9 @@ public partial class CombatBridge : RefCounted
     private int _skillsPicked;
     private int _buffsPicked;
     private int _merchantBuys;
+    private int _bossEntered;
+    private int _bossPhaseChanges;
+    private int _bossKills;
 
     // Buff point bookkeeping: Core exposes only RemainingBuffPoints, so the bridge tracks which
     // ground points are still on the floor for drawing and for autoplay routing.
@@ -524,6 +527,98 @@ public partial class CombatBridge : RefCounted
 
     public float BulletY(int index) => RequireRun().Bullets[index].Y;
 
+    // ---------- boss read-only queries (IT-005, docs/design/roguelike-core.md 4.10) ----------
+
+    /// <summary>Number of BossEntered events consumed since the last reset.</summary>
+    public int BossEnteredCount() => _bossEntered;
+
+    /// <summary>Number of BossPhaseChanged events consumed since the last reset.</summary>
+    public int BossPhaseChangedCount() => _bossPhaseChanges;
+
+    /// <summary>Number of BossKilled events consumed since the last reset.</summary>
+    public int BossKilledCount() => _bossKills;
+
+    /// <summary>Boss phase (1 or 2); 0 for regular enemies or an out-of-range index. Read-only.</summary>
+    public int EnemyBossPhase(int index)
+    {
+        EnemyState? enemy = EnemyAt(index);
+        return enemy is null ? 0 : enemy.BossPhase;
+    }
+
+    /// <summary>Boss attack-cycle stage ("interval" / "telegraph" / "dash"); empty for non-boss. Read-only.</summary>
+    public string EnemyBossAttackState(int index)
+    {
+        EnemyState? enemy = EnemyAt(index);
+        if (enemy is null || !enemy.IsBoss)
+        {
+            return string.Empty;
+        }
+
+        return enemy.BossState switch
+        {
+            BossAttackState.Telegraph => "telegraph",
+            BossAttackState.Dash => "dash",
+            _ => "interval",
+        };
+    }
+
+    /// <summary>Current boss attack type (fan / ring / dash / summon); empty during interval or for non-boss. Read-only.</summary>
+    public string EnemyBossAttackType(int index) => EnemyAt(index)?.BossCurrentAttack?.Type ?? string.Empty;
+
+    public int EnemyBossTelegraphRemainingMs(int index)
+    {
+        EnemyState? enemy = EnemyAt(index);
+        return enemy is null ? 0 : enemy.BossTelegraphRemainingMs;
+    }
+
+    public int EnemyBossTelegraphTotalMs(int index) => EnemyAt(index)?.BossCurrentAttack?.TelegraphMs ?? 0;
+
+    public int EnemyBossDashRemainingMs(int index)
+    {
+        EnemyState? enemy = EnemyAt(index);
+        return enemy is null ? 0 : enemy.BossDashRemainingMs;
+    }
+
+    public float EnemyBossLockDirX(int index)
+    {
+        EnemyState? enemy = EnemyAt(index);
+        return enemy is null ? 0f : enemy.BossLockDirX;
+    }
+
+    public float EnemyBossLockDirY(int index)
+    {
+        EnemyState? enemy = EnemyAt(index);
+        return enemy is null ? 0f : enemy.BossLockDirY;
+    }
+
+    public int EnemyBossAttackCount(int index) => EnemyAt(index)?.BossCurrentAttack?.Count ?? 0;
+
+    public int EnemyBossAttackSpreadDeg(int index) => EnemyAt(index)?.BossCurrentAttack?.SpreadDeg ?? 0;
+
+    public int EnemyBossAttackDashSpeed(int index) => EnemyAt(index)?.BossCurrentAttack?.DashSpeed ?? 0;
+
+    public int EnemyBossAttackDashDurationMs(int index) => EnemyAt(index)?.BossCurrentAttack?.DashDurationMs ?? 0;
+
+    public int EnemyBossAttackSummonCount(int index) => EnemyAt(index)?.BossCurrentAttack?.SummonCount ?? 0;
+
+    public string EnemyBossAttackSummonEnemyId(int index) => EnemyAt(index)?.BossCurrentAttack?.SummonEnemyId ?? string.Empty;
+
+    // ---------- enemy bullets (IT-005, RG-25 / RG-26) ----------
+
+    public int EnemyBulletCount() => RequireRun().EnemyBullets.Count;
+
+    public float EnemyBulletX(int index) => RequireRun().EnemyBullets[index].X;
+
+    public float EnemyBulletY(int index) => RequireRun().EnemyBullets[index].Y;
+
+    public int EnemyBulletDamage(int index) => RequireRun().EnemyBullets[index].Damage;
+
+    private EnemyState? EnemyAt(int index)
+    {
+        RoguelikeRun run = RequireRun();
+        return index >= 0 && index < run.Enemies.Count ? run.Enemies[index] : null;
+    }
+
     // ---------- restart ----------
 
     /// <summary>RG-16: resets the whole run after a win or a loss; returns false while still running.</summary>
@@ -798,6 +893,9 @@ public partial class CombatBridge : RefCounted
         _skillsPicked = 0;
         _buffsPicked = 0;
         _merchantBuys = 0;
+        _bossEntered = 0;
+        _bossPhaseChanges = 0;
+        _bossKills = 0;
         _logWritten = false;
         _autoplayMerchantDone = false;
         _buffPointUnpicked = 0;
@@ -874,6 +972,15 @@ public partial class CombatBridge : RefCounted
                 case WeaponBoughtEvent:
                 case WeaponUpgradedEvent:
                     _merchantBuys++;
+                    break;
+                case BossEnteredEvent:
+                    _bossEntered++;
+                    break;
+                case BossPhaseChangedEvent:
+                    _bossPhaseChanges++;
+                    break;
+                case BossKilledEvent:
+                    _bossKills++;
                     break;
             }
         }

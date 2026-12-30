@@ -52,3 +52,12 @@ public sealed record RunEndedEvent(RunOutcome Outcome) : RoguelikeEvent;
 
 /// <summary>Run was restarted after a win or a loss.</summary>
 public sealed record RunRestartedEvent(int Seed) : RoguelikeEvent;
+
+/// <summary>A boss entered the boss room (first tick, RG-17).</summary>
+public sealed record BossEnteredEvent(string EnemyId) : RoguelikeEvent;
+
+/// <summary>A boss entered phase 2 (emitted at most once per boss, RG-20).</summary>
+public sealed record BossPhaseChangedEvent(string EnemyId, int Phase) : RoguelikeEvent;
+
+/// <summary>A boss was killed (RG-18 / RG-28).</summary>
+public sealed record BossKilledEvent(string EnemyId) : RoguelikeEvent;

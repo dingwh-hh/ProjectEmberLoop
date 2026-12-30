@@ -68,7 +68,7 @@
     "enemyRewards": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 3,
+      "maxItems": 8,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -76,7 +76,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^enemy\\.[a-c]$",
+            "pattern": "^enemy\\.[a-z0-9_]+$",
             "description": "敌人 id（对应 combat.json 的 enemies[].id）"
           },
           "xp": {
@@ -143,7 +143,7 @@
           },
           "type": {
             "type": "string",
-            "enum": ["battle", "elite", "shop"],
+            "enum": ["battle", "elite", "shop", "boss"],
             "description": "房间类型"
           },
           "enemyPool": {
@@ -152,15 +152,15 @@
             "maxItems": 3,
             "items": {
               "type": "string",
-              "pattern": "^enemy\\.[a-c]$"
+              "pattern": "^enemy\\.[a-z0-9_]+$"
             },
-            "description": "敌人池（battle/elite 至少 1 项，shop 必须为空）"
+            "description": "敌人池（battle/elite 至少 1 项，shop 必须为空，boss 恰 1 项且为 Boss 敌人）"
           },
           "enemyCount": {
             "type": "integer",
             "minimum": 0,
             "maximum": 99,
-            "description": "本房间敌人总数（battle/elite 至少 1，shop 必须为 0）"
+            "description": "本房间敌人总数（battle/elite 至少 1，shop 必须为 0，boss 必须为 1）"
           },
           "spawnIntervalMs": {
             "type": "integer",
@@ -257,6 +257,25 @@
               "properties": {
                 "enemyCount": { "minimum": 1 },
                 "enemyPool": { "minItems": 1 }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": { "type": { "const": "boss" } },
+              "required": ["type"]
+            },
+            "then": {
+              "properties": {
+                "enemyCount": { "const": 1 },
+                "enemyPool": {
+                  "minItems": 1,
+                  "maxItems": 1,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^enemy\\.boss_c[0-9]+$"
+                  }
+                }
               }
             }
           }

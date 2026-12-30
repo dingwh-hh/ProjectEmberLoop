@@ -32,6 +32,60 @@ public sealed class EnemyConfig
 
     [JsonPropertyName("contactCooldownMs")]
     public int ContactCooldownMs { get; init; }
+
+    /// <summary>Boss-only section; required for enemy.boss_c* ids, forbidden on regular enemies.</summary>
+    [JsonPropertyName("boss")]
+    public BossConfig? Boss { get; init; }
+}
+
+/// <summary>enemies[].boss section (docs/design/roguelike-core.md 6.2).</summary>
+public sealed class BossConfig
+{
+    [JsonPropertyName("phase2HpPercent")]
+    public int Phase2HpPercent { get; init; }
+
+    [JsonPropertyName("attackIntervalMs")]
+    public int AttackIntervalMs { get; init; }
+
+    [JsonPropertyName("phase1Attacks")]
+    public IReadOnlyList<BossAttackConfig> Phase1Attacks { get; init; } = Array.Empty<BossAttackConfig>();
+
+    [JsonPropertyName("phase2Attacks")]
+    public IReadOnlyList<BossAttackConfig> Phase2Attacks { get; init; } = Array.Empty<BossAttackConfig>();
+}
+
+/// <summary>enemies[].boss.*Attacks[] entry; required fields depend on type (docs/design/roguelike-core.md 4.10.4 / 6.2).</summary>
+public sealed class BossAttackConfig
+{
+    [JsonPropertyName("type")]
+    public string Type { get; init; } = string.Empty;
+
+    [JsonPropertyName("telegraphMs")]
+    public int TelegraphMs { get; init; }
+
+    [JsonPropertyName("count")]
+    public int? Count { get; init; }
+
+    [JsonPropertyName("spreadDeg")]
+    public int? SpreadDeg { get; init; }
+
+    [JsonPropertyName("bulletSpeed")]
+    public int? BulletSpeed { get; init; }
+
+    [JsonPropertyName("bulletDamage")]
+    public int? BulletDamage { get; init; }
+
+    [JsonPropertyName("dashSpeed")]
+    public int? DashSpeed { get; init; }
+
+    [JsonPropertyName("dashDurationMs")]
+    public int? DashDurationMs { get; init; }
+
+    [JsonPropertyName("summonEnemyId")]
+    public string? SummonEnemyId { get; init; }
+
+    [JsonPropertyName("summonCount")]
+    public int? SummonCount { get; init; }
 }
 
 /// <summary>weapon section.</summary>

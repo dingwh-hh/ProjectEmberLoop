@@ -36,7 +36,12 @@ public class RoguelikeRunTests
             RogueTestKit.SingleRoom(root, "room.c1_r1");
             RogueTestKit.FastBattle(root, "room.c1_r1", exitX: 900, exitY: 270);
         });
-        var run = new RoguelikeRun(cfg, DefaultCombat(), 201);
+        // SingleRoom appends the chapter boss room; one-shot it so exit still ends the run with Won.
+        var combat = TestConfig.LoadVariant("rl_clear_boss_hp1", root =>
+        {
+            TestConfig.EnemyNode(root, "enemy.boss_c1")["maxHp"] = 1;
+        });
+        var run = new RoguelikeRun(cfg, combat, 201);
 
         Assert.Equal("chapter.1", run.CurrentChapterId);
         Assert.Equal("room.c1_r1", run.CurrentRoomId);
@@ -104,6 +109,7 @@ public class RoguelikeRunTests
     [Fact]
     public void RoguelikeRun_LastRoomOfChapter_AdvancesToNextChapterFirstRoom()
     {
+        // EX-16: every chapter ends with its boss room, so the chapter boss is the last room.
         var cfg = TestConfig.LoadRoguelikeVariant("rl_chapter", root =>
         {
             var chapters = root["chapters"]!.AsArray();
@@ -113,14 +119,20 @@ public class RoguelikeRunTests
             }
 
             var c1 = chapters[0]!.AsObject();
-            c1["roomIds"] = new JsonArray("room.c1_r1");
+            c1["roomIds"] = new JsonArray("room.c1_boss");
             var c2 = chapters[1]!.AsObject();
-            c2["roomIds"] = new JsonArray("room.c1_shop");
-            RogueTestKit.FastBattle(root, "room.c1_r1", exitX: 480, exitY: 270);
+            c2["roomIds"] = new JsonArray("room.c1_shop", "room.c2_boss");
         });
-        var run = new RoguelikeRun(cfg, DefaultCombat(), 203);
+        var combat = TestConfig.LoadVariant("rl_chapter_boss_hp1", root =>
+        {
+            TestConfig.EnemyNode(root, "enemy.boss_c1")["maxHp"] = 1;
+            TestConfig.EnemyNode(root, "enemy.boss_c2")["maxHp"] = 1;
+        });
+        var run = new RoguelikeRun(cfg, combat, 203);
 
-        RogueTestKit.StepUntil(run, () => run.IsFinished || run.ChapterIndex == 1, 3000, "reach chapter 2");
+        Assert.Equal("room.c1_boss", run.CurrentRoomId);
+        RogueTestKit.StepUntil(run, () => run.DoorOpen, 600, "chapter 1 boss dies");
+        RogueTestKit.StepUntil(run, () => run.IsFinished || run.ChapterIndex == 1, 3000, "reach chapter 2", mx: 1f);
         Assert.Equal(1, run.ChapterIndex);
         Assert.Equal(0, run.RoomIndex);
         Assert.Equal("chapter.2", run.CurrentChapterId);
@@ -129,7 +141,9 @@ public class RoguelikeRunTests
         Assert.True(run.DoorOpen); // shop door opens on entry
         Assert.True(run.RoomCleared);
 
-        RogueTestKit.StepUntil(run, () => run.IsFinished, 600, "leave shop exit", mx: 1f);
+        RogueTestKit.StepUntil(run, () => run.RoomIndex == 1, 1200, "reach chapter 2 boss", mx: 1f);
+        Assert.Equal("room.c2_boss", run.CurrentRoomId);
+        RogueTestKit.StepUntil(run, () => run.IsFinished, 3000, "leave final boss exit", mx: 1f);
         Assert.Equal(RunOutcome.Won, run.Outcome);
     }
 

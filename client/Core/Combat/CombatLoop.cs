@@ -53,7 +53,11 @@ public sealed class CombatLoop
                 throw new ArgumentException($"duplicate enemy id in combat config: {enemy.Id}", nameof(cfg));
             }
 
-            _spawnRotation.Add(enemy.Id);
+            // M0 loop only rotates regular enemies (enemy.a-enemy.c); boss entries are consumed by RoguelikeRun.
+            if (enemy.Boss is null)
+            {
+                _spawnRotation.Add(enemy.Id);
+            }
         }
 
         _rng = new DeterministicRng(seed);

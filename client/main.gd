@@ -171,6 +171,21 @@ const WEAPON_GRIP_FALLBACK := Vector2(2.0, 4.0)
 const WEAPON_HAND_SIZE := Vector2(16.0, 16.0)
 const WEAPON_FALLBACK_SIZE := Vector2(16.0, 8.0)
 const HIT_FLASH_OVERLAY_ALPHA := 0.35
+# Boss presentation (docs/design/roguelike-core.md 0.3.5 4.10.7, art/ART.md 4.1 semantic colours):
+# phase 2 permanent electric-purple #9d4edd overlay at alpha ~0.25 + 200 ms white flash on phase switch;
+# telegraph warning in neon yellow #ffe14d; enemy bullets in danger neon red #ff3b5c.
+const BOSS_PHASE2_TINT := Color(0.616, 0.306, 0.867, 0.25)
+const BOSS_PHASE_FLASH_MS := 200.0
+const BOSS_TELEGRAPH_FILL := Color(1.0, 0.882, 0.302, 0.18)
+const BOSS_TELEGRAPH_LINE := Color8(255, 225, 77)
+const BOSS_FAN_WARN_RADIUS := 240.0
+const BOSS_RING_WARN_RADIUS := 240.0
+const BOSS_DASH_WARN_HALF_WIDTH := 18.0
+const BOSS_SUMMON_MARKER_RADIUS := 12.0
+const BOSS_SUMMON_SPACING := 48.0
+const ENEMY_BULLET_RADIUS := 5.0
+const ENEMY_BULLET_COLOR := Color8(255, 59, 92)
+const ENEMY_BULLET_OUTLINE := Color(0.18, 0.05, 0.08)
 
 const DIRS_8 := ["e", "se", "s", "sw", "w", "nw", "n", "ne"]
 
@@ -186,6 +201,8 @@ var _player_dir := "s"
 var _player_walking := false
 var _enemy_anim := {}
 var _pending_flashes: Array = []
+var _boss_phase_changes_seen := 0
+var _boss_phase_flash_start_ms := -1.0
 
 var _scene_key := ""
 var _scene_floor02 := {}
@@ -281,6 +298,7 @@ func _process(delta: float) -> void:
 		_bridge.call("Step", move.x, move.y)
 		_update_player_state(move)
 		_update_enemy_animation()
+		_update_boss_events()
 		stepped = true
 		if bool(_bridge.call("IsFinished")):
 			_finish_run()
@@ -318,6 +336,8 @@ func _reset_animation_state() -> void:
 	_player_walking = false
 	_enemy_anim.clear()
 	_pending_flashes.clear()
+	_boss_phase_changes_seen = 0
+	_boss_phase_flash_start_ms = -1.0
 	_scene_key = ""
 	_scene_floor02.clear()
 	_scene_decor.clear()
@@ -395,6 +415,17 @@ func _update_enemy_animation() -> void:
 	for uid in _enemy_anim.keys():
 		if not seen.has(uid):
 			_enemy_anim.erase(uid)
+
+# Phase-switch white flash trigger (docs/design/roguelike-core.md 4.10.7): the bridge counts
+# BossPhaseChanged events consumed in DrainEvents; presentation only compares the counter and stamps
+# the current ElapsedMs (pause-frozen), never a system clock.
+func _update_boss_events() -> void:
+	if _bridge == null:
+		return
+	var changes := int(_bridge.call("BossPhaseChangedCount"))
+	if changes > _boss_phase_changes_seen:
+		_boss_phase_changes_seen = changes
+		_boss_phase_flash_start_ms = float(_bridge.call("ElapsedMs"))
 
 # ---------- drawing ----------
 
@@ -943,6 +974,9 @@ func _draw_enemies(player_pos: Vector2) -> void:
 		var rect := Rect2(pos - pivot, Vector2(size, size))
 		if tex != null:
 			draw_texture_rect(tex, rect, false)
+			if is_boss and int(_bridge.call("EnemyBossPhase", i)) >= 2:
+				# Phase 2 permanent electric-purple #9d4edd overlay (alpha ~0.25) over the whole frame.
+				draw_texture_rect(tex, rect, false, BOSS_PHASE2_TINT)
 		else:
 			draw_circle(pos, ENEMY_DRAW_RADIUS, Color(1.0, 0.42, 0.6))
 
@@ -951,14 +985,142 @@ func _draw_enemies(player_pos: Vector2) -> void:
 		var flash_ms := float(_bridge.call("EnemyHitFlashMs", i))
 		if tex != null and flash_ms > 0.0 and flash_remaining > 0.0:
 			_pending_flashes.append({"path": tex_path, "rect": rect})
+		# Phase-switch white flash (200 ms, same body-mask overlay as the hit flash; hit flash rules unchanged).
+		if is_boss and tex != null and _boss_phase_flash_start_ms >= 0.0 and elapsed - _boss_phase_flash_start_ms < BOSS_PHASE_FLASH_MS:
+			_pending_flashes.append({"path": tex_path, "rect": rect})
 
-		var hp := int(_bridge.call("EnemyHp", i))
-		var max_hp := int(_bridge.call("EnemyMaxHp", i))
-		var bar_w := 64.0 if is_boss else ENEMY_DRAW_RADIUS * 2.0
-		var bar_y := rect.position.y - 8.0
-		draw_rect(Rect2(pos.x - bar_w * 0.5, bar_y, bar_w, 4.0), Color(0.15, 0.15, 0.15))
-		if max_hp > 0:
-			draw_rect(Rect2(pos.x - bar_w * 0.5, bar_y, bar_w * float(hp) / float(max_hp), 4.0), Color(0.3, 0.9, 0.4))
+		# Boss hides the 4 px world-layer bar and uses only the HUD top Boss bar (4.10.7).
+		if not is_boss:
+			var hp := int(_bridge.call("EnemyHp", i))
+			var max_hp := int(_bridge.call("EnemyMaxHp", i))
+			var bar_w := ENEMY_DRAW_RADIUS * 2.0
+			var bar_y := rect.position.y - 8.0
+			draw_rect(Rect2(pos.x - bar_w * 0.5, bar_y, bar_w, 4.0), Color(0.15, 0.15, 0.15))
+			if max_hp > 0:
+				draw_rect(Rect2(pos.x - bar_w * 0.5, bar_y, bar_w * float(hp) / float(max_hp), 4.0), Color(0.3, 0.9, 0.4))
+
+# ---------- boss telegraphs / enemy bullets (docs/design/roguelike-core.md 0.3.5 4.10.4 / 4.10.7) ----------
+# All warnings are geometry primitives (no text, no new textures) read from bridge fields each frame; the
+# Boss index is rescanned every frame and every vertex is recomputed from the current Boss position.
+
+func _draw_boss_telegraphs(map_size: Vector2) -> void:
+	var boss_index := -1
+	var count := int(_bridge.call("EnemyCount"))
+	for i in count:
+		if str(_bridge.call("EnemyId", i)).begins_with("enemy.boss_"):
+			boss_index = i
+			break
+	if boss_index < 0 or str(_bridge.call("EnemyBossAttackState", boss_index)) != "telegraph":
+		return
+	var boss_pos := Vector2(float(_bridge.call("EnemyX", boss_index)), float(_bridge.call("EnemyY", boss_index)))
+	match str(_bridge.call("EnemyBossAttackType", boss_index)):
+		"fan":
+			_draw_fan_telegraph(boss_pos, boss_index)
+		"ring":
+			_draw_ring_telegraph(boss_pos)
+		"dash":
+			_draw_dash_telegraph(boss_pos, boss_index, map_size)
+		"summon":
+			_draw_summon_telegraph(boss_pos, boss_index, map_size)
+
+func _draw_fan_telegraph(boss_pos: Vector2, index: int) -> void:
+	var dir := Vector2(float(_bridge.call("EnemyBossLockDirX", index)), float(_bridge.call("EnemyBossLockDirY", index)))
+	if dir.length_squared() <= 0.000001:
+		return
+	dir = dir.normalized()
+	var half := deg_to_rad(float(int(_bridge.call("EnemyBossAttackSpreadDeg", index))) * 0.5)
+	var base_angle := atan2(dir.y, dir.x)
+	var points := PackedVector2Array([boss_pos])
+	var segments := 16
+	for s in segments + 1:
+		var angle := base_angle - half + 2.0 * half * float(s) / float(segments)
+		points.append(boss_pos + Vector2(cos(angle), sin(angle)) * BOSS_FAN_WARN_RADIUS)
+	draw_colored_polygon(points, BOSS_TELEGRAPH_FILL)
+	var left := base_angle - half
+	var right := base_angle + half
+	draw_line(boss_pos, boss_pos + Vector2(cos(left), sin(left)) * BOSS_FAN_WARN_RADIUS, BOSS_TELEGRAPH_LINE, 2.0)
+	draw_line(boss_pos, boss_pos + Vector2(cos(right), sin(right)) * BOSS_FAN_WARN_RADIUS, BOSS_TELEGRAPH_LINE, 2.0)
+	if half > 0.0001:
+		draw_arc(boss_pos, BOSS_FAN_WARN_RADIUS, left, right, 24, BOSS_TELEGRAPH_LINE, 2.0)
+
+func _draw_ring_telegraph(boss_pos: Vector2) -> void:
+	draw_circle(boss_pos, BOSS_RING_WARN_RADIUS, BOSS_TELEGRAPH_FILL)
+	draw_arc(boss_pos, BOSS_RING_WARN_RADIUS, 0.0, TAU, 48, BOSS_TELEGRAPH_LINE, 2.0)
+
+# Dash corridor: length = min(dashSpeed x dashDurationMs, distance to the map edge along the locked
+# direction); the corridor polygon is clipped to the map rectangle and rebuilt from the current Boss position.
+func _draw_dash_telegraph(boss_pos: Vector2, index: int, map_size: Vector2) -> void:
+	var dir := Vector2(float(_bridge.call("EnemyBossLockDirX", index)), float(_bridge.call("EnemyBossLockDirY", index)))
+	if dir.length_squared() <= 0.000001:
+		return
+	dir = dir.normalized()
+	var dash_speed := float(int(_bridge.call("EnemyBossAttackDashSpeed", index)))
+	var dash_duration := float(int(_bridge.call("EnemyBossAttackDashDurationMs", index)))
+	var cfg_length := dash_speed * dash_duration / 1000.0
+	var boundary_length := _distance_to_map_boundary(boss_pos, dir, map_size)
+	var length := minf(cfg_length, boundary_length)
+	if length <= 0.0:
+		return
+	var perp := Vector2(-dir.y, dir.x) * BOSS_DASH_WARN_HALF_WIDTH
+	var end_pos := boss_pos + dir * length
+	var poly := PackedVector2Array([boss_pos + perp, boss_pos - perp, end_pos - perp, end_pos + perp])
+	poly = _clip_polygon_to_map(poly, map_size)
+	if poly.size() < 3:
+		return
+	draw_colored_polygon(poly, BOSS_TELEGRAPH_FILL)
+	for i in poly.size():
+		draw_line(poly[i], poly[(i + 1) % poly.size()], BOSS_TELEGRAPH_LINE, 2.0)
+	draw_line(boss_pos, end_pos, BOSS_TELEGRAPH_LINE, 1.0)
+
+func _distance_to_map_boundary(origin: Vector2, dir: Vector2, map_size: Vector2) -> float:
+	var best := INF
+	if dir.x > 0.000001:
+		best = minf(best, (map_size.x - origin.x) / dir.x)
+	elif dir.x < -0.000001:
+		best = minf(best, (0.0 - origin.x) / dir.x)
+	if dir.y > 0.000001:
+		best = minf(best, (map_size.y - origin.y) / dir.y)
+	elif dir.y < -0.000001:
+		best = minf(best, (0.0 - origin.y) / dir.y)
+	return maxf(best, 0.0)
+
+func _clip_polygon_to_map(poly: PackedVector2Array, map_size: Vector2) -> PackedVector2Array:
+	var out := _clip_polygon_axis(poly, 0, 0.0, true)
+	out = _clip_polygon_axis(out, 0, map_size.x, false)
+	out = _clip_polygon_axis(out, 1, 0.0, true)
+	out = _clip_polygon_axis(out, 1, map_size.y, false)
+	return out
+
+func _clip_polygon_axis(poly: PackedVector2Array, axis: int, boundary: float, keep_greater: bool) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if poly.is_empty():
+		return out
+	var prev := poly[poly.size() - 1]
+	var prev_value := prev.x if axis == 0 else prev.y
+	var prev_inside := prev_value >= boundary if keep_greater else prev_value <= boundary
+	for point in poly:
+		var value := point.x if axis == 0 else point.y
+		var inside := value >= boundary if keep_greater else value <= boundary
+		if inside != prev_inside:
+			var denom := value - prev_value
+			if absf(denom) > 0.000001:
+				var t := (boundary - prev_value) / denom
+				out.append(prev.lerp(point, t))
+		if inside:
+			out.append(point)
+		prev = point
+		prev_value = value
+		prev_inside = inside
+	return out
+
+func _draw_summon_telegraph(boss_pos: Vector2, index: int, map_size: Vector2) -> void:
+	var summon_count := int(_bridge.call("EnemyBossAttackSummonCount", index))
+	for i in summon_count:
+		var offset_px := BOSS_SUMMON_SPACING * float(i / 2 + 1)
+		var x := boss_pos.x - offset_px if i % 2 == 0 else boss_pos.x + offset_px
+		var marker := Vector2(clampf(x, 0.0, map_size.x), clampf(boss_pos.y, 0.0, map_size.y))
+		draw_circle(marker, BOSS_SUMMON_MARKER_RADIUS, BOSS_TELEGRAPH_FILL)
+		draw_arc(marker, BOSS_SUMMON_MARKER_RADIUS, 0.0, TAU, 16, BOSS_TELEGRAPH_LINE, 2.0)
 
 func _draw_player(player_pos: Vector2) -> void:
 	var elapsed := float(_bridge.call("ElapsedMs"))
@@ -1021,6 +1183,15 @@ func _draw_bullets() -> void:
 		var bullet_pos := Vector2(float(_bridge.call("BulletX", i)), float(_bridge.call("BulletY", i)))
 		draw_circle(bullet_pos, BULLET_RADIUS, Color(1.0, 0.85, 0.3))
 
+# Enemy bullets (RG-25 / RG-26): danger neon red #ff3b5c with a dark rim so they read differently from
+# the amber player bullets; read from the bridge every frame (Core clears them on Boss death / restart).
+func _draw_enemy_bullets() -> void:
+	var count := int(_bridge.call("EnemyBulletCount"))
+	for i in count:
+		var pos := Vector2(float(_bridge.call("EnemyBulletX", i)), float(_bridge.call("EnemyBulletY", i)))
+		draw_circle(pos, ENEMY_BULLET_RADIUS + 1.0, ENEMY_BULLET_OUTLINE)
+		draw_circle(pos, ENEMY_BULLET_RADIUS, ENEMY_BULLET_COLOR)
+
 func _draw_flash_overlays() -> void:
 	for entry in _pending_flashes:
 		var rect: Rect2 = entry["rect"]
@@ -1046,7 +1217,7 @@ func _draw() -> void:
 	_draw_merchant_ui(map_size)
 	_draw_end_overlay(map_size)
 
-func _draw_world(_map_size: Vector2, theme: String) -> void:
+func _draw_world(map_size: Vector2, theme: String) -> void:
 	_pending_flashes.clear()
 	_draw_door(theme)
 
@@ -1084,10 +1255,12 @@ func _draw_world(_map_size: Vector2, theme: String) -> void:
 	var player_pos := Vector2(float(_bridge.call("PlayerX")), float(_bridge.call("PlayerY")))
 	var contact_radius := float(_bridge.call("ContactRadius"))
 	draw_circle(player_pos, contact_radius, Color(0.25, 0.65, 1.0, 0.10))
+	_draw_boss_telegraphs(map_size)
 	_draw_enemies(player_pos)
 	_draw_player(player_pos)
 	_draw_hand_weapon(player_pos)
 	_draw_bullets()
+	_draw_enemy_bullets()
 	_draw_flash_overlays()
 
 # 9-slice / 3-slice UI drawing (docs/design/roguelike-assets.md 1.0.0 §9.3): caps stay 1:1, only the middle

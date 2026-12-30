@@ -389,6 +389,21 @@ public class CombatLoopTests
         Assert.NotNull(FindEnemy(loop, "enemy.c"));
     }
 
+    [Fact]
+    public void CombatLoop_SpawnRotation_FiltersBossEnemies_FourthSpawnIsEnemyA()
+    {
+        var loop = new CombatLoop(TestConfig.LoadDefault(), 23);
+
+        // 4th spawn happens at 6000 ms (300 ticks); without the boss filter it would be enemy.boss_c1.
+        for (int i = 0; i < 300; i++)
+        {
+            loop.Step(0f, 0f);
+        }
+
+        Assert.Contains(loop.Enemies, e => e.Id == "enemy.a");
+        Assert.DoesNotContain(loop.Enemies, e => e.Id.StartsWith("enemy.boss_", StringComparison.Ordinal));
+    }
+
     // ---------- player movement ----------
 
     [Fact]

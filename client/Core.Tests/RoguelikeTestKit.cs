@@ -7,7 +7,10 @@ namespace Core.Tests;
 /// <summary>Small builders for mutated roguelike.json copies used by the roguelike tests.</summary>
 internal static class RogueTestKit
 {
-    /// <summary>Trims chapters to the first one and sets its roomIds to a single room.</summary>
+    /// <summary>
+    /// Trims chapters to the first one and sets its roomIds to [roomId, room.c1_boss].
+    /// The trailing boss room keeps the chapter valid under EX-16 (exactly one boss room, last).
+    /// </summary>
     public static void SingleRoom(JsonObject root, string roomId)
     {
         var chapters = root["chapters"]!.AsArray();
@@ -17,7 +20,17 @@ internal static class RogueTestKit
         }
 
         var first = chapters[0]!.AsObject();
-        first["roomIds"] = new JsonArray(roomId);
+        first["roomIds"] = new JsonArray(roomId, "room.c1_boss");
+    }
+
+    /// <summary>Single boss room as chapter 1 (chapter 2 keeps the shipped config).</summary>
+    public static RoguelikeConfig BossRoomVariant(string name, string bossRoomId, Action<JsonObject>? mutate = null)
+    {
+        return TestConfig.LoadRoguelikeVariant(name, root =>
+        {
+            root["chapters"]![0]!["roomIds"] = new JsonArray(bossRoomId);
+            mutate?.Invoke(root);
+        });
     }
 
     /// <summary>Turns a room into a quick battle room (one/low-hp enemies, fast spawn, strong enemy speed).</summary>
@@ -105,6 +118,37 @@ internal static class RogueTestKit
         });
     }
 
+    /// <summary>Replaces one boss attack list (phase 1 / phase 2) of a boss enemy in a combat.json copy.</summary>
+    public static void SetBossAttacks(JsonObject combatRoot, string enemyId, int phase, JsonArray attacks)
+    {
+        var enemy = TestConfig.EnemyNode(combatRoot, enemyId);
+        enemy["boss"]!["phase" + phase + "Attacks"] = attacks;
+    }
+
+    /// <summary>Sets the starting pistol's per-level damage / knockback / bulletSpeed (RoguelikeRun uses roguelike.json weapons).</summary>
+    public static void SetPistol(JsonObject root, int? damage = null, int? knockback = null, int? bulletSpeed = null)
+    {
+        var pistol = TestConfig.RoguelikeNode(root, "weapons", "weapon.pistol");
+        foreach (var node in pistol["levels"]!.AsArray())
+        {
+            var level = node!.AsObject();
+            if (damage.HasValue)
+            {
+                level["damage"] = damage.Value;
+            }
+
+            if (knockback.HasValue)
+            {
+                level["knockback"] = knockback.Value;
+            }
+
+            if (bulletSpeed.HasValue)
+            {
+                level["bulletSpeed"] = bulletSpeed.Value;
+            }
+        }
+    }
+
     /// <summary>Player starts at (480, 270); 8 ticks up lands at (480, 246), 46 px from the merchant (480, 200).</summary>
     public static void WalkUpToMerchant(RoguelikeRun run, int ticks = 8)
     {
@@ -124,9 +168,37 @@ internal static class RogueTestKit
     {
         for (int i = 0; i < maxTicks && !done(); i++)
         {
+            // A level-up three-choice pauses the run (RG-7 / EX-3); pick the first offered
+            // skill so stepping can continue. Tests that inspect the paused choice stop the
+            // loop on CurrentChoice before this path runs.
+            if (run.CurrentChoice is not null)
+            {
+                PickOfferedSkill(run);
+                continue;
+            }
+
             run.Step(mx, my);
         }
 
         Assert.True(done(), $"condition not reached within {maxTicks} ticks: {what}");
+    }
+
+    public static void PickOfferedSkill(RoguelikeRun run)
+    {
+        var choice = run.CurrentChoice;
+        if (choice is null)
+        {
+            return;
+        }
+
+        foreach (var id in choice.SkillIds)
+        {
+            if (run.ChooseSkill(id))
+            {
+                return;
+            }
+        }
+
+        Assert.Fail("no offered skill could be chosen");
     }
 }

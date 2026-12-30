@@ -32,6 +32,7 @@ public sealed class RoguelikeRun
     private readonly PlayerState _player = new();
     private readonly List<EnemyState> _enemies = new();
     private readonly List<Projectile> _bullets = new();
+    private readonly List<EnemyProjectile> _enemyBullets = new();
     private readonly List<RoguelikeEvent> _events = new();
     private readonly Dictionary<string, int> _skillStacks = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _buffStacks = new(StringComparer.Ordinal);
@@ -134,6 +135,9 @@ public sealed class RoguelikeRun
 
     public IReadOnlyList<Projectile> Bullets => _bullets;
 
+    /// <summary>Enemy bullets produced by boss fan / ring attacks (RG-25); never mixed with player Bullets.</summary>
+    public IReadOnlyList<EnemyProjectile> EnemyBullets => _enemyBullets;
+
     public IReadOnlyDictionary<string, int> SkillStacks => _skillStacks;
 
     public IReadOnlyDictionary<string, int> BuffStacks => _buffStacks;
@@ -213,10 +217,13 @@ public sealed class RoguelikeRun
         UpdateSpawn();
         MovePlayer(moveX, moveY);
         PickupBuffPoints();
+        UpdateEnemyBullets();
         TryFire();
         UpdateBullets();
+        UpdateBoss();
         MoveEnemies();
         ResolveContact();
+        UpdateBossSpawn();
         EvaluateRoomAndOutcome();
     }
 
@@ -450,7 +457,16 @@ public sealed class RoguelikeRun
                 .Append(',').Append(FormatFloat(enemy.X))
                 .Append(',').Append(FormatFloat(enemy.Y))
                 .Append(',').Append(FormatFloat(enemy.HitFlashRemainingMs))
-                .Append(',').Append(FormatFloat(enemy.ContactCooldownRemainingMs));
+                .Append(',').Append(FormatFloat(enemy.ContactCooldownRemainingMs))
+                .Append(',').Append(enemy.BossPhase.ToString(ci))
+                .Append(',').Append(((int)enemy.BossState).ToString(ci))
+                .Append(',').Append(enemy.BossAttackIndex.ToString(ci))
+                .Append(',').Append(enemy.BossAttackStartedPhase.ToString(ci))
+                .Append(',').Append(enemy.BossIntervalRemainingMs.ToString(ci))
+                .Append(',').Append(enemy.BossTelegraphRemainingMs.ToString(ci))
+                .Append(',').Append(enemy.BossDashRemainingMs.ToString(ci))
+                .Append(',').Append(FormatFloat(enemy.BossLockDirX))
+                .Append(',').Append(FormatFloat(enemy.BossLockDirY));
         }
 
         sb.Append(";bullets=").Append(_bullets.Count.ToString(ci));
@@ -462,6 +478,17 @@ public sealed class RoguelikeRun
                 .Append(',').Append(FormatFloat(bullet.DirY))
                 .Append(',').Append(bullet.Damage.ToString(ci))
                 .Append(',').Append(bullet.PierceRemaining.ToString(ci));
+        }
+
+        sb.Append(";enemyBullets=").Append(_enemyBullets.Count.ToString(ci));
+        foreach (var bullet in _enemyBullets)
+        {
+            sb.Append('|').Append(FormatFloat(bullet.X))
+                .Append(',').Append(FormatFloat(bullet.Y))
+                .Append(',').Append(FormatFloat(bullet.DirX))
+                .Append(',').Append(FormatFloat(bullet.DirY))
+                .Append(',').Append(bullet.Speed.ToString(ci))
+                .Append(',').Append(bullet.Damage.ToString(ci));
         }
 
         byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()));
@@ -498,6 +525,7 @@ public sealed class RoguelikeRun
         _buffPointPicked = Array.Empty<bool>();
         _enemies.Clear();
         _bullets.Clear();
+        _enemyBullets.Clear();
         _player.MaxHp = MaxHp;
         _player.Hp = _player.MaxHp;
         _player.X = _combat.Map.Width / 2f;
@@ -517,6 +545,7 @@ public sealed class RoguelikeRun
         _room = _roomsById[chapter.RoomIds[_roomIndex]];
         _enemies.Clear();
         _bullets.Clear();
+        _enemyBullets.Clear();
         _spawnedCount = 0;
         _spawnIndex = 0;
         _spawnTimerMs = 0;
@@ -576,7 +605,8 @@ public sealed class RoguelikeRun
 
     private void UpdateSpawn()
     {
-        if (_room.Type == "shop" || _spawnedCount >= _room.EnemyCount)
+        // Boss rooms ignore spawnIntervalMs / edge spawning / enemyPool rotation (RG-17).
+        if (_room.Type == "boss" || _room.Type == "shop" || _spawnedCount >= _room.EnemyCount)
         {
             return;
         }
@@ -614,7 +644,7 @@ public sealed class RoguelikeRun
         };
     }
 
-    private EnemyState SpawnEnemy(string id, float x, float y)
+    private EnemyState SpawnEnemy(string id, float x, float y, bool isSummon = false)
     {
         var baseCfg = _combatEnemiesById[id];
         var scaled = new EnemyConfig
@@ -625,12 +655,14 @@ public sealed class RoguelikeRun
             Speed = Math.Max(1, baseCfg.Speed * _room.EnemySpeedPercent / 100),
             ContactDamage = Math.Max(0, baseCfg.ContactDamage * _room.EnemyDamagePercent / 100),
             ContactCooldownMs = baseCfg.ContactCooldownMs,
+            Boss = baseCfg.Boss,
         };
         var enemy = new EnemyState(scaled)
         {
             X = x,
             Y = y,
             KnockbackPx = EffectiveKnockback,
+            IsSummon = isSummon,
         };
         _enemies.Add(enemy);
         return enemy;
@@ -800,6 +832,14 @@ public sealed class RoguelikeRun
                     {
                         OnEnemyKilled(enemy);
                         _enemies.RemoveAt(hitIndex);
+                        if (enemy.IsBoss)
+                        {
+                            OnBossDeath(enemy);
+                        }
+                    }
+                    else
+                    {
+                        TrySwitchBossPhase(enemy, result.HpAfter);
                     }
                 }
 
@@ -866,6 +906,12 @@ public sealed class RoguelikeRun
     {
         foreach (var enemy in _enemies)
         {
+            // RG-22: a boss stops during telegraph; dash movement is driven by UpdateBoss.
+            if (enemy.IsBoss && enemy.BossState != BossAttackState.Interval)
+            {
+                continue;
+            }
+
             float dx = _player.X - enemy.X;
             float dy = _player.Y - enemy.Y;
             float dist = MathF.Sqrt(dx * dx + dy * dy);
@@ -942,6 +988,327 @@ public sealed class RoguelikeRun
         }
 
         return _spawnedCount >= _room.EnemyCount && _enemies.Count == 0;
+    }
+
+    // ---------- boss (docs/design/roguelike-core.md 4.10) ----------
+
+    /// <summary>RG-17: the boss spawns on the first tick of a boss room at (floor(w/2), floor(h/4)).</summary>
+    private void UpdateBossSpawn()
+    {
+        if (_room.Type != "boss" || _spawnedCount > 0 || _room.EnemyPool.Count == 0)
+        {
+            return;
+        }
+
+        int spawnX = _combat.Map.Width / 2;
+        int spawnY = _combat.Map.Height / 4;
+        var boss = SpawnEnemy(_room.EnemyPool[0], spawnX, spawnY);
+        _spawnedCount = 1;
+        _spawnIndex = 1;
+        _events.Add(new BossEnteredEvent(boss.Id));
+    }
+
+    /// <summary>RG-23: interval wait -> telegraph -> release -> interval, in fixed array order.</summary>
+    private void UpdateBoss()
+    {
+        int count = _enemies.Count;
+        for (int i = 0; i < count; i++)
+        {
+            var enemy = _enemies[i];
+            if (!enemy.IsBoss || enemy.IsDead)
+            {
+                continue;
+            }
+
+            switch (enemy.BossState)
+            {
+                case BossAttackState.Interval:
+                    enemy.BossIntervalRemainingMs = Math.Max(0, enemy.BossIntervalRemainingMs - TickMs);
+                    if (enemy.BossIntervalRemainingMs <= 0)
+                    {
+                        BeginTelegraph(enemy);
+                    }
+
+                    break;
+                case BossAttackState.Telegraph:
+                    enemy.BossTelegraphRemainingMs = Math.Max(0, enemy.BossTelegraphRemainingMs - TickMs);
+                    if (enemy.BossTelegraphRemainingMs <= 0)
+                    {
+                        ReleaseTelegraph(enemy);
+                    }
+
+                    break;
+                case BossAttackState.Dash:
+                    UpdateDash(enemy);
+                    break;
+            }
+        }
+    }
+
+    private static IReadOnlyList<BossAttackConfig> CurrentAttackSequence(EnemyState enemy)
+    {
+        var boss = enemy.Boss!;
+        return enemy.BossPhase == 2 ? boss.Phase2Attacks : boss.Phase1Attacks;
+    }
+
+    private void BeginTelegraph(EnemyState enemy)
+    {
+        var sequence = CurrentAttackSequence(enemy);
+        if (sequence.Count == 0)
+        {
+            return;
+        }
+
+        int index = Math.Clamp(enemy.BossAttackIndex, 0, sequence.Count - 1);
+        var attack = sequence[index];
+        enemy.BossAttackIndex = index;
+        enemy.BossCurrentAttack = attack;
+        enemy.BossAttackStartedPhase = enemy.BossPhase;
+        enemy.BossState = BossAttackState.Telegraph;
+        enemy.BossTelegraphRemainingMs = attack.TelegraphMs;
+        enemy.BossDashRemainingMs = 0;
+
+        if (attack.Type == "fan" || attack.Type == "dash")
+        {
+            float dx = _player.X - enemy.X;
+            float dy = _player.Y - enemy.Y;
+            float dist = MathF.Sqrt(dx * dx + dy * dy);
+            if (dist > MinDistance)
+            {
+                enemy.BossLockDirX = dx / dist;
+                enemy.BossLockDirY = dy / dist;
+            }
+            else
+            {
+                enemy.BossLockDirX = 1f;
+                enemy.BossLockDirY = 0f;
+            }
+        }
+        else
+        {
+            enemy.BossLockDirX = 0f;
+            enemy.BossLockDirY = 0f;
+        }
+    }
+
+    private void ReleaseTelegraph(EnemyState enemy)
+    {
+        var attack = enemy.BossCurrentAttack;
+        if (attack is null)
+        {
+            FinishAttack(enemy);
+            return;
+        }
+
+        switch (attack.Type)
+        {
+            case "fan":
+                SpawnFanBullets(enemy, attack);
+                FinishAttack(enemy);
+                break;
+            case "ring":
+                SpawnRingBullets(enemy, attack);
+                FinishAttack(enemy);
+                break;
+            case "dash":
+                enemy.BossState = BossAttackState.Dash;
+                enemy.BossTelegraphRemainingMs = 0;
+                enemy.BossDashRemainingMs = attack.DashDurationMs ?? 0;
+                break;
+            case "summon":
+                SpawnSummons(enemy, attack);
+                FinishAttack(enemy);
+                break;
+            default:
+                FinishAttack(enemy);
+                break;
+        }
+    }
+
+    /// <summary>EX-21: dash along the locked direction; stops at the map boundary immediately.</summary>
+    private void UpdateDash(EnemyState enemy)
+    {
+        var attack = enemy.BossCurrentAttack;
+        int dashSpeed = attack?.DashSpeed ?? 0;
+        float step = dashSpeed * TickSeconds;
+        float nx = enemy.X + enemy.BossLockDirX * step;
+        float ny = enemy.Y + enemy.BossLockDirY * step;
+        float width = _combat.Map.Width;
+        float height = _combat.Map.Height;
+        bool hitBoundary = nx < 0f || nx > width || ny < 0f || ny > height;
+        enemy.X = Math.Clamp(nx, 0f, width);
+        enemy.Y = Math.Clamp(ny, 0f, height);
+        enemy.BossDashRemainingMs = Math.Max(0, enemy.BossDashRemainingMs - TickMs);
+        if (hitBoundary || enemy.BossDashRemainingMs <= 0)
+        {
+            FinishAttack(enemy);
+        }
+    }
+
+    /// <summary>RG-24 / EX-17: after a phase switch mid-attack the sequence restarts at index 0.</summary>
+    private void FinishAttack(EnemyState enemy)
+    {
+        var boss = enemy.Boss!;
+        int nextIndex;
+        if (enemy.BossAttackStartedPhase != enemy.BossPhase)
+        {
+            nextIndex = 0;
+        }
+        else
+        {
+            int count = CurrentAttackSequence(enemy).Count;
+            nextIndex = count <= 0 ? 0 : (enemy.BossAttackIndex + 1) % count;
+        }
+
+        enemy.BossAttackIndex = nextIndex;
+        enemy.BossAttackStartedPhase = enemy.BossPhase;
+        enemy.BossCurrentAttack = null;
+        enemy.BossState = BossAttackState.Interval;
+        enemy.BossIntervalRemainingMs = boss.AttackIntervalMs;
+        enemy.BossTelegraphRemainingMs = 0;
+        enemy.BossDashRemainingMs = 0;
+        enemy.BossLockDirX = 0f;
+        enemy.BossLockDirY = 0f;
+    }
+
+    private void SpawnFanBullets(EnemyState enemy, BossAttackConfig attack)
+    {
+        int count = attack.Count ?? 0;
+        float spreadDeg = attack.SpreadDeg ?? 0;
+        int speed = attack.BulletSpeed ?? 0;
+        int damage = attack.BulletDamage ?? 0;
+        float dirX = enemy.BossLockDirX;
+        float dirY = enemy.BossLockDirY;
+        for (int i = 0; i < count; i++)
+        {
+            float offsetDeg = 0f;
+            if (count > 1 && spreadDeg > 0f)
+            {
+                offsetDeg = -spreadDeg / 2f + spreadDeg * i / (count - 1);
+            }
+
+            float rad = offsetDeg * (MathF.PI / 180f);
+            float cos = MathF.Cos(rad);
+            float sin = MathF.Sin(rad);
+            float px = dirX * cos - dirY * sin;
+            float py = dirX * sin + dirY * cos;
+            _enemyBullets.Add(new EnemyProjectile
+            {
+                X = enemy.X,
+                Y = enemy.Y,
+                DirX = px,
+                DirY = py,
+                Speed = speed,
+                Damage = damage,
+            });
+        }
+    }
+
+    private void SpawnRingBullets(EnemyState enemy, BossAttackConfig attack)
+    {
+        int count = attack.Count ?? 0;
+        int speed = attack.BulletSpeed ?? 0;
+        int damage = attack.BulletDamage ?? 0;
+        for (int i = 0; i < count; i++)
+        {
+            float rad = i * (2f * MathF.PI / count);
+            _enemyBullets.Add(new EnemyProjectile
+            {
+                X = enemy.X,
+                Y = enemy.Y,
+                DirX = MathF.Cos(rad),
+                DirY = MathF.Sin(rad),
+                Speed = speed,
+                Damage = damage,
+            });
+        }
+    }
+
+    /// <summary>EX-22: alternate left/right 48 px, 96 px, ... around the boss, clamped inside the map.</summary>
+    private void SpawnSummons(EnemyState enemy, BossAttackConfig attack)
+    {
+        int count = attack.SummonCount ?? 0;
+        string id = attack.SummonEnemyId ?? string.Empty;
+        float width = _combat.Map.Width;
+        float height = _combat.Map.Height;
+        for (int i = 0; i < count; i++)
+        {
+            int offsetPx = 48 * (i / 2 + 1);
+            float x = i % 2 == 0 ? enemy.X - offsetPx : enemy.X + offsetPx;
+            x = Math.Clamp(x, 0f, width);
+            float y = Math.Clamp(enemy.Y, 0f, height);
+            SpawnEnemy(id, x, y, isSummon: true);
+        }
+    }
+
+    /// <summary>RG-20 / EX-18: phase 2 triggers on a surviving hit at or below the threshold; lethal hits skip it.</summary>
+    private void TrySwitchBossPhase(EnemyState enemy, int hpAfter)
+    {
+        if (!enemy.IsBoss || enemy.BossPhase != 1 || hpAfter <= 0)
+        {
+            return;
+        }
+
+        int threshold = enemy.MaxHp * enemy.Boss!.Phase2HpPercent / 100;
+        if (hpAfter > threshold)
+        {
+            return;
+        }
+
+        enemy.BossPhase = 2;
+        _events.Add(new BossPhaseChangedEvent(enemy.Id, 2));
+        if (enemy.BossState == BossAttackState.Interval)
+        {
+            enemy.BossAttackIndex = 0;
+            enemy.BossAttackStartedPhase = 2;
+        }
+    }
+
+    /// <summary>RG-18: when a boss dies its summons and enemy bullets vanish without rewards.</summary>
+    private void OnBossDeath(EnemyState boss)
+    {
+        _events.Add(new BossKilledEvent(boss.Id));
+        for (int i = _enemies.Count - 1; i >= 0; i--)
+        {
+            if (_enemies[i].IsSummon)
+            {
+                _enemies.RemoveAt(i);
+            }
+        }
+
+        _enemyBullets.Clear();
+    }
+
+    /// <summary>RG-25 / RG-26: advance enemy bullets 20 ms; hit the player within player.contactRadius.</summary>
+    private void UpdateEnemyBullets()
+    {
+        float radius = _combat.Player.ContactRadius;
+        float radiusSquared = radius * radius;
+        int armor = Armor;
+        float width = _combat.Map.Width;
+        float height = _combat.Map.Height;
+        for (int i = _enemyBullets.Count - 1; i >= 0; i--)
+        {
+            var bullet = _enemyBullets[i];
+            float step = bullet.Speed * TickSeconds;
+            bullet.X += bullet.DirX * step;
+            bullet.Y += bullet.DirY * step;
+
+            float dx = _player.X - bullet.X;
+            float dy = _player.Y - bullet.Y;
+            if (dx * dx + dy * dy <= radiusSquared)
+            {
+                int damage = Math.Max(1, bullet.Damage - armor);
+                _player.Hp = Math.Max(0, _player.Hp - damage);
+                _enemyBullets.RemoveAt(i);
+                continue;
+            }
+
+            if (bullet.X < 0f || bullet.X > width || bullet.Y < 0f || bullet.Y > height)
+            {
+                _enemyBullets.RemoveAt(i);
+            }
+        }
     }
 
     // ---------- xp / skills ----------
