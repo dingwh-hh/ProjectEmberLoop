@@ -18,6 +18,7 @@ node .opencode/loop/iter-loop.mjs run
 | 命令 | 作用 |
 |---|---|
 | `run [选项]` | 按出口文件驱动循环 |
+| `attach [--timeout-min <n>] [--repo <path>] [--api-url <url>] [--api-password <pw>]` | 不重发提示词，只监听当前会话的 `form.created`（写待拍板文件并退出码 3）、`next.json` 变化（退出码 0）或超时（退出码 4） |
 | `status [--repo <path>] [--state <next.json>]` | 查看出口文件与循环状态 |
 | `checkpoint create <IT-###> [--repo <path>]` | 建检查点 `refs/checkpoints/<IT-###>` |
 | `checkpoint restore <IT-###> [--repo <path>]` | 按检查点逐文件恢复 |
@@ -116,7 +117,7 @@ HTTP 使用 Basic auth，用户名固定 `opencode`。
 | 文件 | 说明 |
 |---|---|
 | `<repo>/.cache/loop/decisions/pending.json` | 待裁决单（单对象；看板「需要你决定」区块读取此文件） |
-| `<repo>/.cache/loop/decisions/pending.md` | 人类可读版：卡在哪、每个选项意味着什么、推荐哪个及原因、如何回答 |
+| `<repo>/.cache/loop/decisions/pending.md` | 人类可读版（老板汇报式白话）：问题是什么、你要决定什么、选项与风险、推荐与理由、如何回答 |
 | `<repo>/.cache/loop/decisions/history.jsonl` | 已处理决定的历史（每次 `decide` 追加一行，含选择结果） |
 | `<repo>/.cache/design-board/<YYYY-MM-DD>-<slug>.md` | 设计闸门确认板（需求、触发原因、澄清问题 ≤4、选项与推荐） |
 
@@ -128,8 +129,8 @@ HTTP 使用 Basic auth，用户名固定 `opencode`。
 | `created_at` | 生成时间（带时区 ISO8601） |
 | `stage` | 阶段码（看板映射为直白阶段名，如 `S4` → 实现） |
 | `iteration_id` | 迭代号 `IT-###` |
-| `question` | 一句话问题（说人话，不出现内部代号） |
-| `context` | 背景说明（现在发生了什么） |
+| `question` | 一句话问题（说人话，不出现内部代号与技术细节） |
+| `context` | 背景说明（发生了什么 + 要你决定什么） |
 | `options` | 2–3 个选项 `{label, description, recommended}`；**首项 `recommended:true`** |
 | `status` | `pending` / `answered` |
 | `chosen` | 未回答为 `null`；已回答为 `{label, chosen_at, note}` |
@@ -159,7 +160,8 @@ node .opencode/loop/iter-loop.mjs decision write \
 | `--force` | 已有未回答的待拍板决定时覆盖（默认拒绝） |
 
 - 输出 `----- QUESTION BEGIN -----` … `----- QUESTION END -----` 题面：1 题、2–3 个选项、首项标 `(Recommended)` 并附代价，可直接交给 `question` 工具。
-- **措辞硬校验**：题面、选项、说明、推荐理由中不得出现内部代号（`S0`–`S8`、`AC-`、`IT-###`、`L0`–`L2`、`flow-check`、`verdict`、`next.json`、`schema`）；命中即拒绝、退出码 1、报错并列出命中项，不写任何文件。
+- **措辞硬校验**：题面、背景、选项、说明、代价、推荐理由中不得出现内部代号（`S0`–`S8`、`AC-`、`IT-###`、`L0`–`L2`、`flow-check`、`verdict`、`next.json`、`schema`）与技术细节（像素/单位数值如 `12px`；代码行数如 `462 行` 或独立词 `行数`（不误伤「进行数值」）；文件路径与文件名如 `scripts/build.mjs`；代码标识符如 `snake_case`、含两个大写词段的 `camelCase`（如 `makeFormDecision`，不误伤 iPhone/macOS）、`PascalCase`（如 `StepChase`）；带 `()` 的函数调用；`--flag` 命令参数；`{...}` 配置片段；带扩展名或路径前缀的 `文件:行号` 如 `main.gd:24`、`src/main.gd:24`，不拦截时间/比例如「晚上 8:30」「3:1」）；命中即拒绝、退出码 1、报错并列出命中项且提示改写，不写任何文件。
+- **老板汇报式白话（固定口径）**：所有抛给用户拍板的问题必须只讲三件事——① 问题是什么（发生了什么、影响什么）② 你要决定什么 ③ 各选项的风险与代价；不得出现上述技术细节。简单数字如「两倍」「3 个」「进行数值平衡」不拒。
 
 ### `decide`：记录选择并续跑
 
@@ -181,7 +183,7 @@ node .opencode/loop/iter-loop.mjs decide --choice "先做战斗手感" --no-resu
 2. 用户选择后，主 Agent 执行 `decide --choice "<选项label>" [--note "..."]`；记录写回 `pending.json` 并追加 `history.jsonl`，默认自动续跑循环。
 3. 若会话运行中由 `form.created` 触发：循环器自动写待拍板文件并退出码 3（不代答）；用户回答后同样用 `decide` 记录并续跑。
 4. `next.json` 为 `await_user` 时也会生成待拍板文件（同问题已回答过则不重复生成）；对该待拍板执行 `decide` 后自动续跑会按已拍板继续推进。
-5. `form.created` / `await_user` 自动生成的待拍板文件会先把内部代号改写成直白说法（如 `S3`→迭代规划、`AC-1`→验收条目、`next.json`→循环出口文件），不流入 `pending.json` / `pending.md` / 终端题面输出。
+5. `form.created` / `await_user` 自动生成的待拍板文件会先把内部代号改写成直白说法（如 `S3`→迭代规划、`AC-1`→验收条目、`next.json`→循环出口文件），并把技术细节脱敏（如 `462 行`→「一批代码改动（具体数字见执行记录）」、路径→「相关文件」、标识符/命令参数→「相关设置」/「相关命令参数」），不流入 `pending.json` / `pending.md` / 终端题面输出；`question` 不使用表单通用标题（如 `Questions`），改用一句白话问题（优先取表单题干文本，取不到时用「推进到「阶段」时，执行会话停下来问了你一件事：…」句式）；`pending.md` 固定章节为「问题是什么 / 你要决定什么 / 选项与风险 / 推荐与理由 / 如何回答」。
 
 ### `design-gate`：设计闸门
 
@@ -202,7 +204,8 @@ node .opencode/loop/iter-loop.mjs design-gate combat-ai --feature "新增敌人�
 
 - **触发条件（任一）**：涉及玩法 / 数值 / UI 交互 / 美术规格（按 `--feature` 关键词判断）；无设计文档或设计文档不存在；设计文档未达「已完成」；「待确认」区有影响实现的未决项。
 - **跳过条件**：`L0` 小修；`--user-confirmed`（用户已明确确认设计定案，记录原话要点）；设计文档已完成、无未决项且不涉及玩法 / 数值 / UI 交互 / 美术规格。跳过时只输出跳过原因（退出码 0），不写确认板、不写待拍板文件。
-- **触发时**：写确认板 `.cache/design-board/<YYYY-MM-DD>-<slug>.md` 与待拍板文件，输出三选一题面「确认开工 / 修改 / 暂缓」，首项 `确认开工` 标 `(Recommended)` 并附代价；措辞含内部代号时拒绝并报错。
+- **触发时**：写确认板 `.cache/design-board/<YYYY-MM-DD>-<slug>.md` 与待拍板文件，输出三选一题面「确认开工 / 修改 / 暂缓」，首项 `确认开工` 标 `(Recommended)` 并附代价。
+- **措辞校验范围**：`--feature`（功能需求）、`--questions`（澄清问题）与生成的题面/背景/选项/推荐理由全部在内；`--feature` 或 `--questions` 含内部代号或技术细节即拒绝并报错、不写确认板与待拍板文件，提示改写为老板汇报式白话。
 
 ## 检查点（protocol §6.2）
 
@@ -225,6 +228,6 @@ node .opencode/loop/iter-loop.mjs checkpoint list
 node --test .opencode/loop/test/
 ```
 
-测试包含 `test/iter-loop.test.mjs`（循环器回归 20 例）与 `test/decision-channel.test.mjs`（人工决策通道 A4-1 ~ A4-4）。
+测试包含 `test/iter-loop.test.mjs`（循环器回归 20 例）与 `test/decision-channel.test.mjs`（人工决策通道 A4-1 ~ A4-4 与老板汇报式白话校验）。
 `test/index.js` 让 `node --test .opencode/loop/test/` 在 Node 24（Windows 不接受目录参数）下也能跑全部用例；也可用 `node --test .opencode/loop/test/*.test.mjs`。
 测试使用本地 mock HTTP/SSE 服务与临时仓库目录，不依赖真实模型调用，也不改动真实仓库文件。

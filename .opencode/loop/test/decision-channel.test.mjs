@@ -310,7 +310,7 @@ test('A4-1 form.created 写 pending.json 与 pending.md、不代答、不发下�
   assert.ok(['S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'R', 'X'].includes(d.stage));
 
   const md = pendingMd(repo);
-  for (const section of ['卡在哪', '每个选项意味着什么', '推荐哪个及原因', '如何回答']) {
+  for (const section of ['问题是什么', '你要决定什么', '选项与风险', '推荐与理由', '如何回答']) {
     assert.ok(md.includes(section), `pending.md 缺少「${section}」`);
   }
   assert.ok(md.includes('战斗手感') && md.includes('关卡内容'), md);
@@ -345,7 +345,7 @@ test('A4-1 next.json status=await_user 生成待拍板文件且不发提示词',
   assert.equal(d.context, '需要用户选方向');
   assert.equal(d.options[0].recommended, true);
   assert.equal(d.status, 'pending');
-  assert.ok(pendingMd(repo).includes('卡在哪'));
+  assert.ok(pendingMd(repo).includes('问题是什么'));
 });
 
 // --------------------------------------------------------------------------- //
@@ -724,4 +724,213 @@ test('Nit3 await_user 待拍板 decide 后自动续跑真正推进循环（next.
   const sent = mock.state.prompts[0].text;
   assert.ok(sent.startsWith('PROMPT AFTER AWAIT USER\n'), sent);
   assert.ok(sent.includes('用户已拍板') && sent.includes('按当前推荐方向继续') && sent.includes('按推荐走'), sent);
+});
+
+
+// --------------------------------------------------------------------------- //
+// 老板汇报式白话（2026-12-31）：技术细节硬校验、自动待拍板脱敏与 pending.md 新章节
+// --------------------------------------------------------------------------- //
+
+const TECH_BANNED_RE = /\d+\s*(?:px|pt|像素)|\d+\s*行|行数|refs\/|\.cache\/|\.delegations\/|scripts\/|scheduler\/|client\/|docs\/|[A-Za-z0-9_.-]+\.(?:mjs|gd|tscn|json|md|py|cs|png|txt)\b|--[a-z][a-z0-9-]*|\b[A-Za-z_][A-Za-z0-9_]*\s*\(\)|\b[a-z][a-z0-9]*_[a-z0-9_]+\b|\b[a-z]+[A-Z][A-Za-z0-9]*\b|\b[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+\b/i;
+
+function stripAnswerSection(md) {
+  const i = md.indexOf('## 如何回答');
+  return i >= 0 ? md.slice(0, i) : md;
+}
+
+test('白话-1 老板汇报式白话题面通过，pending.md 含五个新章节', async (t) => {
+  const repo = mkTempRepo(t);
+  const r = await runCli([
+    'decision', 'write',
+    '--question', '现在有个地方拿不准：这次改动比平常大，要不要一口气做完？',
+    '--context', '这一轮要做的事情比平时多，影响后面几轮的排期。',
+    '--options', '按原计划一次做完|拆成两次做',
+    '--descriptions', '保住这次的成果，但要登记原因|更稳，但要多花时间重做一遍',
+    '--costs', '多一轮解释成本|返工与重新验证',
+    '--recommended', '1',
+    '--reason', '当前核心体验不能停，拆开反而耽误进度',
+    '--repo', repo,
+  ]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const d = readPending(repo);
+  assert.equal(d.options[0].recommended, true);
+  const md = pendingMd(repo);
+  for (const section of ['## 问题是什么', '## 你要决定什么', '## 选项与风险', '## 推荐与理由', '## 如何回答']) {
+    assert.ok(md.includes(section), `pending.md 缺少「${section}」\n${md}`);
+  }
+  assert.ok(md.includes('按原计划一次做完') && md.includes('拆成两次做'), md);
+  assert.ok(!TECH_BANNED_RE.test(stripAnswerSection(md)), `pending.md 题面区不得含技术细节：\n${md}`);
+});
+
+test('白话-2 简单数字（3 个 / 两倍）不误伤，可以正常出题', async (t) => {
+  const repo = mkTempRepo(t);
+  const r = await runCli([
+    'decision', 'write',
+    '--question', '有 3 个做法，代价约是平时的两倍，选哪个？',
+    '--options', '先做最重要的|两个一起做',
+    '--descriptions', '先保 3 个里最关键的那个|花两倍时间一起推进',
+    '--reason', '先保关键项更稳',
+    '--repo', repo,
+  ]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.ok(fs.existsSync(path.join(repo, '.cache', 'loop', 'decisions', 'pending.json')));
+});
+
+test('白话-3 题面/选项/说明/理由/背景含技术细节一律拒绝，提示改写且不写文件', async (t) => {
+  const cases = [
+    ['--question', '玩家偏移了 12px，要修吗？'],
+    ['--question', '这个角色偏了 30 像素，怎么调？'],
+    ['--question', '这次改动有 462 行，要不要合并？'],
+    ['--question', '看看行数是不是超了，选哪个？'],
+    ['--context', '改动集中在 refs/checkpoints/本次迭代，选哪个？'],
+    ['--context', '配置在 docs/design/combat.md 里，选哪个？'],
+    ['--question', 'scripts/build.mjs 抛错了，要不要继续？'],
+    ['--options', '按 StepChase 逻辑继续|先停下'],
+    ['--options', '调用 makeFormDecision 生成题目|先停下'],
+    ['--options', '改 rules_version 字段后继续|先停下'],
+    ['--options', '按 main.gd:24 的写法改|先停下'],
+    ['--options', '运行 rebuild() 后再试|先停下'],
+    ['--options', '加 --force 重跑|先停下'],
+    ['--options', '把 {"ok":true} 写进去|先停下'],
+    ['--descriptions', '会改到 scripts/ 下的东西|先不用'],
+    ['--costs', '要动 120 行代码|没有代价'],
+    ['--reason', '因为 main.gd:24 那里报错了'],
+  ];
+  for (const [flag, val] of cases) {
+    const repo = mkTempRepo(t);
+    const args = ['decision', 'write', '--question', '现在怎么办？', '--options', '继续推进|先停下', '--descriptions', '接着往下做|先不动', '--costs', '多花一点时间|进度顺延', '--recommended', '1', '--reason', '按当前情况推荐', '--repo', repo];
+    const i = args.indexOf(flag);
+    if (i >= 0) args[i + 1] = val;
+    else args.push(flag, val);
+    const r = await runCli(args);
+    assert.notEqual(r.status, 0, `${flag}=${val} 应被拒绝`);
+    const out = r.stderr + r.stdout;
+    assert.ok(/措辞校验失败/.test(out), out);
+    assert.ok(out.includes('老板汇报式白话'), `拒绝时须提示改写：${out}`);
+    assert.equal(fs.existsSync(path.join(repo, '.cache', 'loop', 'decisions', 'pending.json')), false, `${flag}=${val} 不得写 pending.json`);
+  }
+});
+
+test('白话-4 design-gate --feature 含技术细节被拒绝并提示改写', async (t) => {
+  const repo = mkTempRepo(t);
+  const r = await runCli(['design-gate', 'combat-ai', '--feature', '把敌人偏移 12px 修掉，改 main.gd:24', '--repo', repo]);
+  assert.notEqual(r.status, 0);
+  assert.ok(/措辞校验失败/.test(r.stderr + r.stdout), r.stderr + r.stdout);
+  assert.ok((r.stderr + r.stdout).includes('老板汇报式白话'), r.stderr + r.stdout);
+  const dir = path.join(repo, '.cache', 'design-board');
+  assert.equal(fs.existsSync(dir) ? fs.readdirSync(dir).length : 0, 0);
+});
+
+test('白话-5 form.created 自动待拍板：question 不再是 Questions、题面与选项经脱敏不含路径/行数/标识符、md 用新章节', async (t) => {
+  const repo = mkTempRepo(t);
+  const mock = await createMockServer(t);
+  writePrompt(repo, 'PROMPT-PLAIN5\n');
+  writeNext(repo, makeNext({ iteration_id: 'IT-007', stage_done: 'S6', next_stage: 'S7' }));
+  mock.state.onPrompt = async ({ sessionId }) => {
+    mock.emit({
+      type: 'form.created',
+      data: {
+        form: {
+          id: 'form_plain5', sessionID: sessionId,
+          title: 'Questions',
+          fields: [{
+            name: 'decision', type: 'select',
+            description: '寻路模块 462 行 + 测试 910 行，chaseStep 函数改了 --force 参数，改动在 refs/checkpoints/本次迭代 与 scripts/build.mjs',
+            options: [
+              { label: '接受并登记', description: '改动有 462 行，回滚看 refs/checkpoints/本次迭代 和 makeFormDecision 的实现', recommended: true },
+              { label: '拆版本', description: '按 docs/design/chase.md 拆成两次，重跑 rules_version 校验' },
+            ],
+          }],
+        },
+      },
+    });
+  };
+  const r = await runCli(['run', '--repo', repo, ...apiArgs(mock)]);
+  assert.equal(r.status, 3, r.stdout + r.stderr);
+  const d = readPending(repo);
+  assert.notEqual(d.question, 'Questions', d.question);
+  assert.ok(d.question.trim().length > 0 && !TECH_BANNED_RE.test(d.question), d.question);
+  assert.ok(!TECH_BANNED_RE.test(d.question + ' ' + d.context), `context 含技术细节：${d.context}`);
+  for (const o of d.options) {
+    assert.ok(!TECH_BANNED_RE.test(o.label + ' ' + o.description), `选项含技术细节：${JSON.stringify(o)}`);
+  }
+  const raw = JSON.stringify(d);
+  for (const bad of ['462', '910', 'refs/', 'scripts/', 'makeFormDecision', 'chaseStep', '--force', 'rules_version', 'docs/design/chase.md']) {
+    assert.ok(!raw.includes(bad), `pending.json 不得出现 ${bad}：${raw}`);
+  }
+  const md = pendingMd(repo);
+  const head = stripAnswerSection(md);
+  for (const section of ['## 问题是什么', '## 你要决定什么', '## 选项与风险', '## 推荐与理由', '## 如何回答']) {
+    assert.ok(md.includes(section), `pending.md 缺少「${section}」\n${md}`);
+  }
+  for (const bad of ['462', '910', 'refs/', 'scripts/', 'makeFormDecision', 'chaseStep', '--force', 'rules_version', 'docs/design/chase.md']) {
+    assert.ok(!head.includes(bad), `pending.md 题面区不得出现 ${bad}：\n${md}`);
+  }
+  assert.ok(!TECH_BANNED_RE.test(head), `pending.md 题面区含技术细节：\n${md}`);
+});
+
+test('白话-6 await_user 题面含技术细节时自动脱敏后再落盘', async (t) => {
+  const repo = mkTempRepo(t);
+  writeNext(repo, makeNext({
+    status: 'await_user', prompt_file: null, next_stage: 'S2',
+    user_question: '角色偏移 12px 且有 300 行新代码，按哪条路走？', reason: '改动在 scripts/build.mjs 里，需要你拍板',
+  }));
+  const r = await runCli(['run', '--repo', repo]);
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  const d = readPending(repo);
+  const raw = JSON.stringify(d);
+  for (const bad of ['12px', '300 行', 'scripts/build.mjs']) {
+    assert.ok(!raw.includes(bad), `pending.json 不得出现 ${bad}：${raw}`);
+  }
+  assert.ok(!TECH_BANNED_RE.test(d.question + ' ' + d.context), `${d.question} | ${d.context}`);
+  assert.ok(pendingMd(repo).includes('## 问题是什么'));
+});
+
+
+test('白话-7 反向不误伤：「进行数值平衡」「晚上 8:30」「3:1」「iPhone/macOS」等正常白话可通过', async (t) => {
+  const repo = mkTempRepo(t);
+  const r = await runCli([
+    'decision', 'write',
+    '--question', '晚上 8:30 前要定下来：进行数值平衡时，两种方案按 3:1 分配，iPhone 和 macOS 两边都要看，选哪个？',
+    '--context', '这次先做数值平衡，晚上 8:30 要给结论；不做别的。',
+    '--options', '先做 iPhone 版|先做 macOS 版',
+    '--descriptions', '先把手机端效果调稳，按 3:1 试一版|先把电脑端效果调稳，晚上 8:30 前给结论',
+    '--costs', '约半天|约一天',
+    '--reason', '先保 iPhone 和 macOS 的基础体验',
+    '--repo', repo,
+  ]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const d = readPending(repo);
+  assert.ok(d.question.includes('进行数值平衡') && d.question.includes('8:30') && d.question.includes('3:1'), d.question);
+  assert.ok(d.options.some((o) => o.label.includes('iPhone')) && d.options.some((o) => o.label.includes('macOS')), JSON.stringify(d.options));
+  assert.ok(pendingMd(repo).includes('## 问题是什么'));
+});
+
+test('白话-8 反向对照：真实技术细节仍被拒（路径文件:行号 / 代码行数 / 两段 camelCase / design-gate --questions）', async (t) => {
+  // 决策写：带路径的 文件:行号、代码行数、两段 camelCase
+  const badCases = [
+    ['--question', '问题在 src/main.gd:24 那里，选哪个？'],
+    ['--reason', '因为 scripts/build.mjs:88 报错了'],
+    ['--question', '这段代码行数超了，选哪个？'],
+    ['--options', '按 handleInputEvent 处理|先停下'],
+  ];
+  for (const [flag, val] of badCases) {
+    const repo = mkTempRepo(t);
+    const args = ['decision', 'write', '--question', '现在怎么办？', '--options', '继续推进|先停下', '--reason', '按当前情况推荐', '--repo', repo];
+    const i = args.indexOf(flag);
+    if (i >= 0) args[i + 1] = val;
+    else args.push(flag, val);
+    const r = await runCli(args);
+    assert.notEqual(r.status, 0, `${flag}=${val} 应被拒绝`);
+    assert.ok((r.stderr + r.stdout).includes('老板汇报式白话'), r.stderr + r.stdout);
+    assert.equal(fs.existsSync(path.join(repo, '.cache', 'loop', 'decisions', 'pending.json')), false);
+  }
+
+  // design-gate：--questions 含技术细节被拒，不写确认板
+  const repoQ = mkTempRepo(t);
+  const rq = await runCli(['design-gate', 'combat-ai', '--feature', '新增战斗玩法', '--questions', '敌人偏移 12px 怎么调？|要不要做？', '--repo', repoQ]);
+  assert.notEqual(rq.status, 0);
+  assert.ok((rq.stderr + rq.stdout).includes('老板汇报式白话'), rq.stderr + rq.stdout);
+  const dir = path.join(repoQ, '.cache', 'design-board');
+  assert.equal(fs.existsSync(dir) ? fs.readdirSync(dir).length : 0, 0);
 });

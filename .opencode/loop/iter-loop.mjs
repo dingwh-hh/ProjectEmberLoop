@@ -11,6 +11,7 @@
 //       [--session-iteration <IT-###>] [--agent orchestrator]
 //       [--max-rounds 60] [--max-minutes 480] [--max-tokens 5000000]
 //       [--loop-state <state.json>] [--pause-file <path>]
+//   attach [--timeout-min 240] [--repo <path>] [--api-url <url>] [--api-password <pw>]
 //   status [--repo <path>] [--state <next.json>]
 //   checkpoint create <IT-###> [--repo <path>]
 //   checkpoint restore <IT-###> [--repo <path>]
@@ -20,6 +21,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
+import http from 'node:http';
+import https from 'node:https';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -166,8 +169,8 @@ function resolvePaths(flags) {
   return { repo, loopDir, stateFile, loopStateFile, pauseFile };
 }
 
-function uniqueLogFile(loopDir) {
-  const base = `run-${utcStamp()}`;
+function uniqueLogFile(loopDir, prefix = 'run') {
+  const base = `${prefix}-${utcStamp()}`;
   let file = path.join(loopDir, `${base}.log`);
   let n = 2;
   while (fs.existsSync(file)) {
@@ -360,35 +363,85 @@ function basicAuthHeader(password) {
   return 'Basic ' + Buffer.from(`opencode:${password || ''}`, 'utf8').toString('base64');
 }
 
-async function httpJson(service, method, urlPath, body, timeoutMs = 30000, signal) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(new Error('request timeout')), timeoutMs);
-  const onAbort = () => ctrl.abort(signal.reason || new Error('aborted'));
-  if (signal) {
-    if (signal.aborted) ctrl.abort(signal.reason || new Error('aborted'));
-    else signal.addEventListener('abort', onAbort, { once: true });
-  }
-  try {
+// 用 node:http / node:https 而非全局 fetch：后者（undici）默认 headersTimeout=300s，
+// 会在长挂的 /wait 端点（会话空闲前不回响应头）上把等待误判为 UND_ERR_HEADERS_TIMEOUT。
+// 这里除显式 timeoutMs 与外部 signal 外不设任何响应头/响应体超时。
+function httpJson(service, method, urlPath, body, timeoutMs = 30000, signal) {
+  return new Promise((resolve) => {
+    let settled = false;
+    let timer = null;
+    let onAbort = null;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      if (signal && onAbort) signal.removeEventListener('abort', onAbort);
+      resolve(result);
+    };
+    const finishErr = (e) => {
+      const code = e && e.code ? e.code : '';
+      const msg = e && e.message ? e.message : String(e);
+      finish({ status: 0, ok: false, json: null, text: '', error: code ? `${code}: ${msg}` : msg });
+    };
+    let url;
+    try {
+      url = new URL(service.url + urlPath);
+    } catch (e) {
+      finishErr(e);
+      return;
+    }
+    const isHttps = url.protocol === 'https:';
+    const transport = isHttps ? https : http;
     const headers = {};
     if (service.password) headers.Authorization = basicAuthHeader(service.password);
-    let payload;
+    let payload = null;
     if (body !== undefined) {
       headers['Content-Type'] = 'application/json';
-      payload = JSON.stringify(body);
+      payload = Buffer.from(JSON.stringify(body), 'utf8');
+      headers['Content-Length'] = String(payload.length);
     }
-    const res = await fetch(service.url + urlPath, { method, headers, body: payload, signal: ctrl.signal });
-    const text = await res.text();
-    let json = null;
-    try { json = text ? JSON.parse(text) : null; } catch { /* 非 JSON 响应 */ }
-    return { status: res.status, ok: res.ok, json, text, error: '' };
-  } catch (e) {
-    const cause = e && e.cause ? (e.cause.code || e.cause.message || '') : '';
-    const msg = e && e.message ? e.message : String(e);
-    return { status: 0, ok: false, json: null, text: '', error: cause ? `${cause}: ${msg}` : msg };
-  } finally {
-    clearTimeout(timer);
-    if (signal) signal.removeEventListener('abort', onAbort);
-  }
+    let req;
+    try {
+      req = transport.request({
+        protocol: url.protocol,
+        hostname: url.hostname,
+        port: url.port || (isHttps ? 443 : 80),
+        path: url.pathname + url.search,
+        method,
+        headers,
+        agent: false,
+      });
+    } catch (e) {
+      finishErr(e);
+      return;
+    }
+    req.on('error', (e) => finishErr(e));
+    req.on('response', (res) => {
+      const chunks = [];
+      res.on('data', (chunk) => chunks.push(chunk));
+      res.on('error', (e) => finishErr(e));
+      res.on('end', () => {
+        const text = Buffer.concat(chunks).toString('utf8');
+        let json = null;
+        try { json = text ? JSON.parse(text) : null; } catch { /* 非 JSON 响应 */ }
+        const status = res.statusCode || 0;
+        finish({ status, ok: status >= 200 && status < 300, json, text, error: '' });
+      });
+    });
+    if (timeoutMs && timeoutMs > 0) {
+      timer = setTimeout(() => req.destroy(new Error('request timeout')), timeoutMs);
+    }
+    if (signal) {
+      onAbort = () => {
+        const r = signal.reason;
+        req.destroy(r instanceof Error ? r : new Error(r && r.message ? r.message : 'aborted'));
+      };
+      if (signal.aborted) onAbort();
+      else signal.addEventListener('abort', onAbort, { once: true });
+    }
+    if (payload) req.write(payload);
+    req.end();
+  });
 }
 
 // --------------------------------------------------------------------------- //
@@ -522,6 +575,51 @@ function sumUsage(messages) {
   return { input: inTokens, output: outTokens, total: inTokens + outTokens };
 }
 
+// --------------------------------------------------------------------------- //
+// 后台子代理等待判定：/wait 在会话暂时空闲时立即返回，但派发了后台子代理的会话会在子代理
+// 完成后自动继续；此时不能把这次 wait 当作提示词完成。
+// --------------------------------------------------------------------------- //
+
+// 后台子代理刚结束、会话处理后台结果前的缓冲间隔；也是空闲会话重复 wait 的间隔，避免空转
+const BACKGROUND_SUBAGENT_RETRY_MS = 500;
+
+// context 中所有 subagent 工具调用部件（{type:'tool', name:'subagent', state:{status,...}}）
+function subagentToolParts(messages) {
+  const out = [];
+  for (const m of Array.isArray(messages) ? messages : []) {
+    if (!isObj(m) || !Array.isArray(m.content)) continue;
+    for (const part of m.content) {
+      if (isObj(part) && part.type === 'tool' && part.name === 'subagent') out.push(part);
+    }
+  }
+  return out;
+}
+
+function hasRunningSubagentTool(messages) {
+  return subagentToolParts(messages).some((p) => isObj(p.state) && p.state.status === 'running');
+}
+
+// 后台子代理：工具调用本身立即 completed（在后台运行），state.metadata 记录子会话 id；
+// metadata.status 是派发时的快照、子代理结束后不会回写，所以是否仍在运行只能问服务端当前任务列表。
+function hasBackgroundSubagentDispatch(messages) {
+  return subagentToolParts(messages).some((p) => {
+    const st = isObj(p.state) ? p.state : {};
+    const meta = isObj(st.metadata) ? st.metadata : null;
+    return st.status === 'completed' && !!meta && meta.status === 'running' && typeof meta.sessionID === 'string' && !!meta.sessionID;
+  });
+}
+
+async function hasPendingBackgroundSubagents({ service, sessionId, messages, logErr }) {
+  if (hasRunningSubagentTool(messages)) return true;
+  if (!hasBackgroundSubagentDispatch(messages)) return false;
+  const r = await httpJson(service, 'GET', `/api/experimental/job?sessionID=${encodeURIComponent(sessionId)}&status=running`, undefined, 15000);
+  if (r.status === 200 && isObj(r.json) && Array.isArray(r.json.data)) {
+    return r.json.data.some((j) => isObj(j) && j.kind === 'subagent' && j.status === 'running' && (typeof j.sessionID !== 'string' || j.sessionID === sessionId));
+  }
+  logErr(`查询后台子代理任务失败 status=${r.status} ${summarize(r.error || r.text, 160)}（按无运行中子代理处理）`);
+  return false;
+}
+
 async function sendPromptAndWait({ service, sessionId, promptText, timeoutMs, autoApprove, log, logErr }) {
   let resolveHard;
   const hardPromise = new Promise((res) => { resolveHard = res; });
@@ -577,38 +675,89 @@ async function sendPromptAndWait({ service, sessionId, promptText, timeoutMs, au
     waitCtrl.signal.addEventListener('abort', () => res({ kind: timeoutHit ? 'timeout' : 'aborted' }), { once: true });
   });
   const timer = setTimeout(() => { timeoutHit = true; waitCtrl.abort(new Error('prompt timeout')); }, timeoutMs);
-  const waitPromise = httpJson(service, 'POST', `/api/experimental/session/${encodeURIComponent(sessionId)}/wait`, {}, timeoutMs + 5000, waitCtrl.signal)
-    .then((r) => ({ kind: 'wait', r }));
-
-  const winner = await Promise.race([hardPromise, waitPromise, timeoutPromise]);
-  clearTimeout(timer);
-
-  if (winner.kind === 'form' || winner.kind === 'permission') {
-    waitCtrl.abort(new Error('hard gate'));
-    await stream.stop();
-    return { ok: false, gate: winner.kind, ...winner };
-  }
-  if (winner.kind === 'timeout' || winner.kind === 'aborted') {
-    waitCtrl.abort(new Error('timeout'));
-    const intr = await httpJson(service, 'POST', `/api/session/${encodeURIComponent(sessionId)}/interrupt`, { resume: false }, 10000);
-    await stream.stop();
-    return { ok: false, timeout: true, error: `等待超时（${Math.round(timeoutMs / 60000)} 分钟）；interrupt status=${intr.status}` };
-  }
-
-  const r = winner.r;
-  if (!(r.status >= 200 && r.status < 300)) {
-    await stream.stop();
-    if (r.status === 0) return { ok: false, error: `等待会话失败（连接中断）：${r.error}` };
-    return { ok: false, error: `wait 未正常结束 status=${r.status} ${summarize(r.error || r.text, 160)}` };
-  }
-  await Promise.allSettled([...pendingReplies]);
-  await stream.stop();
+  // 等待间隔与硬闸门/超时竞速：后台子代理等待期间收到 form/permission 或超时仍能及时响应
+  const sleepOrRace = (ms) => new Promise((res) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(sleeper);
+      res();
+    };
+    const sleeper = setTimeout(finish, ms);
+    hardPromise.then(finish);
+    timeoutPromise.then(finish);
+  });
 
   let usage = { input: 0, output: 0, total: 0 };
-  const ctx = await httpJson(service, 'GET', `/api/session/${encodeURIComponent(sessionId)}/context`, undefined, 30000);
-  if (ctx.status === 200 && isObj(ctx.json) && Array.isArray(ctx.json.data)) usage = sumUsage(ctx.json.data);
-  else logErr(`读取会话 context 失败 status=${ctx.status} ${summarize(ctx.error || ctx.text, 160)}（token 计为 0）`);
+  let pendingSeen = false;
+  let settleCheck = false;
 
+  for (;;) {
+    const waitPromise = httpJson(service, 'POST', `/api/experimental/session/${encodeURIComponent(sessionId)}/wait`, {}, timeoutMs + 5000, waitCtrl.signal)
+      .then((r) => ({ kind: 'wait', r }));
+
+    const winner = await Promise.race([hardPromise, waitPromise, timeoutPromise]);
+
+    if (winner.kind === 'form' || winner.kind === 'permission') {
+      clearTimeout(timer);
+      waitCtrl.abort(new Error('hard gate'));
+      await stream.stop();
+      return { ok: false, gate: winner.kind, ...winner };
+    }
+    if (winner.kind === 'timeout' || winner.kind === 'aborted') {
+      clearTimeout(timer);
+      waitCtrl.abort(new Error('timeout'));
+      const intr = await httpJson(service, 'POST', `/api/session/${encodeURIComponent(sessionId)}/interrupt`, { resume: false }, 10000);
+      await stream.stop();
+      return { ok: false, timeout: true, error: `等待超时（${Math.round(timeoutMs / 60000)} 分钟）；interrupt status=${intr.status}` };
+    }
+
+    const r = winner.r;
+    if (!(r.status >= 200 && r.status < 300)) {
+      clearTimeout(timer);
+      await stream.stop();
+      if (r.status === 0) return { ok: false, error: `等待会话失败（连接中断）：${r.error}` };
+      return { ok: false, error: `wait 未正常结束 status=${r.status} ${summarize(r.error || r.text, 160)}` };
+    }
+
+    // 读会话 context：用于 token 统计，也用于判断是否还有运行中的 subagent（含后台子代理）
+    let ctxMessages = null;
+    const ctx = await httpJson(service, 'GET', `/api/session/${encodeURIComponent(sessionId)}/context`, undefined, 30000);
+    if (ctx.status === 200 && isObj(ctx.json) && Array.isArray(ctx.json.data)) {
+      ctxMessages = ctx.json.data;
+      usage = sumUsage(ctx.json.data);
+    } else {
+      logErr(`读取会话 context 失败 status=${ctx.status} ${summarize(ctx.error || ctx.text, 160)}（token 计为 0）`);
+    }
+
+    // /wait 返回只表示会话此刻空闲；若仍有运行中的 subagent，会话稍后会因后台结果自动继续，
+    // 必须继续 wait，不能立即当作提示词完成（否则 next.json 尚未更新，会被误判为未更新）。
+    const pending = ctxMessages ? await hasPendingBackgroundSubagents({ service, sessionId, messages: ctxMessages, logErr }) : false;
+    if (pending) {
+      // 只在进入后台等待状态时记一次（状态变化时再记），避免每 500ms 刷屏淹没看板「最近动态」
+      if (!pendingSeen) log.info(`仍有运行中的后台子代理，继续等待 session=${sessionId}`);
+      pendingSeen = true;
+      settleCheck = false;
+      await sleepOrRace(BACKGROUND_SUBAGENT_RETRY_MS);
+      continue;
+    }
+    if (settleCheck) break;
+    if (pendingSeen) {
+      // 后台子代理刚结束：服务端把 <background-result> 注入会话并恢复执行需要一点时间，
+      // 稍等后再 wait 一次（会话已被拉起时会阻塞到再次空闲），确认没有新的后台任务才结束。
+      pendingSeen = false;
+      settleCheck = true;
+      log.info(`后台子代理已结束，等待会话处理后台结果 session=${sessionId}`);
+      await sleepOrRace(BACKGROUND_SUBAGENT_RETRY_MS);
+      continue;
+    }
+    break;
+  }
+
+  clearTimeout(timer);
+  await Promise.allSettled([...pendingReplies]);
+  await stream.stop();
   return { ok: true, usage, elapsed_ms: Date.now() - t0 };
 }
 
@@ -619,15 +768,34 @@ async function sendPromptAndWait({ service, sessionId, promptText, timeoutMs, au
 const DECISION_SCHEMA_FIELDS = ['id', 'created_at', 'stage', 'iteration_id', 'question', 'context', 'options', 'status', 'chosen'];
 // 措辞硬校验：题面 / 选项 / 说明不得出现内部代号
 const INTERNAL_CODE_RULES = [
-  { re: /\bS[0-8]\b/, name: '阶段代号（S0–S8）' },
-  { re: /\bAC-/, name: '验收条目代号（AC-）' },
-  { re: /\bIT-\d{3}\b/, name: '迭代号（IT-###）' },
-  { re: /\bL[0-2]\b/, name: '改动档位代号（L0–L2）' },
-  { re: /flow-check/i, name: 'flow-check' },
-  { re: /\bverdicts?\b/i, name: 'verdict' },
-  { re: /next\.json/i, name: 'next.json' },
-  { re: /\bschema\b/i, name: 'schema' },
+  { re: /\bS[0-8]\b/, name: '阶段代号（S0–S8）', kind: '内部代号' },
+  { re: /\bAC-/, name: '验收条目代号（AC-）', kind: '内部代号' },
+  { re: /\bIT-\d{3}\b/, name: '迭代号（IT-###）', kind: '内部代号' },
+  { re: /\bL[0-2]\b/, name: '改动档位代号（L0–L2）', kind: '内部代号' },
+  { re: /flow-check/i, name: 'flow-check', kind: '内部代号' },
+  { re: /\bverdicts?\b/i, name: 'verdict', kind: '内部代号' },
+  { re: /next\.json/i, name: 'next.json', kind: '内部代号' },
+  { re: /\bschema\b/i, name: 'schema', kind: '内部代号' },
 ];
+// 措辞硬校验：技术细节禁用（给用户拍板的题必须写成老板汇报式白话）
+const FILE_EXT_SRC = 'mjs|cjs|js|ts|tsx|json|jsonl|md|py|cs|gd|tscn|gdshader|png|jpg|jpeg|txt|sh|ps1|ya?ml|toml|ini|cfg|html|css';
+const TECH_DETAIL_RULES = [
+  { re: /\d+\s*(?:px|pt|像素)/i, name: '像素/单位数值', kind: '技术细节' },
+  { re: /\d+\s*行|行数(?![值据])/, name: '代码行数', kind: '技术细节' },
+  { re: /(?:[A-Za-z0-9_.-]+[\\/])*[A-Za-z0-9_-]+\.(?:mjs|cjs|js|ts|tsx|json|jsonl|md|py|cs|gd|tscn|gdshader|png|jpg|jpeg|txt|sh|ps1|ya?ml|toml|ini|cfg|html|css):\d+/i, name: '文件与行号', kind: '技术细节' },
+  { re: /(?:[A-Za-z0-9_.-]+[\\/])+[A-Za-z0-9_.-]+:\d+/, name: '文件与行号', kind: '技术细节' },
+  { re: /(?:^|[\s「『（("'：:，,])(?:refs|\.cache|\.delegations|scripts|scheduler|client|docs)\//, name: '文件路径', kind: '技术细节' },
+  { re: new RegExp(`(?:[A-Za-z0-9_.-]+/)+[A-Za-z0-9_.-]+\\.(?:${FILE_EXT_SRC})\\b`, 'i'), name: '文件路径', kind: '技术细节' },
+  { re: new RegExp(`\\b[A-Za-z0-9_-]+\\.(?:${FILE_EXT_SRC})\\b`, 'i'), name: '文件名', kind: '技术细节' },
+  { re: /(?:^|[\s「『（("'：:，,])\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)+/, name: '文件路径', kind: '技术细节' },
+  { re: /(?:^|[\s「『（("'：:，,])--[a-z][a-z0-9-]*/i, name: '命令行参数', kind: '技术细节' },
+  { re: /\{[^{}\n]*["'][^{}\n]*:\s*[^{}\n]*\}/, name: 'JSON/配置片段', kind: '技术细节' },
+  { re: /\b[A-Za-z_][A-Za-z0-9_]*\s*\(\)/, name: '函数调用', kind: '技术细节' },
+  { re: /\b[a-z][a-z0-9]*_[a-z0-9_]+\b/, name: '代码标识符（snake_case）', kind: '技术细节' },
+  { re: /\b[a-z][a-z0-9]*[A-Z][a-z0-9]+[A-Z][A-Za-z0-9]*\b/, name: '代码标识符（camelCase）', kind: '技术细节' },
+  { re: /\b[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+\b/, name: '代码标识符（PascalCase）', kind: '技术细节' },
+];
+const WORDING_REWRITE_HINT = '请改用老板汇报式白话：① 问题是什么（发生了什么、影响什么）② 你要决定什么 ③ 各选项的风险与代价；不要出现像素/行数/文件路径/函数名/字段名/命令参数等技术细节。';
 // 设计闸门：涉及玩法 / 数值 / UI 交互 / 美术规格
 const GAMEPLAY_KEYWORDS = /玩法|战斗|技能|关卡|任务|敌人|道具|装备|掉落|数值|平衡|概率|公式|伤害|血量|属性|收益|消耗|界面|交互|按钮|布局|弹窗|菜单|手势|手感|HUD|\bUI\b|美术|贴图|立绘|模型|动画|特效|视觉|配色|风格|画风|场景|音效|音乐/i;
 
@@ -681,7 +849,11 @@ function findWordingViolations(field, text) {
   if (typeof text !== 'string' || !text) return out;
   for (const rule of INTERNAL_CODE_RULES) {
     const m = text.match(rule.re);
-    if (m) out.push({ field, match: m[0], name: rule.name });
+    if (m) out.push({ field, match: m[0], name: rule.name, kind: rule.kind });
+  }
+  for (const rule of TECH_DETAIL_RULES) {
+    const m = text.match(rule.re);
+    if (m) out.push({ field, match: m[0], name: rule.name, kind: rule.kind });
   }
   return out;
 }
@@ -699,7 +871,7 @@ function validateDecisionWording(decision, extra = []) {
 }
 
 function formatWordingViolations(v) {
-  return v.map((x) => `${x.field} 出现内部代号 ${JSON.stringify(x.match)}（${x.name}）`).join('；');
+  return v.map((x) => `${x.field} 出现${x.kind || '内部代号'} ${JSON.stringify(x.match)}（${x.name}）`).join('；');
 }
 
 // 自动生成的待拍板文件（form.created / await_user）：把内部代号改写成直白说法，确保不流入 pending.json / pending.md / 终端输出
@@ -714,9 +886,27 @@ const INTERNAL_CODE_REPLACERS = [
   { re: /\bschema\b/gi, to: () => '字段格式' },
 ];
 
+const TECH_DETAIL_REPLACERS = [
+  { re: /\.?\/?[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)+\.[A-Za-z0-9]+/g, to: () => '相关文件' },
+  { re: /\.?[A-Za-z0-9_-]+\.(?:mjs|cjs|js|ts|tsx|json|jsonl|md|py|cs|gd|tscn|gdshader|png|jpg|jpeg|txt|sh|ps1|ya?ml|toml|ini|cfg|html|css)\b/gi, to: () => '相关文件' },
+  { re: /(?:[A-Za-z0-9_.-]+[\\/])*[A-Za-z0-9_-]+\.(?:mjs|cjs|js|ts|tsx|json|jsonl|md|py|cs|gd|tscn|gdshader|png|jpg|jpeg|txt|sh|ps1|ya?ml|toml|ini|cfg|html|css):\d+/gi, to: () => '相关位置' },
+  { re: /(?:[A-Za-z0-9_.-]+[\\/])+[A-Za-z0-9_.-]+:\d+/g, to: () => '相关位置' },
+  { re: /(^|[\s「『（("'：:，,])(?:refs|\.cache|\.delegations|scripts|scheduler|client|docs)\/[^\s，。；、）)]*/gi, to: (m, p1) => `${p1}相关文件` },
+  { re: /(^|[\s「『（("'：:，,])--[a-z][a-z0-9-]*/gi, to: (m, p1) => `${p1}相关命令参数` },
+  { re: /\{[^{}\n]*["'][^{}\n]*:\s*[^{}\n]*\}/g, to: () => '相关配置' },
+  { re: /\b[A-Za-z_][A-Za-z0-9_]*\s*\(\)/g, to: () => '相关功能' },
+  { re: /\d+\s*(?:px|pt|像素)/gi, to: () => '（具体数值见执行记录）' },
+  { re: /\d+\s*行/g, to: () => '一批代码改动（具体数字见执行记录）' },
+  { re: /行数(?![值据])/g, to: () => '改动规模' },
+  { re: /\b[a-z][a-z0-9]*_[a-z0-9_]+\b/g, to: () => '相关设置' },
+  { re: /\b[a-z][a-z0-9]*[A-Z][a-z0-9]+[A-Z][A-Za-z0-9]*\b/g, to: () => '相关设置' },
+  { re: /\b[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+\b/g, to: () => '相关设置' },
+];
+
 function sanitizeWording(text) {
   let s = String(text ?? '');
   for (const r of INTERNAL_CODE_REPLACERS) s = s.replace(r.re, r.to);
+  for (const r of TECH_DETAIL_REPLACERS) s = s.replace(r.re, r.to);
   return s;
 }
 
@@ -743,10 +933,10 @@ function buildOption(label, desc, cost, recommended) {
 function renderQuestionBlock(decision, reason) {
   const lines = [];
   lines.push('----- QUESTION BEGIN -----');
-  lines.push('[iter-loop] 可直接交给 question 工具（1 题；每题 2–3 个选项，首项为推荐项并附代价）：');
-  lines.push(`题目：${decision.question}`);
-  if (decision.context) lines.push(`背景：${decision.context}`);
-  lines.push('选项：');
+  lines.push('[iter-loop] 可直接交给 question 工具（1 题；每题 2–3 个选项，首项为推荐项并附风险与代价）：');
+  lines.push(`问题是什么：${decision.question}`);
+  if (decision.context) lines.push(`你要决定什么：${decision.context}`);
+  lines.push('选项与风险：');
   decision.options.forEach((o, i) => {
     lines.push(`  ${i + 1}. ${o.label}${o.recommended ? ' (Recommended)' : ''} — ${o.description}`);
   });
@@ -764,18 +954,22 @@ function renderPendingMd(decision, reason) {
   lines.push(`- 时间：${decision.created_at}`);
   lines.push(`- 阶段：${stageLabel(decision.stage)}`);
   lines.push('');
-  lines.push('## 卡在哪');
+  lines.push('## 问题是什么');
   lines.push('');
   lines.push(decision.question);
   if (decision.context) { lines.push(''); lines.push(decision.context); }
   lines.push('');
-  lines.push('## 每个选项意味着什么');
+  lines.push('## 你要决定什么');
+  lines.push('');
+  lines.push(`请从下面 ${decision.options.length} 个办法里选一个；选定后循环会自动继续推进。`);
+  lines.push('');
+  lines.push('## 选项与风险');
   lines.push('');
   decision.options.forEach((o, i) => {
     lines.push(`${i + 1}. **${o.label}**${o.recommended ? '（推荐）' : ''} — ${o.description}`);
   });
   lines.push('');
-  lines.push('## 推荐哪个及原因');
+  lines.push('## 推荐与理由');
   lines.push('');
   lines.push(`推荐：${rec.label}`);
   lines.push(`原因：${reason || '按当前已核实信息，该选项风险最低、代价最小。'}`);
@@ -885,7 +1079,7 @@ function cmdDecision(flags, positionals) {
   };
   const violations = validateDecisionWording(decision, [['推荐理由', reason]]);
   if (violations.length) {
-    console.error(`[iter-loop] 措辞校验失败，已拒绝生成待拍板文件：${formatWordingViolations(violations)}。请改用直白说法（不出现阶段代号、验收条目号、迭代号、档位代号等内部代号）。`);
+    console.error(`[iter-loop] 措辞校验失败，已拒绝生成待拍板文件：${formatWordingViolations(violations)}。${WORDING_REWRITE_HINT}`);
     return EXIT.FAIL;
   }
   const existing = readPendingDecision(repo);
@@ -1102,7 +1296,7 @@ function cmdDesignGate(flags, positionals) {
     stage: 'S2',
     iteration_id: iterationId,
     question: `「${feature}」的设计方案可以开工吗？`,
-    context: `设计闸门触发：${triggers.join('；')}。先对齐方案再开工，避免返工。`,
+    context: `设计闸门触发：${triggers.map((t) => sanitizeWording(t)).join('；')}。先对齐方案再开工，避免返工。`,
     options: gateOptions,
     status: 'pending',
     chosen: null,
@@ -1114,7 +1308,7 @@ function cmdDesignGate(flags, positionals) {
     ['推荐理由', reason],
   ]);
   if (violations.length) {
-    console.error(`[iter-loop] 措辞校验失败，已拒绝生成确认板：${formatWordingViolations(violations)}。请改用直白说法。`);
+    console.error(`[iter-loop] 措辞校验失败，已拒绝生成确认板：${formatWordingViolations(violations)}。${WORDING_REWRITE_HINT}`);
     return EXIT.FAIL;
   }
   const existing = readPendingDecision(repo);
@@ -1160,15 +1354,36 @@ function cmdDesignGate(flags, positionals) {
   return EXIT.OK;
 }
 
+const GENERIC_QUESTION_RE = /^(?:questions?|question|form|请选择|选择|问题|问题是什么|需要你决定|需要你拍板|待确认)$/i;
+
+function looksGenericQuestion(s) {
+  const t = String(s || '').trim();
+  return !t || GENERIC_QUESTION_RE.test(t);
+}
+
+function fallbackPlainDecision(dec, stage) {
+  dec.question = `推进到「${stageLabel(stage)}」时，执行会话停下来问了你一件事：接下来怎么处理？`;
+  dec.context = `推进到「${stageLabel(stage)}」时执行会话提出了问题，需要你拍板后才能继续；选完循环会自动继续。`;
+  dec.options = [
+    buildOption('按推荐方案继续', '按循环当前建议继续推进下一步', '占用一轮推进时间，选择后循环会自动继续', true),
+    buildOption('暂缓，先补充信息', '暂停推进，等你补充说明或调整方向', '进度顺延，需要重新启动循环', false),
+  ];
+  return dec;
+}
+
 function makeAwaitUserDecision(next) {
   const stage = next.next_stage !== 'none' ? next.next_stage : next.stage_done;
+  const rawQ = sanitizeWording(next.user_question);
+  const question = looksGenericQuestion(rawQ)
+    ? `推进到「${stageLabel(stage)}」时，循环停下来问了你一件事：接下来怎么走？`
+    : rawQ;
   const dec = {
     id: newDecisionId(),
     created_at: isoNow(),
     stage,
     iteration_id: next.iteration_id,
-    question: next.user_question,
-    context: next.reason || `循环停在「${stageLabel(stage)}」阶段，需要你拍板后才能继续。`,
+    question,
+    context: next.reason ? sanitizeWording(next.reason) : `循环停在「${stageLabel(stage)}」阶段，需要你拍板后才能继续。`,
     options: [
       buildOption('按当前推荐方向继续', '按循环当前建议继续推进下一步', '占用一轮推进时间，选择后循环会自动继续', true),
       buildOption('暂缓，先补充信息', '暂停推进，等你补充说明或调整方向', '进度顺延，需要重新启动循环', false),
@@ -1177,10 +1392,7 @@ function makeAwaitUserDecision(next) {
     chosen: null,
   };
   sanitizeDecisionWording(dec);
-  if (validateDecisionWording(dec).length) {
-    dec.question = '需要你拍板';
-    dec.context = `循环停在「${stageLabel(stage)}」阶段，需要你拍板后才能继续。`;
-  }
+  if (validateDecisionWording(dec).length) return fallbackPlainDecision(dec, stage);
   return dec;
 }
 
@@ -1210,23 +1422,35 @@ function makeFormDecision(form, next) {
   const recIdx = opts.findIndex((o) => o.recommended);
   if (recIdx > 0) opts = [opts[recIdx], ...opts.filter((_, i) => i !== recIdx)];
   opts = opts.map((o, i) => ({ ...o, recommended: i === 0 }));
-  const question = String(form.title || '需要你决定').trim() || '需要你决定';
+
+  // 题面：表单标题若是通用词（如 Questions）或空，就改写成一句白话问题（尽量取表单里的题干文本）
+  const rawTitle = sanitizeWording(String(form.title || '').trim());
+  const fieldTexts = [];
+  for (const f of fields) {
+    if (!isObj(f) || (Array.isArray(f.options) && f.options.length)) continue;
+    for (const k of ['question', 'title', 'label', 'description', 'prompt', 'text']) {
+      if (typeof f[k] === 'string' && f[k].trim()) fieldTexts.push(sanitizeWording(f[k].trim()));
+    }
+  }
+  const fieldQ = fieldTexts.find((s) => !looksGenericQuestion(s) && s !== '相关内容' && s !== '相关设置') || '';
+  let question;
+  if (!looksGenericQuestion(rawTitle)) question = rawTitle;
+  else if (fieldQ) question = `推进到「${stageLabel(stage)}」时，执行会话停下来问了你一件事：${fieldQ}`;
+  else question = `推进到「${stageLabel(stage)}」时，执行会话停下来问了你一件事：接下来怎么处理？`;
+
   const dec = {
     id: newDecisionId(),
     created_at: isoNow(),
     stage,
     iteration_id: next.iteration_id,
     question,
-    context: `推进「${stageLabel(stage)}」时执行会话提出了问题，需要你拍板后循环才能继续。`,
+    context: `推进到「${stageLabel(stage)}」时执行会话提出了问题，需要你决定接下来怎么走；选完循环会自动继续。`,
     options: opts,
     status: 'pending',
     chosen: null,
   };
   sanitizeDecisionWording(dec);
-  if (validateDecisionWording(dec).length) {
-    dec.question = '需要你决定';
-    dec.context = `推进「${stageLabel(stage)}」时执行会话提出了问题，需要你拍板后循环才能继续。`;
-  }
+  if (validateDecisionWording(dec).length) return fallbackPlainDecision(dec, stage);
   return dec;
 }
 
@@ -1513,9 +1737,9 @@ async function cmdRun(flags, resumeCtx = null) {
       persist();
       if (result.gate === 'form') {
         const form = result.form || {};
-        const title = sanitizeWording(typeof form.title === 'string' ? form.title : '(无标题)');
         const fieldsSafe = sanitizeWording(JSON.stringify(form.fields ?? null));
         const dec = makeFormDecision(form, next);
+        const title = dec.question;
         const p = writePendingDecision(paths.repo, dec, '执行会话提出了这个问题，建议按推荐项回答后继续推进。');
         console.log(`[iter-loop] form.created：会话 ${result.sessionId} 提出了问题，循环器不会代答。`);
         console.log(`[iter-loop] 问题标题：${title}`);
@@ -1767,12 +1991,127 @@ function cmdCheckpoint(flags, positionals) {
 }
 
 // --------------------------------------------------------------------------- //
+// attach：不重发提示词，只监听当前会话的 form.created 与 next.json 变化
+// --------------------------------------------------------------------------- //
+
+const ATTACH_POLL_MS = 200;
+
+async function cmdAttach(flags) {
+  const paths = resolvePaths(flags);
+  const log = createLogger(uniqueLogFile(paths.loopDir, 'attach'));
+  const logErr = log.error;
+
+  let timeoutMin = 240;
+  if (hasFlag(flags, 'timeout-min')) {
+    const raw = strFlag(flags, 'timeout-min').trim();
+    const n = Number(raw);
+    if (!raw || !Number.isFinite(n) || n <= 0) {
+      logErr(`--timeout-min 需要正数（分钟，可为小数），实际为 ${JSON.stringify(raw)}`);
+      return EXIT.FAIL;
+    }
+    timeoutMin = n;
+  }
+
+  let state;
+  try {
+    state = loadLoopState(paths.loopStateFile, paths.repo);
+  } catch (e) {
+    logErr(e.message);
+    return EXIT.FAIL;
+  }
+  const sessionId = typeof state.session_id === 'string' ? state.session_id.trim() : '';
+  if (!sessionId) {
+    logErr(`attach 需要 state.json 中的 session_id（${paths.loopStateFile}）；请先执行 run 或检查循环状态`);
+    return EXIT.FAIL;
+  }
+
+  const service = resolveService(flags);
+  if (!service.url) {
+    logErr('无法解析 opencode 服务地址（--api-url / OPENCODE_SERVICE_URL / ~/.local/state/opencode/service.json 均无 url）');
+    return EXIT.FAIL;
+  }
+
+  const initial = readNextState(paths.stateFile);
+  let baseline = initial.ok ? initial.canonical : null;
+  if (!initial.ok) log.info(`attach 开始时 next.json 不可用（${initial.error}），等待其出现/更新`);
+  log.info(`attach 开始 repo=${paths.repo} session=${sessionId} state=${paths.stateFile} timeout_min=${timeoutMin} log=${log.file}`);
+
+  let resolveDone;
+  const donePromise = new Promise((res) => { resolveDone = res; });
+  let settled = false;
+  const finish = (v) => {
+    if (settled) return;
+    settled = true;
+    resolveDone(v);
+  };
+
+  const checkNext = () => {
+    if (settled) return;
+    const st = readNextState(paths.stateFile);
+    if (!st.ok) return;
+    if (baseline === null || st.canonical !== baseline) finish({ kind: 'next', data: st.data });
+  };
+
+  const onEvent = (ev) => {
+    const sid = eventSessionId(ev);
+    if (sid && sid !== sessionId) return;
+    if (ev.type !== 'form.created') return;
+    const d = ev.data || {};
+    const form = isObj(d.form) ? d.form : d;
+    log.info(`form.created session=${sessionId} form=${form.id || ''} title=${form.title || ''}（不代答，需人工）`);
+    finish({ kind: 'form', form });
+  };
+
+  const stream = new EventStream(service, onEvent, log);
+  stream.start();
+  const connected = await stream.waitReady(1500);
+  if (!connected) logErr('SSE /api/event 未连接：只监听 next.json 变化，收不到 form.created');
+
+  const timer = setTimeout(() => finish({ kind: 'timeout' }), Math.round(timeoutMin * 60 * 1000));
+  const interval = setInterval(checkNext, ATTACH_POLL_MS);
+  const winner = await donePromise;
+  clearTimeout(timer);
+  clearInterval(interval);
+  await stream.stop();
+
+  if (winner.kind === 'timeout') {
+    logErr(`attach 等待超时（${timeoutMin} 分钟）`);
+    console.log(`[iter-loop] attach 等待超时（${timeoutMin} 分钟）`);
+    return EXIT.LIMIT;
+  }
+
+  if (winner.kind === 'next') {
+    log.info(`attach：next.json 已更新：${printNextSummary(winner.data)}`);
+    console.log(`[iter-loop] attach：next.json 已更新：${printNextSummary(winner.data)}`);
+    return EXIT.OK;
+  }
+
+  // form.created：与 run 相同处理（不代答，写待拍板文件，退出码 3）
+  const form = winner.form || {};
+  const fieldsSafe = sanitizeWording(JSON.stringify(form.fields ?? null));
+  const cur = readNextState(paths.stateFile);
+  const next = cur.ok ? cur.data : { iteration_id: 'IT-000', stage_done: 'S2', next_stage: 'none' };
+  const dec = makeFormDecision(form, next);
+  const title = dec.question;
+  const p = writePendingDecision(paths.repo, dec, '执行会话提出了这个问题，建议按推荐项回答后继续推进。');
+  console.log(`[iter-loop] form.created：会话 ${sessionId} 提出了问题，循环器不会代答。`);
+  console.log(`[iter-loop] 问题标题：${title}`);
+  console.log(`[iter-loop] 问题详情：${fieldsSafe}`);
+  console.log(`[iter-loop] 会话 id：${sessionId}`);
+  console.log(`[iter-loop] 待拍板文件：${p.json}`);
+  console.log(`[iter-loop] 人类可读版：${p.md}`);
+  logErr(`需人工处理：form.created session=${sessionId} form=${form.id || ''} title=${title}；已写待拍板文件 ${p.json}`);
+  return EXIT.NEED_HUMAN;
+}
+
+// --------------------------------------------------------------------------- //
 // 入口
 // --------------------------------------------------------------------------- //
 
 function usage() {
   console.log(`用法:
   node .opencode/loop/iter-loop.mjs run [选项]
+  node .opencode/loop/iter-loop.mjs attach [--timeout-min <n>] [--repo <path>] [--api-url <url>] [--api-password <pw>]
   node .opencode/loop/iter-loop.mjs status [--repo <path>] [--state <next.json>]
   node .opencode/loop/iter-loop.mjs checkpoint create|restore <IT-###> [--repo <path>]
   node .opencode/loop/iter-loop.mjs checkpoint list [--repo <path>]
@@ -1799,6 +2138,10 @@ run 选项:
   --max-minutes <n>        整轮预算：时间上限分钟（默认 480）
   --max-tokens <n>         整轮预算：token 上限（默认 5000000，0=不限）
 
+attach 选项（不重发提示词，只监听当前会话的提问与 next.json 变化）:
+  --timeout-min <n>        等待上限分钟（默认 240，支持小数；超时退出码 4）
+  --repo / --api-url / --api-password 同 run
+
 退出码: 0 stop/暂停正常结束 | 1 执行失败/状态无效/next.json 未更新/无 state | 2 await_user | 3 需人工 | 4 超时或超上限`);
 }
 
@@ -1811,6 +2154,7 @@ async function main() {
     return cmd === '' && !hasFlag(flags, 'help') ? EXIT.FAIL : EXIT.OK;
   }
   if (cmd === 'run') return cmdRun(flags);
+  if (cmd === 'attach') return cmdAttach(flags);
   if (cmd === 'status') return cmdStatus(flags);
   if (cmd === 'checkpoint') return cmdCheckpoint(flags, positionals.slice(1));
   if (cmd === 'decision') return cmdDecision(flags, positionals.slice(1));
