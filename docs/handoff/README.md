@@ -12,7 +12,8 @@
 | IT-003 | `docs/handoff/IT-003-ui-polish.md` | UI 素材接入与视觉打磨（场景/门/道具/受击/UI） | 2026-12-30 | 历史 |
 | IT-004 | `docs/handoff/IT-004-ui-polish2.md` | UI 视觉打磨第二批（方案 1 冷青·克制工艺风） | 2026-12-30 | 历史 |
 | IT-005 | `docs/handoff/IT-005-boss-battle.md` | 章末 Boss 战程序实现（boss 房、两阶段 4 种攻击、敌方子弹与召唤） | 2026-12-30 | 历史 |
-| IT-006 | `docs/handoff/IT-006-collision.md` | 障碍碰撞层与预设出生点（同源布局、四边墙带、预设出生点、Boss 冲刺停障、召唤避障、红绿灯碰撞） | 2026-12-31 | 当前 |
+| IT-006 | `docs/handoff/IT-006-collision.md` | 障碍碰撞层与预设出生点（同源布局、四边墙带、预设出生点、Boss 冲刺停障、召唤避障、红绿灯碰撞） | 2026-12-31 | 历史 |
+| IT-007 | `docs/handoff/IT-007-nav.md` | 敌人 AI 避障寻路（32px 网格 BFS 距离场、24/48 双档、不可达退化、击退重映射） | 2026-12-31 | 当前 |
 
 ## 维护约定
 

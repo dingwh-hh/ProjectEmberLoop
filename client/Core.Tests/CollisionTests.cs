@@ -279,14 +279,27 @@ public class CollisionTests
         var enemy = enemyRun.Enemies[0];
         PlacePlayer(enemyRun, 820f, 463f);
         PlaceEnemy(enemy, 744f, 463f); // 5 px left of the south light contact line (773 - 24 = 749)
-        for (int i = 0; i < 80; i++)
+        // With grid pathfinding the enemy no longer pushes into the light face; it routes around the light body
+        // (the only way across is above the light: y <= 441 - 24 = 417) and reaches the player on the other side,
+        // still never overlapping any obstacle on any tick.
+        bool sawDetour = false;
+        double minEnemyDistance = double.MaxValue;
+        for (int i = 0; i < 120; i++)
         {
             enemyRun.Step(0f, 0f);
             AssertEnemyInside(enemyRun.Layout, enemy, RoomLayout.RegularRadius);
+            if (N.D(enemy.Y) <= 417.01)
+            {
+                sawDetour = true;
+            }
+
+            double dx = N.D(enemyRun.Player.X) - N.D(enemy.X);
+            double dy = N.D(enemyRun.Player.Y) - N.D(enemy.Y);
+            minEnemyDistance = Math.Min(minEnemyDistance, Math.Sqrt((dx * dx) + (dy * dy)));
         }
 
-        Assert.True(N.D(enemy.X) <= 749.0 + 1e-3, $"enemy stopped at the south light left face (x={enemy.X})");
-        Check.Close(749.0, N.D(enemy.X), 0.01, "enemy ends tangent to the traffic light body");
+        Assert.True(sawDetour, "enemy detoured around the south traffic light instead of penetrating it");
+        Assert.True(minEnemyDistance <= 24.0 + 4.0, $"enemy routed around the light to contact range (min {minEnemyDistance})");
         Assert.False(enemyRun.Layout.CircleBlocked(enemy.X, enemy.Y, 24f - 0.01f));
     }
 
@@ -866,8 +879,12 @@ public class CollisionTests
         RogueTestKit.StepUntil(run, () => boss.BossState == BossAttackState.Telegraph, 30, "dash telegraph");
         float lockX = boss.BossLockDirX;
         float lockY = boss.BossLockDirY;
-        Check.Close(-1.0, lockX, 1e-4, "dash locked straight left x");
-        Check.Close(0.0, lockY, 1e-4, "dash locked straight left y");
+        double lockGoalDx = run.Player.X - boss.X;
+        double lockGoalDy = run.Player.Y - boss.Y;
+        double lockGoalLen = Math.Sqrt((lockGoalDx * lockGoalDx) + (lockGoalDy * lockGoalDy));
+        Check.Close(lockGoalDx / lockGoalLen, lockX, 1e-4, "dash locked direction x = boss -> player");
+        Check.Close(lockGoalDy / lockGoalLen, lockY, 1e-4, "dash locked direction y = boss -> player");
+        Assert.True(lockX < -0.999, "dash locks straight left toward the player");
         float lockPosX = boss.X;
         float lockPosY = boss.Y;
         const float cfgLength = 320f * 5000 / 1000f; // 1600 px, far beyond the building

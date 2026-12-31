@@ -26,6 +26,13 @@ public class BossTests
         }
     }
 
+    private static void PlacePlayer(RoguelikeRun run, float x, float y)
+    {
+        var type = run.Player.GetType();
+        type.GetProperty("X", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.SetValue(run.Player, x);
+        type.GetProperty("Y", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.SetValue(run.Player, y);
+    }
+
     private static JsonObject Fan(int telegraphMs, int count, int spreadDeg, int bulletSpeed, int bulletDamage) => new()
     {
         ["type"] = "fan",
@@ -467,8 +474,12 @@ public class BossTests
         Assert.Equal(BossAttackState.Telegraph, boss.BossState);
         float lockX = boss.BossLockDirX;
         float lockY = boss.BossLockDirY;
-        Check.Close(0.0, lockX, 0.001, "fan lock dir x towards the player below");
-        Check.Close(1.0, lockY, 0.001, "fan lock dir y towards the player below");
+        double fanDx = run.Player.X - boss.X;
+        double fanDy = run.Player.Y - boss.Y;
+        double fanLen = Math.Sqrt((fanDx * fanDx) + (fanDy * fanDy));
+        Check.Close(fanDx / fanLen, lockX, 1e-4, "fan lock dir x = boss -> player");
+        Check.Close(fanDy / fanLen, lockY, 1e-4, "fan lock dir y = boss -> player");
+        Assert.True(lockY > 0.999, "fan locks straight down toward the player below");
 
         // Player sidesteps during the remaining telegraph ticks: the locked direction must not follow.
         Step(run, 4, mx: 1f); // ticks 7..10
@@ -583,10 +594,16 @@ public class BossTests
         var boss = BossOf(run);
         Assert.Equal(BossAttackState.Telegraph, boss.BossState);
         Assert.Equal("dash", boss.BossCurrentAttack!.Type);
-        Check.Close(0.0, boss.BossLockDirX, 0.001, "dash lock x");
-        Check.Close(1.0, boss.BossLockDirY, 0.001, "dash lock y");
+        double dashDx = run.Player.X - boss.X;
+        double dashDy = run.Player.Y - boss.Y;
+        double dashLen = Math.Sqrt((dashDx * dashDx) + (dashDy * dashDy));
+        Check.Close(dashDx / dashLen, boss.BossLockDirX, 1e-4, "dash lock x = boss -> player");
+        Check.Close(dashDy / dashLen, boss.BossLockDirY, 1e-4, "dash lock y = boss -> player");
+        Assert.True(boss.BossLockDirY > 0.999, "dash locks straight down toward the player below");
+        double lockY = boss.BossLockDirY;
         double y0 = N.D(boss.Y);
-        Check.Close(137.8, y0, 0.01, "boss stopped for telegraph after 4 chase ticks");
+        Assert.InRange(y0, 135.0, 135.0 + (4 * 0.7) + 0.01); // chased during the 4 interval ticks, then stopped for telegraph
+        Assert.True(y0 > 135.0, "boss chased during the 4 interval ticks before the telegraph");
 
         Step(run, 4); // ticks 7..10: telegraph stop
         Assert.Equal(BossAttackState.Telegraph, boss.BossState);
@@ -608,8 +625,10 @@ public class BossTests
         Assert.Equal(100, boss.BossIntervalRemainingMs);
         Assert.Null(boss.BossCurrentAttack);
         Assert.Equal(0, boss.BossAttackIndex);
-        // Dash distance is 60 px; the same tick's MoveEnemies also applies one 0.7 px interval chase step.
-        Check.Close(y0 + 60.7, N.D(boss.Y), 0.01, "dash distance = dashSpeed * dashDurationMs (+ same-tick chase)");
+        // Dash distance is 60 px along the locked direction; the same tick's MoveEnemies also applies one
+        // interval chase step (up to 0.7 px, direction given by the grid waypoint).
+        double dashEndY = y0 + (60.0 * lockY);
+        Assert.InRange(N.D(boss.Y), dashEndY - 0.01, dashEndY + 0.7 + 0.01);
     }
 
     [Fact]
@@ -630,8 +649,9 @@ public class BossTests
         });
         var run = new RoguelikeRun(cfg, combat, 1124);
 
-        // Player walks down to the bottom wall band: stops at y = 512 - 24 = 488; the boss chases and ends
-        // up directly above at x=480, itself stopped at y = 512 - 48 = 464.
+        // Player starts on the grid column x = 496 and walks down to the bottom wall band: stops at
+        // y = 512 - 24 = 488; the boss chases straight down the same grid column and stops at y = 512 - 48 = 464.
+        PlacePlayer(run, 496f, 270f);
         for (int i = 0; i < 200 && N.D(run.Player.Y) < 488.0; i++)
         {
             run.Step(0f, 1f);
@@ -640,13 +660,18 @@ public class BossTests
         Assert.Equal(488.0, N.D(run.Player.Y));
         RogueTestKit.StepUntil(
             run,
-            () => run.Enemies.Count > 0 && run.Enemies[0].BossState == BossAttackState.Dash,
+            () => run.Enemies.Count > 0 && run.Enemies[0].BossState == BossAttackState.Telegraph,
             500,
-            "dash release");
+            "dash telegraph");
         var boss = BossOf(run);
+        double telegraphDx = run.Player.X - boss.X;
+        double telegraphDy = run.Player.Y - boss.Y;
+        double telegraphLen = Math.Sqrt((telegraphDx * telegraphDx) + (telegraphDy * telegraphDy));
+        Check.Close(telegraphDx / telegraphLen, boss.BossLockDirX, 1e-4, "dash locked direction x = boss -> player");
+        Check.Close(telegraphDy / telegraphLen, boss.BossLockDirY, 1e-4, "dash locked direction y = boss -> player");
+        Assert.True(boss.BossLockDirY > 0.99, "dash locked straight down toward the bottom-edge player");
+        RogueTestKit.StepUntil(run, () => boss.BossState == BossAttackState.Dash, 20, "dash release");
         Assert.Equal(5000, boss.BossDashRemainingMs);
-        Check.Close(0.0, boss.BossLockDirX, 0.001, "dash locked straight down x");
-        Check.Close(1.0, boss.BossLockDirY, 0.001, "dash locked straight down y");
         Assert.True(N.D(boss.Y) < 464.0, "dash starts above the bottom wall band");
 
         int dashTicks = 0;
@@ -694,16 +719,19 @@ public class BossTests
         run.Step(0f, 0f); // tick 6 telegraph
         Assert.Equal("summon", BossOf(run).BossCurrentAttack!.Type);
         Step(run, 4); // ticks 7..10 telegraph
+        var bossBeforeRelease = BossOf(run);
+        double spawnBossX = bossBeforeRelease.X;
+        double spawnBossY = bossBeforeRelease.Y;
         run.Step(0f, 0f); // tick 11 release 3 summons
         var boss = BossOf(run);
         Assert.Equal(BossAttackState.Interval, boss.BossState);
         Assert.Equal(0, boss.BossAttackIndex);
         Assert.Equal(4, run.Enemies.Count); // boss + 3 summons
-        double by = N.D(boss.Y);
 
-        // left 48 -> 432 (legal); right 48 -> 528 is blocked by building 05 body (x 544..640, y 47..143),
-        // so it searches rightward 96/144/192/240 (blocked) and lands at 768; left 96 -> 384 (legal).
-        double[] expectedX = { 432.0, 768.0, 384.0 };
+        // Summon candidates are relative to the boss position at release: left 48 (legal); right 48 is
+        // blocked by building 05 body (x 544..640, y 47..143), so it searches rightward 96/144/192/240
+        // (blocked) and lands at right 288; left 96 (legal).
+        double[] expectedX = { spawnBossX - 48.0, spawnBossX + 288.0, spawnBossX - 96.0 };
         for (int i = 0; i < 3; i++)
         {
             var summon = run.Enemies[1 + i];
@@ -711,7 +739,7 @@ public class BossTests
             Assert.False(summon.IsBoss);
             // Spawn point is the first legal candidate; the same tick's regular chase moves it at most 0.9 px.
             Check.Close(expectedX[i], N.D(summon.X), 1.0, $"summon {i} x");
-            Check.Close(by, N.D(summon.Y), 1.0, $"summon {i} y");
+            Check.Close(spawnBossY, N.D(summon.Y), 1.0, $"summon {i} y");
             Assert.Equal(50, summon.MaxHp); // enemy.b 50 * room hp 100%
             Assert.Equal(50, summon.Hp);
         }
@@ -852,7 +880,9 @@ public class BossTests
         Assert.Equal(20, run.Armor);
         Assert.Equal(100, (int)N.D(run.Player.Hp));
         var bullet = run.EnemyBullets[0];
-        Check.Close(480.0, N.D(bullet.X), 0.001, "fan locked straight down at stationary player");
+        var fanBoss = BossOf(run);
+        Check.Close(N.D(fanBoss.X), N.D(bullet.X), 0.05, "fan pellet spawns on the boss column at the stationary player");
+        Assert.True(bullet.DirY > 0.999, "fan points straight down at the stationary player");
 
         double hitX = 0.0;
         double hitY = 0.0;

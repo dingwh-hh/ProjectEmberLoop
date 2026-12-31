@@ -61,6 +61,7 @@ public sealed class RoguelikeRun
     private int _spawnedCount;
     private PendingSkillChoice? _activeChoice;
     private RoomLayout _layout = null!;
+    private NavGrid _nav = null!;
     private IReadOnlyList<RoomPoint> _lastSummonPoints = Array.Empty<RoomPoint>();
 
     public RoguelikeRun(RoguelikeConfig config, CombatConfig combat, int seed)
@@ -566,6 +567,8 @@ public sealed class RoguelikeRun
         _room = _roomsById[chapter.RoomIds[_roomIndex]];
         string theme = _chapterIndex == 0 ? RoomLayout.ThemeStreet : RoomLayout.ThemeSubway;
         _layout = RoomLayout.Create(_room.Id, theme, _config.Merchant.X, _config.Merchant.Y, _room.BuffPoints);
+        // Derived pathfinding cache keyed by room + player cell + radius tier; dropped on room change / restart (4.11.5).
+        _nav = new NavGrid(_room.Id, _layout);
         _lastSummonPoints = Array.Empty<RoomPoint>();
         _enemies.Clear();
         _bullets.Clear();
@@ -925,6 +928,25 @@ public sealed class RoguelikeRun
 
     private void MoveEnemies()
     {
+        if (!ReferenceEquals(_nav.Layout, _layout))
+        {
+            _nav = new NavGrid(_room.Id, _layout);
+        }
+
+        // The 48 px boss field is computed lazily, only while a boss is alive in its chase (Interval) state.
+        bool needBossField = false;
+        foreach (var enemy in _enemies)
+        {
+            if (enemy.IsBoss && enemy.BossState == BossAttackState.Interval)
+            {
+                needBossField = true;
+                break;
+            }
+        }
+
+        // Player cell change / room entry recomputes the cached distance field (4.11.5).
+        _nav.UpdatePlayer(_player.X, _player.Y, needBossField);
+
         foreach (var enemy in _enemies)
         {
             // RG-22: a boss stops during telegraph; dash movement is driven by UpdateBoss.
@@ -933,20 +955,15 @@ public sealed class RoguelikeRun
                 continue;
             }
 
-            float dx = _player.X - enemy.X;
-            float dy = _player.Y - enemy.Y;
-            float dist = MathF.Sqrt(dx * dx + dy * dy);
-            if (dist <= MinDistance)
-            {
-                continue;
-            }
-
-            float step = MathF.Min(enemy.Speed * TickSeconds, dist);
+            float radius = EnemyRadius(enemy);
+            // Grid path steering replaces only the direction source; step and MoveCircle push-out stay the same.
+            // When navigation is unreachable ResolveTarget falls back to the player body (straight chase + slide).
+            _nav.ResolveTarget(enemy.X, enemy.Y, radius, _player.X, _player.Y, out float targetX, out float targetY);
             float x = enemy.X;
             float y = enemy.Y;
-            _layout.MoveCircle(ref x, ref y, dx / dist * step, dy / dist * step, EnemyRadius(enemy));
-            enemy.X = Math.Clamp(x, 0f, _combat.Map.Width);
-            enemy.Y = Math.Clamp(y, 0f, _combat.Map.Height);
+            _nav.StepChase(ref x, ref y, targetX, targetY, _player.X, _player.Y, radius, enemy.Speed * TickSeconds);
+            enemy.X = x;
+            enemy.Y = y;
         }
     }
 

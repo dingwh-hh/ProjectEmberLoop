@@ -5,7 +5,7 @@
 范围：1 角色 / 3 敌人 / 1 地图（960×540，`map.width` × `map.height`）/ 1 武器，单局上限 300000 ms（`run.durationMs`）；不含服务端联机与局外成长
 关联配置：shared/data/combat.json
 关联 proto：无
-版本：0.3.7
+版本：0.3.8
 
 ## 1. 需求摘要
 
@@ -37,7 +37,7 @@
 3. 玩家移动（CL-2）：开局时玩家位于地图中心（`map.width` / 2、`map.height` / 2）；手动移动（方向键 / WASD），速度 `player.moveSpeed`（逻辑单位/秒，1 单位 = 1 px），移动范围限制在地图 `map.width` × `map.height` 内；无头 autoplay 模式不接收玩家输入，改由自动移动策略驱动同一移动入口——远离最近存活敌人（沿与最近存活敌人相反的方向移动；场上无存活敌人时不移动）。IT-006 边界：M0 单图仍按 `[0, map.width] × [0, map.height]` 限制；肉鸽房间内移动另受 `docs/design/roguelike-core.md` 4.11 障碍碰撞约束（四边 32 px 墙带与楼 / 车 / 红绿灯本体，沿障碍滑动）。
 4. 玩家开火（CL-2）：自动瞄准最近存活敌人（手动移动不改变自动开火）；每 `weapon.cooldownMs` 最多发射 1 发；命中敌人按 `docs/design/enemy-hurt.md` 结算（伤害 `weapon.damage`、击退 `weapon.knockback`）；场上无存活敌人时不开火。
 5. 子弹（CL-4）：以 `weapon.bulletSpeed`（逻辑单位/秒，1 单位 = 1 px）飞行；命中首个敌人即消失；飞出地图边界（`map.width` × `map.height`）即消失。
-6. 敌人移动：每个 tick 朝玩家当前位置移动，速度取 `enemies[].speed`（逻辑单位/秒，1 单位 = 1 px）。IT-006 边界：M0 口径不变；肉鸽房间内敌人同受 `docs/design/roguelike-core.md` 4.11 障碍碰撞约束（沿障碍滑动）。
+6. 敌人移动：每个 tick 朝玩家当前位置移动，速度取 `enemies[].speed`（逻辑单位/秒，1 单位 = 1 px）。IT-006 边界：M0 口径不变；肉鸽房间内敌人同受 `docs/design/roguelike-core.md` 4.11 障碍碰撞约束（沿障碍滑动）。IT-007 边界：肉鸽房间内敌人（含 Boss 非冲刺追踪与召唤小怪）按 `docs/design/roguelike-core.md` §4.11.5 网格寻路追踪玩家；本 M0 战斗循环仍为直线朝玩家移动，规则不变。
 7. 接触伤害（CL-5）：敌人与玩家的距离 ≤ `player.contactRadius`（逻辑单位，1 单位 = 1 px）即视为接触；接触时玩家生命扣减该敌人的 `enemies[].contactDamage`；同一敌人对玩家的接触伤害冷却 `enemies[].contactCooldownMs`，冷却内不重复结算；玩家生命下限为 0，不出负血。
 8. 结束判定（CL-6）：每次结算后按优先级 负 > 胜 > 超时 判定——玩家血量 ≤ 0 → 负；否则击杀数 ≥ `run.killTarget` → 胜；否则已进行时间 ≥ `run.durationMs` → 超时。
 9. 写日志：结束后不再推进战斗逻辑，向 `client/Logs/run.log` 追加一行 `run_end duration_ms= <数字>`；`<数字>` 为本局实际经过的毫秒数（从开局到结束，20 ms 的整数倍）：胜/负结束时 < `run.durationMs`，超时结束时 = `run.durationMs`。
@@ -95,14 +95,14 @@
 | AC-M0-2（正常） | `dotnet test client\Core.Tests\Core.Tests.csproj --filter "FullyQualifiedName~Combat"` | 末行 `Passed!`、`Failed: 0`；stdout 含 `enemy_hurt_hp= 20` 与 `hp_from_config= True` |
 | AC-E5（边界） | 按 §10 AC-E5 改坏 `shared/data/combat.json` 后执行 §2.4 ① | 报错含 `should be non-empty` 与 `greater than the maximum of 999`；恢复后输出 `schema OK` |
 | AC-E8（契约） | 按 §10 AC-E8 执行单源真相命令 | `json_files= N`（N≥1）且 `missing_schema= 0`；`docs\design\*.md` 中 `shared/data/` 命中数 >0 |
-| AC-M0-3（契约·IT-006 范围边界） | 在仓库根执行 `dotnet test client\Core.Tests\Core.Tests.csproj --filter "FullyQualifiedName~Combat"`，并核对 `docs/design/roguelike-core.md` 4.11 适用对象 | `Combat` 用例全通过；M0 `CombatLoop` 规则 / 边界 / 刷怪 / 验收不因 IT-006 改变（移动仍限制在 `[0, W] × [0, H]`，刷怪仍地图边缘随机点）；障碍碰撞（四边 32 px 墙带与楼 / 车 / 红绿灯本体、预设出生点）仅在肉鸽房间 `RoguelikeRun` 生效 |
+| AC-M0-3（契约·IT-006 / IT-007 范围边界） | 在仓库根执行 `dotnet test client\Core.Tests\Core.Tests.csproj --filter "FullyQualifiedName~Combat"`，并核对 `docs/design/roguelike-core.md` 4.11 适用对象与 §4.11.5 | `Combat` 用例全通过；M0 `CombatLoop` 规则 / 边界 / 刷怪 / 验收不因 IT-006 / IT-007 改变（移动仍限制在 `[0, W] × [0, H]`，刷怪仍地图边缘随机点）；障碍碰撞（四边 32 px 墙带与楼 / 车 / 红绿灯本体、预设出生点）与网格寻路（`roguelike-core.md` §4.11.5）仅在肉鸽房间 `RoguelikeRun` 生效 |
 
 ### 5.2 不做
 
 - 不做服务端联机、登录、上分、排行、加好友（服务端 4 接口属 M2，且服务器不跑战斗）。
 - 不做玩家手动瞄准 / 手动开火（开火为自动瞄准最近存活敌人）；玩家移动为手动（方向键 / WASD）。
 - 不做多武器、多地图、多角色、局外成长与存档。
-- 不做复杂敌人 AI（寻路、远程攻击、技能）；Boss 专属行为属肉鸽玩法，见 `docs/design/roguelike-core.md` 4.10（IT-001 新增，本战斗循环不消费）。
+- 不做复杂敌人 AI（远程攻击、技能）；M0 战斗循环不做寻路（肉鸽房间敌人寻路见 `docs/design/roguelike-core.md` §4.11.5，IT-007 新增）；Boss 专属行为属肉鸽玩法，见 `docs/design/roguelike-core.md` 4.10（IT-001 新增，本战斗循环不消费）。
 - 不做 M0 单图的墙带 / 楼 / 车 / 红绿灯碰撞与预设出生点（IT-006 仅作用于肉鸽房间 `RoguelikeRun`，见 `docs/design/roguelike-core.md` 4.11；M0 规则 / 边界 / 刷怪不变）。
 - 不做音效（归音频方案）；界面渲染接入已由 IT-003 落地（见 `docs/design/roguelike-assets.md` §9.3），本需求不新增界面规则。
 
