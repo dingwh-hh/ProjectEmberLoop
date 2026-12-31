@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """IT-003 S6 rework A: street 5 tiles re-draw (32x32, procedural PIL, top-down 90deg).
+历史（IT-009 起出图主路线为 Qwen-Image 2512 + 后处理，见 art/ART.md 4.0.0 §6 / build_tiles_subway_qwen.py（仅 subway；street 5 张 3.3.0 已废止））
 
 Re-generates the 5 street tiles in place (same name / path, 32x32, no new files):
   client/Art/Sprites/Tiles/tile_street_floor_01.png  cyber street asphalt + dashed lane line + neon reflections

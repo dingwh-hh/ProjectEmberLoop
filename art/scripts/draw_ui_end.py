@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """IT-004 S4: end-page UI sprites (plan 1 "Cold Cyan Craft", 10-color palette).
+历史（IT-009 起出图主路线为 Qwen-Image 2512 + 后处理，见 art/ART.md 4.0.0 §6 / build_ui_qwen.py）
 
 Regenerates (same names / paths / canvases):
   client/Art/Sprites/UI/ui_end_panel.png           128x96  9-slice L16 T16 R16 B40

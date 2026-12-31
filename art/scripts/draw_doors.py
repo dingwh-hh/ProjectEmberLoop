@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """IT-003 scene redo: chapter themed doors — 32x64 top-down T1 double sliding doors.
+历史（IT-009 起出图主路线为 Qwen-Image 2512 + 后处理，见 art/ART.md 4.0.0 §6 / build_doors_qwen.py）
 
 Generates 4 PNGs into client/Art/Sprites/Doors/:
   door_street_closed.png, door_street_open.png,

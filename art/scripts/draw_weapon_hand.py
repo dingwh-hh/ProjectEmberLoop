@@ -1,4 +1,5 @@
 """手部武器小图生成脚本（IT-002，art/ART.md 3.0.0 §2.5 / §3 / §6.2）。
+历史（IT-009 起出图主路线为 Qwen-Image 2512 + 后处理，见 art/ART.md 4.0.0 §6 / build_weapon_hands_qwen.py）
 
 产出 3 张 16x16 RGBA 二值 alpha 小图：
   client/Art/Sprites/weapon_pistol_hand.png

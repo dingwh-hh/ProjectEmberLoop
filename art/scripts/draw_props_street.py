@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """IT-003 S6 rework A: street props 3 png (procedural PIL, top-down 90deg).
+历史（IT-009 起出图主路线为 Qwen-Image 2512 + 后处理，见 art/ART.md 4.0.0 §6 / build_props_street_qwen.py）
 
 Generates (new files; client/Art/Sprites/Props/ is created when missing):
   client/Art/Sprites/Props/prop_street_car_01.png       64x32  magenta sports car (top view, nose right)

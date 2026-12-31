@@ -44,43 +44,47 @@ SHADOW_IN = (16, 21, 29)   # #10151d 脚底阴影内芯（3.4.0）
 MID = (58, 31, 110)        # #3a1f6e 中间调紫
 MIDL = (88, 52, 150)       # #583496
 CYAN = (0, 240, 255)       # #00f0ff 霓虹青
+CYANM = (0, 190, 210)      # #00bed2 青中间调（IT-009 B3 定稿配色）
 CYAND = (0, 120, 140)      # 青暗一档（外晕）
 CYANL = (160, 250, 255)    # #a0faff 青亮一档
 MAG = (255, 46, 151)       # #ff2e97 霓虹品红
+MAGM = (205, 36, 120)      # #cd2478 品红中间调（IT-009 B3 定稿配色）
 MAGD = (140, 18, 84)       # #8c1254 品红暗一档（外晕）
 MAGL = (255, 150, 200)     # #ff96c8 品红亮一档
 PURP = (157, 78, 221)      # #9d4edd 电光紫
+PURPM = (124, 60, 180)     # #7c3cb4 紫中间调（IT-009 B3 定稿配色）
 PURPD = (92, 38, 140)      # #5c268c 紫暗一档（外晕）
 PURPL = (205, 160, 255)    # #cda0ff 紫亮一档
 RED = (255, 59, 92)        # #ff3b5c 霓虹红
+REDM = (205, 46, 71)       # #cd2e47 红中间调（IT-009 B3 定稿配色）
 REDD = (140, 22, 42)       # #8c162a 红暗一档（外晕）
 REDL = (255, 160, 170)     # #ffa0aa 红亮一档
 WHITE = (232, 246, 255)    # #e8f6ff 冷白高光
 
 PALETTES = {
     "player": dict(
-        colors=(DEEP, DARK, MID, MIDL, CYAN, CYAND, CYANL, MAG, MAGL, WHITE),
-        main=CYAN, main_d=CYAND, main_l=CYANL, aux=MAG, aux_l=MAGL, aux_d=MAGD,
+        colors=(DEEP, DARK, MID, MIDL, CYAN, CYANM, CYAND, CYANL, MAG, MAGL, WHITE),
+        main=CYAN, main_d=CYAND, main_l=CYANL, main_m=CYANM, aux=MAG, aux_l=MAGL, aux_d=MAGD,
     ),
     "enemy_a": dict(
-        colors=(DEEP, DARK, MID, MIDL, MAG, MAGD, MAGL, RED, REDL, WHITE),
-        main=MAG, main_d=MAGD, main_l=MAGL, aux=RED, aux_l=REDL, aux_d=REDD,
+        colors=(DEEP, DARK, MID, MIDL, MAG, MAGM, MAGD, MAGL, RED, REDL, WHITE),
+        main=MAG, main_d=MAGD, main_l=MAGL, main_m=MAGM, aux=RED, aux_l=REDL, aux_d=REDD,
     ),
     "enemy_b": dict(
-        colors=(DEEP, DARK, MID, MIDL, RED, REDD, REDL, MAG, MAGD, MAGL, WHITE),
-        main=RED, main_d=REDD, main_l=REDL, aux=MAG, aux_l=MAGL, aux_d=MAGD,
+        colors=(DEEP, DARK, MID, MIDL, RED, REDM, REDD, REDL, MAG, MAGM, MAGD, MAGL, WHITE),
+        main=RED, main_d=REDD, main_l=REDL, main_m=REDM, aux=MAG, aux_l=MAGL, aux_d=MAGD,
     ),
     "enemy_c": dict(
-        colors=(DEEP, DARK, MID, MIDL, MAG, MAGD, MAGL, RED, REDD, REDL, WHITE),
-        main=MAG, main_d=MAGD, main_l=MAGL, aux=RED, aux_l=REDL, aux_d=REDD,
+        colors=(DEEP, DARK, MID, MIDL, MAG, MAGM, MAGD, MAGL, RED, REDD, REDL, WHITE),
+        main=MAG, main_d=MAGD, main_l=MAGL, main_m=MAGM, aux=RED, aux_l=REDL, aux_d=REDD,
     ),
     "enemy_boss_c1": dict(
-        colors=(DEEP, DARK, PURPD, PURP, PURPL, MAG, MAGD, MAGL, WHITE),
-        main=PURP, main_d=PURPD, main_l=PURPL, aux=MAG, aux_l=MAGL, aux_d=MAGD,
+        colors=(DEEP, DARK, PURPD, PURP, PURPM, PURPL, MAG, MAGM, MAGD, MAGL, WHITE),
+        main=PURP, main_d=PURPD, main_l=PURPL, main_m=PURPM, aux=MAG, aux_l=MAGL, aux_d=MAGD,
     ),
     "enemy_boss_c2": dict(
-        colors=(DEEP, DARK, PURPD, PURP, PURPL, CYAN, CYAND, CYANL, WHITE),
-        main=PURP, main_d=PURPD, main_l=PURPL, aux=CYAN, aux_l=CYANL, aux_d=CYAND,
+        colors=(DEEP, DARK, PURPD, PURP, PURPM, PURPL, CYAN, CYANM, CYAND, CYANL, WHITE),
+        main=PURP, main_d=PURPD, main_l=PURPL, main_m=PURPM, aux=CYAN, aux_l=CYANL, aux_d=CYAND,
     ),
 }
 
@@ -197,7 +201,7 @@ def compose(body, size, shadow_box, glow_bright, glow_dark):
 # ---------------------------------------------------------------------------
 def render_small(kind, dirname, state, frame):
     P = PALETTES[kind]
-    main, main_d, main_l = P["main"], P["main_d"], P["main_l"]
+    main, main_d, main_l, main_m = P["main"], P["main_d"], P["main_l"], P["main_m"]
     aux, aux_l, aux_d = P["aux"], P["aux_l"], P["aux_d"]
     dx, dy = DIRV[dirname]
     M = _mods(state, frame)
@@ -210,15 +214,15 @@ def render_small(kind, dirname, state, frame):
     tx = dx * (1 - lean)
     ty = bob - dy * lean
 
-    # ---------------- 躯干（肩线 + 胸背细节） ----------------
+    # ---------------- 躯干（IT-009 B3 按定稿轮廓重调：肩线 + 胸背细节） ----------------
     if kind == "enemy_b":
-        tbox = [19 + tx, 30 + ty, 44 + tx, 48 + ty]
+        tbox = [17 + tx, 29 + ty, 46 + tx, 48 + ty]   # 重甲壮汉：最宽肩
     elif kind == "enemy_a":
-        tbox = [23 + tx, 30 + ty, 40 + tx, 48 + ty]
+        tbox = [23 + tx, 30 + ty, 40 + tx, 48 + ty]   # 兜帽信徒：窄袍身
     elif kind == "enemy_c":
-        tbox = [20 + tx, 31 + ty, 43 + tx, 49 + ty]
+        tbox = [21 + tx, 31 + ty, 42 + tx, 49 + ty]   # 紫袍僧：中等
     else:
-        tbox = [21 + tx, 30 + ty, 42 + tx, 48 + ty]
+        tbox = [22 + tx, 30 + ty, 41 + tx, 47 + ty]   # 主角：修身短甲
     cx_t = (tbox[0] + tbox[2]) // 2
 
     d.ellipse(tbox, fill=MID)
@@ -227,46 +231,59 @@ def render_small(kind, dirname, state, frame):
 
     if kind == "player":
         if back:
-            d.rectangle([cx_t - 5, tbox[1] + 4, cx_t + 4, tbox[1] + 14], fill=MIDL)
-            d.rectangle([cx_t - 3, tbox[1] + 6, cx_t + 2, tbox[1] + 12], fill=DARK)
-            d.rectangle([cx_t - 1, tbox[1] + 6, cx_t, tbox[1] + 11], fill=main_d)
-            d.rectangle([cx_t - 1, tbox[1] + 4, cx_t, tbox[1] + 5], fill=main_l)
+            d.rectangle([cx_t - 5, tbox[1] + 4, cx_t + 4, tbox[1] + 13], fill=MIDL)
+            d.rectangle([cx_t - 3, tbox[1] + 6, cx_t + 2, tbox[1] + 11], fill=DARK)
+            d.rectangle([cx_t - 1, tbox[1] + 4, cx_t, tbox[1] + 12], fill=main_d)   # 脊线
+            d.rectangle([cx_t - 1, tbox[1] + 5, cx_t, tbox[1] + 6], fill=main_l)
+            d.rectangle([cx_t - 5, tbox[1] + 2, cx_t - 4, tbox[1] + 4], fill=main_m)  # 肩饰
+            d.rectangle([cx_t + 4, tbox[1] + 2, cx_t + 5, tbox[1] + 4], fill=main_m)
         else:
-            d.rectangle([cx_t - 1, tbox[1] + 3, cx_t, tbox[1] + 13], fill=main_d)
-            d.rectangle([cx_t - 2, tbox[1] + 8, cx_t + 1, tbox[1] + 11], fill=main)
-            d.rectangle([cx_t - 2, tbox[1] + 8, cx_t - 2, tbox[1] + 8], fill=main_l)
+            d.rectangle([cx_t - 1, tbox[1] + 3, cx_t, tbox[1] + 12], fill=main_d)   # 胸甲竖条
+            d.rectangle([cx_t - 2, tbox[1] + 7, cx_t + 1, tbox[1] + 10], fill=main)  # 胸口核心
+            d.rectangle([cx_t - 2, tbox[1] + 7, cx_t - 2, tbox[1] + 7], fill=main_l)
+            d.rectangle([cx_t - 5, tbox[1] + 2, cx_t - 4, tbox[1] + 4], fill=main_m)  # 肩饰
+            d.rectangle([cx_t + 4, tbox[1] + 2, cx_t + 5, tbox[1] + 4], fill=main_m)
     elif kind == "enemy_a":
         if back:
-            d.rectangle([cx_t - 4, tbox[1] + 4, cx_t + 3, tbox[1] + 14], fill=main_d)
-            d.rectangle([cx_t - 2, tbox[1] + 6, cx_t + 1, tbox[1] + 12], fill=DARK)
+            d.rectangle([cx_t - 4, tbox[1] + 4, cx_t + 3, tbox[1] + 13], fill=main_d)
+            d.rectangle([cx_t - 2, tbox[1] + 6, cx_t + 1, tbox[1] + 11], fill=DARK)
             d.rectangle([cx_t - 1, tbox[1] + 8, cx_t, tbox[1] + 11], fill=main_l)
-            d.rectangle([cx_t - 5, tbox[1] + 15, cx_t - 4, tbox[1] + 16], fill=main)
-            d.rectangle([cx_t + 3, tbox[1] + 15, cx_t + 4, tbox[1] + 16], fill=main)
+            d.rectangle([cx_t - 5, tbox[1] + 14, cx_t - 4, tbox[1] + 15], fill=main)
+            d.rectangle([cx_t + 3, tbox[1] + 14, cx_t + 4, tbox[1] + 15], fill=main)
+            d.rectangle([cx_t - 1, tbox[1] + 4, cx_t, tbox[1] + 5], fill=main_m)
         else:
             d.rectangle([cx_t - 1, tbox[1] + 3, cx_t, tbox[1] + 13], fill=main_d)
-            d.polygon([(cx_t, tbox[1] + 5), (cx_t + 4, tbox[1] + 9),
-                       (cx_t, tbox[1] + 13), (cx_t - 4, tbox[1] + 9)], fill=main)
-            d.rectangle([cx_t - 1, tbox[1] + 8, cx_t, tbox[1] + 10], fill=main_l)
+            d.polygon([(cx_t, tbox[1] + 4), (cx_t + 5, tbox[1] + 9),
+                       (cx_t, tbox[1] + 14), (cx_t - 5, tbox[1] + 9)], fill=main)   # 胸口菱形徽记
+            d.polygon([(cx_t, tbox[1] + 6), (cx_t + 3, tbox[1] + 9),
+                       (cx_t, tbox[1] + 12), (cx_t - 3, tbox[1] + 9)], fill=main_l)
+            d.rectangle([cx_t - 1, tbox[1] + 8, cx_t, tbox[1] + 10], fill=WHITE)
     elif kind == "enemy_b":
-        d.rectangle([cx_t - 7, tbox[1] + 4, cx_t + 7, tbox[1] + 13], fill=REDD)
+        d.rectangle([cx_t - 7, tbox[1] + 4, cx_t + 7, tbox[1] + 13], fill=main_m)   # 红甲胸板
         d.rectangle([cx_t - 5, tbox[1] + 5, cx_t + 5, tbox[1] + 6], fill=main_l)
         if back:
             d.rectangle([cx_t - 2, tbox[1] + 5, cx_t + 1, tbox[1] + 14], fill=main)
             d.rectangle([cx_t - 1, tbox[1] + 8, cx_t, tbox[1] + 11], fill=main_l)
             d.rectangle([cx_t - 5, tbox[1] + 12, cx_t - 4, tbox[1] + 13], fill=aux)
+            d.rectangle([cx_t + 3, tbox[1] + 12, cx_t + 4, tbox[1] + 13], fill=aux)
         else:
-            d.rectangle([cx_t - 3, tbox[1] + 7, cx_t + 2, tbox[1] + 11], fill=main)
-            d.rectangle([cx_t - 1, tbox[1] + 8, cx_t + 1, tbox[1] + 10], fill=main_l)
+            d.polygon([(cx_t, tbox[1] + 6), (cx_t + 4, tbox[1] + 9),
+                       (cx_t, tbox[1] + 12), (cx_t - 4, tbox[1] + 9)], fill=main)   # 胸口菱形核心
+            d.rectangle([cx_t - 1, tbox[1] + 8, cx_t, tbox[1] + 10], fill=main_l)
             d.rectangle([cx_t, tbox[1] + 9, cx_t, tbox[1] + 9], fill=WHITE)
     else:  # enemy_c
         if back:
             d.rectangle([cx_t - 3, tbox[1] + 5, cx_t + 2, tbox[1] + 14], fill=main_d)
             d.rectangle([cx_t - 1, tbox[1] + 7, cx_t, tbox[1] + 12], fill=main)
             d.rectangle([cx_t - 1, tbox[1] + 8, cx_t, tbox[1] + 9], fill=main_l)
+            d.rectangle([cx_t - 4, tbox[1] + 11, cx_t - 3, tbox[1] + 12], fill=main_m)
+            d.rectangle([cx_t + 2, tbox[1] + 11, cx_t + 3, tbox[1] + 12], fill=main_m)
         else:
             d.ellipse([cx_t - 4, tbox[1] + 5, cx_t + 3, tbox[1] + 13], fill=main)
             d.ellipse([cx_t - 2, tbox[1] + 7, cx_t + 1, tbox[1] + 11], fill=main_l)
             d.rectangle([cx_t - 1, tbox[1] + 8, cx_t, tbox[1] + 9], fill=WHITE)
+            d.rectangle([cx_t - 5, tbox[1] + 10, cx_t - 4, tbox[1] + 11], fill=main_m)
+            d.rectangle([cx_t + 3, tbox[1] + 10, cx_t + 4, tbox[1] + 11], fill=main_m)
 
     # 腰带（辅色，全向全帧共用，保证调色板一致）
     d.rectangle([tbox[0] + 3, tbox[3] - 3, tbox[2] - 3, tbox[3] - 2], fill=aux)
@@ -274,9 +291,11 @@ def render_small(kind, dirname, state, frame):
 
     # ---------------- 脚（脚底前端鞋尖 2-3px，walk 沿朝向 ±1px 迈步） ----------------
     if kind == "enemy_b":
-        fxs = (24, 33)
+        fxs = (23, 34)
     elif kind == "enemy_c":
         fxs = (26, 35)
+    elif kind == "player":
+        fxs = (26, 33)
     else:
         fxs = (25, 34)
     for x0, fwd, lift in ((fxs[0], M["foot_l"], M["lift_l"]),
@@ -298,6 +317,7 @@ def render_small(kind, dirname, state, frame):
             d.rectangle([fx, fy + 1, fx, fy + 2], fill=main_l)
 
     # ---------------- 手臂（持械侧前伸 1-2px + walk 摆臂 ±1px） ----------------
+    # 注意：手部像素块坐标与 ART.md §2.5 `_hand_offset` 表绑定，不得改动。
     if kind == "enemy_b":
         lx0, rx0 = 15, 45
     else:
@@ -315,33 +335,39 @@ def render_small(kind, dirname, state, frame):
         d.rectangle([acx - 1, acy + 1, acx - 1, acy + 1], fill=main_l)
 
     if kind == "enemy_b":
+        # 定稿：巨大红色肩甲 + 短尖刺
         for scx in (lx0 + tx, rx0 + tx):
-            d.ellipse([scx - 6, 30 + ty, scx + 6, 41 + ty], fill=REDD)
-            d.ellipse([scx - 4, 31 + ty, scx + 4, 38 + ty], fill=main)
-            d.ellipse([scx - 2, 32 + ty, scx + 1, 35 + ty], fill=main_l)
-            d.polygon([(scx - 3, 30 + ty), (scx, 22 + ty), (scx + 2, 30 + ty)], fill=main)
+            d.ellipse([scx - 7, 29 + ty, scx + 7, 42 + ty], fill=REDM)
+            d.ellipse([scx - 5, 30 + ty, scx + 5, 39 + ty], fill=main)
+            d.ellipse([scx - 3, 31 + ty, scx + 2, 35 + ty], fill=main_l)
+            d.polygon([(scx - 3, 29 + ty), (scx, 20 + ty), (scx + 2, 29 + ty)], fill=main)
     elif kind == "enemy_a":
+        # 定稿：两片尖锐品红翼状肩鳍
         d.polygon([(lx - 2, ay - 3), (lx - 6, ay - 11), (lx + 2, ay - 6)], fill=main)
         d.polygon([(rx + 2, ay - 3), (rx + 6, ay - 11), (rx - 2, ay - 6)], fill=main)
     elif kind == "enemy_c":
         d.ellipse([lx - 4, ay - 7, lx + 2, ay + 3], fill=aux_d)
         d.ellipse([rx - 2, ay - 7, rx + 4, ay + 3], fill=aux_d)
+        d.ellipse([lx - 2, ay - 5, lx, ay - 2], fill=aux)
+        d.ellipse([rx, ay - 5, rx + 2, ay - 2], fill=aux)
 
     # ---------------- 头部（90° 俯视：头顶椭圆 + 朝向侧发光弧 / N 向仅后脑） ----------------
     hx = 32 + dx * (2 - lean)
     y0 = 8 + (dy + 1) + breath + bob - dy * lean
 
     if kind == "player":
-        d.ellipse([hx - 11, y0, hx + 11, y0 + 21], fill=DARK)
+        d.ellipse([hx - 11, y0, hx + 10, y0 + 21], fill=DARK)
         d.ellipse([hx - 7, y0 + 2, hx + 2, y0 + 7], fill=MIDL)
+        d.rectangle([hx - 1, y0 + 1, hx, y0 + 5], fill=main_m)       # 头盔顶脊
         if back:
             d.rectangle([hx - 1, y0 + 5, hx, y0 + 14], fill=MID)
             d.rectangle([hx - 1, y0 + 8, hx, y0 + 9], fill=main_l)
-            d.rectangle([hx - 6, y0 + 12, hx - 4, y0 + 14], fill=main_d)
-            d.rectangle([hx + 4, y0 + 12, hx + 6, y0 + 14], fill=main_d)
+            d.rectangle([hx - 6, y0 + 12, hx - 4, y0 + 14], fill=main_m)  # 后脑散热口
+            d.rectangle([hx + 4, y0 + 12, hx + 6, y0 + 14], fill=main_m)
             d.rectangle([hx - 1, y0 + 15, hx, y0 + 16], fill=main_l)
         else:
             ang = DIRANG[dirname]
+            d.arc([hx - 9, y0 + 2, hx + 9, y0 + 19], ang - 34, ang + 34, fill=main_m, width=1)
             d.arc([hx - 8, y0 + 3, hx + 8, y0 + 18], ang - 30, ang + 30, fill=main, width=2)
             d.arc([hx - 6, y0 + 5, hx + 6, y0 + 16], ang - 22, ang + 22, fill=main_l, width=1)
             gx, gy = _arc_point(hx, y0 + 10, 6, ang)
@@ -356,52 +382,53 @@ def render_small(kind, dirname, state, frame):
         d.ellipse([hx - 7, y0 + 2, hx + 2, y0 + 7], fill=MIDL)
         if back:
             d.rectangle([hx - 1, y0 + 3, hx, y0 + 15], fill=main_d)
-            d.rectangle([hx - 6, y0 + 5, hx - 4, y0 + 8], fill=main)
-            d.rectangle([hx + 4, y0 + 5, hx + 6, y0 + 8], fill=main)
+            d.rectangle([hx - 6, y0 + 5, hx - 4, y0 + 8], fill=main_m)
+            d.rectangle([hx + 4, y0 + 5, hx + 6, y0 + 8], fill=main_m)
             d.rectangle([hx - 1, y0 + 6, hx, y0 + 7], fill=main_l)
             d.rectangle([hx - 1, y0 + 10, hx, y0 + 11], fill=WHITE)
         else:
             ccx = hx + dx * 2
             ccy = y0 + 11 + dy * 1
-            d.polygon([(ccx, ccy - 5), (ccx + 5, ccy), (ccx, ccy + 5), (ccx - 5, ccy)], fill=main)
-            d.polygon([(ccx, ccy - 3), (ccx + 3, ccy), (ccx, ccy + 3), (ccx - 3, ccy)], fill=main_l)
+            d.polygon([(ccx, ccy - 6), (ccx + 6, ccy), (ccx, ccy + 6), (ccx - 6, ccy)], fill=main)
+            d.polygon([(ccx, ccy - 4), (ccx + 4, ccy), (ccx, ccy + 4), (ccx - 4, ccy)], fill=main_l)
             d.rectangle([ccx - 1, ccy - 1, ccx, ccy], fill=WHITE)
     elif kind == "enemy_b":
         d.ellipse([hx - 12, y0, hx + 12, y0 + 21], fill=DARK)
         d.ellipse([hx - 8, y0 + 2, hx + 2, y0 + 7], fill=MIDL)
         if back:
-            d.rectangle([hx - 2, y0 + 3, hx + 1, y0 + 17], fill=REDD)
-            d.rectangle([hx - 7, y0 + 7, hx + 6, y0 + 8], fill=REDD)
-            d.rectangle([hx - 7, y0 + 12, hx + 6, y0 + 13], fill=REDD)
+            d.rectangle([hx - 2, y0 + 3, hx + 1, y0 + 17], fill=REDM)
+            d.rectangle([hx - 7, y0 + 7, hx + 6, y0 + 8], fill=REDM)
+            d.rectangle([hx - 7, y0 + 12, hx + 6, y0 + 13], fill=REDM)
             d.rectangle([hx - 1, y0 + 4, hx, y0 + 6], fill=main_l)
             d.rectangle([hx - 1, y0 + 15, hx, y0 + 16], fill=WHITE)
         else:
-            ang = DIRANG[dirname]
-            d.ellipse([hx - 9, y0 + 3, hx + 9, y0 + 17], fill=REDD)
-            d.arc([hx - 8, y0 + 3, hx + 8, y0 + 17], ang - 32, ang + 32, fill=main, width=3)
-            d.arc([hx - 6, y0 + 5, hx + 6, y0 + 15], ang - 22, ang + 22, fill=main_l, width=1)
-            gx, gy = _arc_point(hx, y0 + 10, 6, ang)
-            d.rectangle([gx - 1, gy - 1, gx, gy], fill=WHITE)
+            ccx = hx + dx * 2
+            ccy = y0 + 11 + dy * 1
+            d.ellipse([hx - 9, y0 + 3, hx + 9, y0 + 17], fill=main_m)
+            d.line([(ccx - 5, ccy - 4), (ccx + 5, ccy + 4)], fill=main, width=2)
+            d.line([(ccx + 5, ccy - 4), (ccx - 5, ccy + 4)], fill=main, width=2)
+            d.rectangle([ccx - 1, ccy - 1, ccx, ccy], fill=WHITE)
     else:  # enemy_c
         d.ellipse([hx - 11, y0, hx + 11, y0 + 21], fill=DARK)
         d.ellipse([hx - 10, y0 + 2, hx + 10, y0 + 12], fill=MID)
         d.ellipse([hx - 6, y0 + 2, hx + 3, y0 + 6], fill=MIDL)
         if back:
             d.rectangle([hx - 1, y0 + 3, hx, y0 + 16], fill=main_d)
-            d.rectangle([hx - 5, y0 + 8, hx - 4, y0 + 11], fill=main)
-            d.rectangle([hx + 3, y0 + 8, hx + 4, y0 + 11], fill=main)
+            d.rectangle([hx - 5, y0 + 8, hx - 4, y0 + 11], fill=main_m)
+            d.rectangle([hx + 3, y0 + 8, hx + 4, y0 + 11], fill=main_m)
             d.rectangle([hx - 1, y0 + 12, hx, y0 + 14], fill=main_l)
             d.rectangle([hx - 1, y0 + 15, hx, y0 + 16], fill=WHITE)
         else:
             ccx = hx + dx * 2
             ccy = y0 + 12 + dy * 1
-            d.line([(ccx - 4, ccy - 4), (ccx + 4, ccy + 4)], fill=aux, width=2)
-            d.line([(ccx + 4, ccy - 4), (ccx - 4, ccy + 4)], fill=aux, width=2)
+            d.line([(ccx - 5, ccy - 5), (ccx + 5, ccy + 5)], fill=aux, width=2)
+            d.line([(ccx + 5, ccy - 5), (ccx - 5, ccy + 5)], fill=aux, width=2)
             d.rectangle([ccx - 1, ccy - 1, ccx, ccy], fill=aux_l)
-            d.polygon([(hx - 10, y0 + 5), (hx - 14, y0), (hx - 6, y0 + 2)], fill=aux)
-            d.polygon([(hx + 10, y0 + 5), (hx + 14, y0), (hx + 6, y0 + 2)], fill=aux)
+            d.polygon([(hx - 10, y0 + 6), (hx - 15, y0), (hx - 6, y0 + 2)], fill=aux)
+            d.polygon([(hx + 10, y0 + 6), (hx + 15, y0), (hx + 6, y0 + 2)], fill=aux)
 
     return im
+
 
 
 # ---------------------------------------------------------------------------
@@ -409,7 +436,7 @@ def render_small(kind, dirname, state, frame):
 # ---------------------------------------------------------------------------
 def render_boss(kind, dirname, state, frame):
     P = PALETTES[kind]
-    main, main_d, main_l = P["main"], P["main_d"], P["main_l"]
+    main, main_d, main_l, main_m = P["main"], P["main_d"], P["main_l"], P["main_m"]
     aux, aux_l, aux_d = P["aux"], P["aux_l"], P["aux_d"]
     dx, dy = DIRV[dirname]
     M = _boss_mods(state, frame)
@@ -424,22 +451,24 @@ def render_boss(kind, dirname, state, frame):
     cx = 64 + tx
 
     if kind == "enemy_boss_c1":
-        # ---------------- 躯干 + 胸口核心 ----------------
-        d.ellipse([cx - 26, 60 + ty, cx + 26, 94 + ty], fill=DARK)
-        d.ellipse([cx - 23, 62 + ty, cx + 23, 92 + ty], fill=PURPD)
-        d.ellipse([cx - 18, 62 + ty, cx + 8, 72 + ty], fill=PURPL)
-        d.rectangle([cx - 18, 84 + ty, cx + 18, 86 + ty], fill=PURP)
-        d.rectangle([cx - 14, 88 + ty, cx + 14, 89 + ty], fill=main_d)
+        # ---------------- 躯干 + 胸口核心（定稿：厚重电光紫重甲） ----------------
+        d.ellipse([cx - 27, 58 + ty, cx + 27, 94 + ty], fill=DARK)
+        d.ellipse([cx - 24, 60 + ty, cx + 24, 92 + ty], fill=PURPD)
+        d.ellipse([cx - 19, 60 + ty, cx + 8, 72 + ty], fill=PURPL)
+        d.rectangle([cx - 19, 84 + ty, cx + 19, 86 + ty], fill=PURP)
+        d.rectangle([cx - 15, 88 + ty, cx + 15, 89 + ty], fill=main_d)
+        d.rectangle([cx - 17, 81 + ty, cx + 17, 82 + ty], fill=PURPM)
         if back:
-            d.rectangle([cx - 4, 64 + ty, cx + 4, 88 + ty], fill=PURP)
+            d.rectangle([cx - 4, 64 + ty, cx + 4, 88 + ty], fill=PURPM)
             d.rectangle([cx - 1, 66 + ty, cx + 1, 86 + ty], fill=aux)
             d.rectangle([cx - 12, 68 + ty, cx - 7, 82 + ty], fill=aux_d)
             d.rectangle([cx + 7, 68 + ty, cx + 12, 82 + ty], fill=aux_d)
             d.rectangle([cx - 2, 70 + ty, cx + 1, 74 + ty], fill=aux_l)
             d.rectangle([cx - 1, 78 + ty, cx, 79 + ty], fill=WHITE)
         else:
-            d.ellipse([cx - 14, 70 + ty, cx + 14, 86 + ty], outline=aux_d, width=2)
+            d.ellipse([cx - 15, 69 + ty, cx + 15, 87 + ty], outline=aux_d, width=2)
             d.ellipse([cx - 10, 68 + ty, cx + 10, 88 + ty], fill=aux)
+            d.ellipse([cx - 7, 71 + ty, cx + 7, 85 + ty], outline=main_m, width=1)
             d.ellipse([cx - 6, 72 + ty, cx + 6, 84 + ty], fill=aux_l)
             d.rectangle([cx - 2, 76 + ty, cx + 1, 79 + ty], fill=WHITE)
 
@@ -461,36 +490,40 @@ def render_boss(kind, dirname, state, frame):
                 d.rectangle([fx, fy + 2, fx + 3, fy + 8], fill=aux)
                 d.rectangle([fx + 1, fy + 4, fx + 2, fy + 6], fill=aux_l)
 
-        # ---------------- 手臂 / 拳套 ----------------
+        # ---------------- 手臂 / 拳套（定稿：加大护拳） ----------------
         ay = 84 + ty + dy * 2 + breath + bob
         for acx, aoff in ((cx - 32, M["arm_l"]), (cx + 32, M["arm_r"])):
             acy = ay + aoff * 2
-            d.ellipse([acx - 8, acy - 10, acx + 8, acy + 10], fill=DARK)
-            d.ellipse([acx - 5, acy - 8, acx + 5, acy + 8], fill=PURPD)
+            d.ellipse([acx - 9, acy - 11, acx + 9, acy + 11], fill=DARK)
+            d.ellipse([acx - 6, acy - 9, acx + 6, acy + 9], fill=PURPD)
             d.ellipse([acx - 4, acy - 7, acx + 1, acy - 2], fill=PURPL)
+            d.ellipse([acx - 2, acy - 4, acx + 4, acy + 1], fill=PURPM)
             d.rectangle([acx - 5, acy + 3, acx + 5, acy + 6], fill=PURP)
             d.rectangle([acx - 2, acy + 4, acx + 2, acy + 5], fill=aux_l)
             d.rectangle([acx - 2, acy + 6, acx + 2, acy + 8], fill=aux)
 
-        # ---------------- 巨型肩甲（含品红警示带） ----------------
+        # ---------------- 巨型肩甲（定稿：加大 + 品红警示带） ----------------
         for scx in (cx - 38, cx + 38):
-            d.ellipse([scx - 17, 57 + ty, scx + 17, 91 + ty], fill=DARK)
-            d.ellipse([scx - 14, 60 + ty, scx + 14, 88 + ty], fill=PURPD)
-            d.ellipse([scx - 10, 62 + ty, scx + 2, 71 + ty], fill=PURPL)
-            d.rectangle([scx - 13, 76 + ty, scx + 13, 79 + ty], fill=aux)
+            d.ellipse([scx - 18, 55 + ty, scx + 18, 91 + ty], fill=DARK)
+            d.ellipse([scx - 15, 58 + ty, scx + 15, 88 + ty], fill=PURPD)
+            d.ellipse([scx - 11, 60 + ty, scx + 2, 71 + ty], fill=PURPL)
+            d.rectangle([scx - 14, 72 + ty, scx + 14, 73 + ty], fill=PURPM)
+            d.rectangle([scx - 14, 76 + ty, scx + 14, 79 + ty], fill=aux)
             d.rectangle([scx - 8, 77 + ty, scx + 4, 78 + ty], fill=aux_l)
-            d.rectangle([scx - 13, 80 + ty, scx + 13, 81 + ty], fill=aux_d)
+            d.rectangle([scx - 14, 80 + ty, scx + 14, 81 + ty], fill=aux_d)
 
-        # ---------------- 头部 ----------------
+        # ---------------- 头部（定稿：加大双角 + 品红弧面罩） ----------------
         hx = 64 + dx * (4 - lean)
         y0 = 16 + (dy + 1) * 2 + breath + bob - dy * lean
         d.ellipse([hx - 24, y0, hx + 24, y0 + 43], fill=DARK)
         d.ellipse([hx - 19, y0 + 4, hx + 19, y0 + 39], fill=PURPD)
         d.ellipse([hx - 12, y0 + 3, hx + 6, y0 + 13], fill=PURPL)
-        d.polygon([(hx - 21, y0 + 20), (hx - 32, y0 + 5), (hx - 13, y0 + 11)], fill=PURP)
-        d.polygon([(hx + 21, y0 + 20), (hx + 32, y0 + 5), (hx + 13, y0 + 11)], fill=PURP)
+        d.polygon([(hx - 21, y0 + 22), (hx - 34, y0 + 4), (hx - 12, y0 + 12)], fill=PURP)
+        d.polygon([(hx + 21, y0 + 22), (hx + 34, y0 + 4), (hx + 12, y0 + 12)], fill=PURP)
+        d.polygon([(hx - 20, y0 + 18), (hx - 27, y0 + 9), (hx - 14, y0 + 13)], fill=PURPM)
+        d.polygon([(hx + 20, y0 + 18), (hx + 27, y0 + 9), (hx + 14, y0 + 13)], fill=PURPM)
         if back:
-            d.rectangle([hx - 3, y0 + 8, hx + 2, y0 + 36], fill=PURP)
+            d.rectangle([hx - 3, y0 + 8, hx + 2, y0 + 36], fill=PURPM)
             d.rectangle([hx - 2, y0 + 22, hx + 1, y0 + 34], fill=aux)
             d.rectangle([hx - 14, y0 + 18, hx - 8, y0 + 30], fill=aux_d)
             d.rectangle([hx + 8, y0 + 18, hx + 14, y0 + 30], fill=aux_d)
@@ -498,27 +531,30 @@ def render_boss(kind, dirname, state, frame):
             d.rectangle([hx - 1, y0 + 26, hx, y0 + 28], fill=WHITE)
         else:
             ang = DIRANG[dirname]
+            d.arc([hx - 18, y0 + 7, hx + 18, y0 + 37], ang - 30, ang + 30, fill=main_m, width=1)
             d.arc([hx - 16, y0 + 8, hx + 16, y0 + 36], ang - 28, ang + 28, fill=aux, width=5)
             d.arc([hx - 12, y0 + 12, hx + 12, y0 + 32], ang - 22, ang + 22, fill=aux_l, width=2)
             gx, gy = _arc_point(hx, y0 + 22, 11, ang)
             d.rectangle([gx - 2, gy - 2, gx + 1, gy + 1], fill=WHITE)
 
-    else:  # enemy_boss_c2（紫 + 青，悬浮能量球 + 触须）
+    else:  # enemy_boss_c2（定稿：紫甲 + 青色能量核心 + 悬浮能量球 + 触须）
         # ---------------- 躯干 + 青色核心 ----------------
-        d.ellipse([cx - 22, 60 + ty, cx + 22, 92 + ty], fill=DARK)
-        d.ellipse([cx - 19, 62 + ty, cx + 19, 90 + ty], fill=PURPD)
-        d.ellipse([cx - 15, 62 + ty, cx + 6, 71 + ty], fill=PURPL)
-        d.ellipse([cx - 14, 64 + ty, cx + 14, 88 + ty], outline=PURP, width=2)
+        d.ellipse([cx - 23, 58 + ty, cx + 23, 92 + ty], fill=DARK)
+        d.ellipse([cx - 20, 60 + ty, cx + 20, 90 + ty], fill=PURPD)
+        d.ellipse([cx - 16, 60 + ty, cx + 6, 71 + ty], fill=PURPL)
+        d.ellipse([cx - 15, 63 + ty, cx + 15, 88 + ty], outline=PURP, width=2)
+        d.ellipse([cx - 13, 65 + ty, cx + 13, 86 + ty], outline=main_m, width=1)
         if back:
-            d.rectangle([cx - 3, 64 + ty, cx + 2, 88 + ty], fill=PURP)
+            d.rectangle([cx - 3, 64 + ty, cx + 2, 88 + ty], fill=PURPM)
             d.rectangle([cx - 11, 68 + ty, cx - 7, 82 + ty], fill=aux_d)
             d.rectangle([cx + 7, 68 + ty, cx + 11, 82 + ty], fill=aux_d)
             d.rectangle([cx - 3, 70 + ty, cx + 2, 78 + ty], fill=aux)
             d.rectangle([cx - 2, 72 + ty, cx + 1, 75 + ty], fill=aux_l)
             d.rectangle([cx - 1, 76 + ty, cx, 77 + ty], fill=WHITE)
         else:
-            d.ellipse([cx - 13, 65 + ty, cx + 13, 87 + ty], outline=aux_d, width=2)
-            d.ellipse([cx - 9, 67 + ty, cx + 9, 85 + ty], fill=aux)
+            d.ellipse([cx - 14, 64 + ty, cx + 14, 88 + ty], outline=aux_d, width=2)
+            d.ellipse([cx - 10, 66 + ty, cx + 10, 86 + ty], fill=aux)
+            d.ellipse([cx - 8, 68 + ty, cx + 8, 84 + ty], outline=main_m, width=1)
             d.ellipse([cx - 5, 71 + ty, cx + 5, 81 + ty], fill=aux_l)
             d.rectangle([cx - 2, 74 + ty, cx + 1, 77 + ty], fill=WHITE)
 
@@ -540,7 +576,7 @@ def render_boss(kind, dirname, state, frame):
                 d.rectangle([fx, fy + 2, fx + 3, fy + 8], fill=aux)
                 d.rectangle([fx + 1, fy + 4, fx + 2, fy + 6], fill=aux_l)
 
-        # ---------------- 手臂 + 悬浮能量球 / 触须 ----------------
+        # ---------------- 手臂 + 悬浮能量球 / 触须（定稿：加大能量球） ----------------
         ay = 86 + ty + dy * 2 + breath + bob
         for sgn, aoff in ((-1, M["arm_l"]), (1, M["arm_r"])):
             acx = cx + sgn * 30
@@ -553,21 +589,23 @@ def render_boss(kind, dirname, state, frame):
             ocx = cx + sgn * 44
             ocy = 78 + ty
             d.line([(acx + sgn * 4, acy - 2), (ocx, ocy)], fill=PURP, width=2)
-            d.ellipse([ocx - 7, ocy - 7, ocx + 7, ocy + 7], fill=DARK)
-            d.ellipse([ocx - 6, ocy - 6, ocx + 6, ocy + 6], fill=aux_d)
-            d.ellipse([ocx - 4, ocy - 4, ocx + 4, ocy + 4], fill=aux)
+            d.ellipse([ocx - 8, ocy - 8, ocx + 8, ocy + 8], fill=DARK)
+            d.ellipse([ocx - 7, ocy - 7, ocx + 7, ocy + 7], fill=aux_d)
+            d.ellipse([ocx - 5, ocy - 5, ocx + 5, ocy + 5], fill=aux)
+            d.ellipse([ocx - 3, ocy - 3, ocx + 3, ocy + 3], fill=aux_l)
             d.rectangle([ocx - 1, ocy - 1, ocx, ocy], fill=WHITE)
 
         # ---------------- 肩甲 + 尖刺 ----------------
         for sgn in (-1, 1):
             scx = cx + sgn * 28
-            d.ellipse([scx - 10, 66 + ty, scx + 10, 86 + ty], fill=DARK)
-            d.ellipse([scx - 8, 68 + ty, scx + 8, 84 + ty], fill=PURPD)
-            d.ellipse([scx - 5, 68 + ty, scx + 2, 74 + ty], fill=PURPL)
+            d.ellipse([scx - 11, 65 + ty, scx + 11, 87 + ty], fill=DARK)
+            d.ellipse([scx - 9, 67 + ty, scx + 9, 85 + ty], fill=PURPD)
+            d.ellipse([scx - 5, 68 + ty, scx + 2, 75 + ty], fill=PURPL)
+            d.ellipse([scx - 4, 78 + ty, scx + 4, 82 + ty], outline=main_m, width=1)
             if sgn < 0:
-                d.polygon([(scx - 5, 68 + ty), (scx - 12, 54 + ty), (scx + 3, 66 + ty)], fill=PURP)
+                d.polygon([(scx - 5, 68 + ty), (scx - 13, 53 + ty), (scx + 3, 66 + ty)], fill=PURP)
             else:
-                d.polygon([(scx + 5, 68 + ty), (scx + 12, 54 + ty), (scx - 3, 66 + ty)], fill=PURP)
+                d.polygon([(scx + 5, 68 + ty), (scx + 13, 53 + ty), (scx - 3, 66 + ty)], fill=PURP)
 
         # ---------------- 头部 ----------------
         hx = 64 + dx * (4 - lean)
@@ -575,10 +613,12 @@ def render_boss(kind, dirname, state, frame):
         d.ellipse([hx - 23, y0, hx + 23, y0 + 43], fill=DARK)
         d.ellipse([hx - 18, y0 + 4, hx + 18, y0 + 39], fill=PURPD)
         d.ellipse([hx - 12, y0 + 3, hx + 4, y0 + 12], fill=PURPL)
-        d.polygon([(hx - 16, y0 + 14), (hx - 26, y0 + 1), (hx - 10, y0 + 8)], fill=PURP)
-        d.polygon([(hx + 16, y0 + 14), (hx + 26, y0 + 1), (hx + 10, y0 + 8)], fill=PURP)
+        d.polygon([(hx - 16, y0 + 14), (hx - 27, y0 + 1), (hx - 10, y0 + 8)], fill=PURP)
+        d.polygon([(hx + 16, y0 + 14), (hx + 27, y0 + 1), (hx + 10, y0 + 8)], fill=PURP)
+        d.polygon([(hx - 15, y0 + 12), (hx - 21, y0 + 5), (hx - 11, y0 + 9)], fill=PURPM)
+        d.polygon([(hx + 15, y0 + 12), (hx + 21, y0 + 5), (hx + 11, y0 + 9)], fill=PURPM)
         if back:
-            d.rectangle([hx - 3, y0 + 8, hx + 2, y0 + 36], fill=PURP)
+            d.rectangle([hx - 3, y0 + 8, hx + 2, y0 + 36], fill=PURPM)
             d.rectangle([hx - 13, y0 + 16, hx - 8, y0 + 30], fill=aux_d)
             d.rectangle([hx + 8, y0 + 16, hx + 13, y0 + 30], fill=aux_d)
             d.rectangle([hx - 3, y0 + 16, hx + 2, y0 + 26], fill=aux)
@@ -586,12 +626,14 @@ def render_boss(kind, dirname, state, frame):
             d.rectangle([hx - 1, y0 + 23, hx, y0 + 25], fill=WHITE)
         else:
             ang = DIRANG[dirname]
+            d.arc([hx - 16, y0 + 7, hx + 16, y0 + 36], ang - 30, ang + 30, fill=main_m, width=1)
             d.arc([hx - 15, y0 + 8, hx + 15, y0 + 35], ang - 28, ang + 28, fill=aux, width=4)
             d.arc([hx - 11, y0 + 12, hx + 11, y0 + 31], ang - 22, ang + 22, fill=aux_l, width=2)
             gx, gy = _arc_point(hx, y0 + 21, 10, ang)
             d.rectangle([gx - 2, gy - 2, gx + 1, gy + 1], fill=WHITE)
 
     return im
+
 
 
 def render_frame(oid, state, dirname, frame):

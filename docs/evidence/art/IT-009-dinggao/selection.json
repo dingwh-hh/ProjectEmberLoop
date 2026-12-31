@@ -1,0 +1,254 @@
+{
+ "player_front": {
+  "seed": 55001,
+  "source": "it009b3-player_front-s55001_00001_.png",
+  "evidence_file": "docs/evidence/art/IT-009-dinggao/player_front.png",
+  "prompt": "Pixel Art, pixel art game sprite, top-down 90 degree view from directly above, chibi 2-head-tall proportions, visible top of the head and shoulder line, feet only tiny toes peeking below, isolated on plain white background, centered, single character, bold blocky shapes, crisp hard pixels, no gradients, no text, no letters, cyberpunk runner hero facing toward the bottom of the image, round dark navy-purple helmet #1b1440 with mid violet highlight #583496 and dark inner shade #0b0b1a, a glowing neon cyan #00f0ff curved visor arc on the lower front side of the helmet, small neon magenta #ff2e97 ear pods on both sides, dark navy-purple armored torso #1b1440 with a cyan vertical chest strip #00f0ff and a magenta belt, two small arms with cyan hands, glowing cyan #00f0ff 1 px outline with dark cyan #00788c outer glow, cold white #e8f6ff glint",
+  "negative": "photorealistic, realistic, 3d render, plastic, blurry, low quality, anti-aliasing, text, letters, numbers, watermark, logo, signature, frame, border, vignette, perspective, isometric, 3/4 view, side view, flat frontal portrait, standing full body, multiple characters, realistic human face, white background gradient, noise, dithered speckles, extra limbs, extra arms, extra legs, floating, weapon, long hair",
+  "workflow": "txt2img-qwen-image-2512-v1.json",
+  "reason": "55001：正面弧面罩完整对称、品红耳饰与青色胸条齐全、轮廓最干净",
+  "metrics": {
+   "fg_px": 126443,
+   "bbox_w": 340,
+   "bbox_h": 473,
+   "cx": 257.0,
+   "cy": 252.5,
+   "border_touch": 0,
+   "mean_luma": 45.7
+  }
+ },
+ "player_back": {
+  "seed": 55101,
+  "source": "it009b3-player_back-s55101_00001_.png",
+  "evidence_file": "docs/evidence/art/IT-009-dinggao/player_back.png",
+  "prompt": "Pixel Art, pixel art game sprite, top-down 90 degree view from directly above, chibi 2-head-tall proportions, visible top of the head and shoulder line, feet only tiny toes peeking below, isolated on plain white background, centered, single character, bold blocky shapes, crisp hard pixels, no gradients, no text, no letters, cyberpunk runner hero seen from behind facing away toward the top of the image, back of the round dark navy-purple helmet #1b1440 with mid violet highlight #583496, no face and no visor, a vertical cyan #00f0ff stripe and a small cyan highlight on the back of the helmet, small neon magenta #ff2e97 ear pods on both sides, dark navy-purple armored back #1b1440 with a cyan vertical spine strip #00f0ff and a magenta belt, glowing cyan #00f0ff 1 px outline with dark cyan #00788c outer glow, cold white #e8f6ff glint",
+  "negative": "photorealistic, realistic, 3d render, plastic, blurry, low quality, anti-aliasing, text, letters, numbers, watermark, logo, signature, frame, border, vignette, perspective, isometric, 3/4 view, side view, flat frontal portrait, standing full body, multiple characters, realistic human face, white background gradient, noise, dithered speckles, extra limbs, extra arms, extra legs, floating, weapon, long hair",
+  "workflow": "txt2img-qwen-image-2512-v1.json",
+  "reason": "55101：后脑竖条清晰、无面部元素、与正面同款头盔高光",
+  "metrics": {
+   "fg_px": 107515,
+   "bbox_w": 307,
+   "bbox_h": 462,
+   "cx": 256.5,
+   "cy": 256.0,
+   "border_touch": 0,
+   "mean_luma": 43.0
+  }
+ },
+ "enemy_a_front": {
+  "seed": 55011,
+  "source": "it009b3-enemy_a_front-s55011_00001_.png",
+  "evidence_file": "docs/evidence/art/IT-009-dinggao/enemy_a_front.png",
+  "prompt": "Pixel Art, pixel art game sprite, top-down 90 degree view from directly above, chibi 2-head-tall proportions, visible top of the head and shoulder line, feet only tiny toes peeking below, isolated on plain white background, centered, single character, bold blocky shapes, crisp hard pixels, no gradients, no text, no letters, small hooded cyber-cultist facing toward the bottom of the image, round dark purple hood #1b1440 with mid violet highlight #583496, a glowing neon magenta #ff2e97 diamond emblem on the lower front of the hood, two sharp glowing magenta wing-like shoulder fins, dark purple robe #3a1f6e with mid violet #583496 highlights and a neon magenta belt, glowing neon magenta #ff2e97 1 px outline with dark magenta #8c1254 outer glow, cold white #e8f6ff glint",
+  "negative": "photorealistic, realistic, 3d render, plastic, blurry, low quality, anti-aliasing, text, letters, numbers, watermark, logo, signature, frame, border, vignette, perspective, isometric, 3/4 view, side view, flat frontal portrait, standing full body, multiple characters, realistic human face, white background gradient, noise, dithered speckles, extra limbs, extra arms, extra legs, floating, weapon, long hair",
+  "workflow": "txt2img-qwen-image-2512-v1.json",
+  "reason": "55011：兜帽对称、品红菱形胸徽清晰、双翼鳍平衡",
+  "metrics": {
+   "fg_px": 147792,
+   "bbox_w": 450,
+   "bbox_h": 487,
+   "cx": 257.0,
+   "cy": 253.5,
+   "border_touch": 0,
+   "mean_luma": 34.6
+  }
+ },
+ "enemy_a_back": {
+  "seed": 55111,
+  "source": "it009b3-enemy_a_back-s55111_00001_.png",
+  "evidence_file": "docs/evidence/art/IT-009-dinggao/enemy_a_back.png",
+  "prompt": "Pixel Art, pixel art game sprite, top-down 90 degree view from directly above, chibi 2-head-tall proportions, visible top of the head and shoulder line, feet only tiny toes peeking below, isolated on plain white background, centered, single character, bold blocky shapes, crisp hard pixels, no gradients, no text, no letters, small hooded cyber-cultist seen from behind facing away toward the top of the image, back of the round dark purple hood #1b1440 with mid violet highlight #583496, no face, a vertical glowing neon magenta #ff2e97 seam and a small magenta highlight on the back of the hood, two sharp glowing magenta wing-like shoulder fins, dark purple robe #3a1f6e with mid violet #583496 highlights, glowing neon magenta #ff2e97 1 px outline with dark magenta #8c1254 outer glow",
+  "negative": "photorealistic, realistic, 3d render, plastic, blurry, low quality, anti-aliasing, text, letters, numbers, watermark, logo, signature, frame, border, vignette, perspective, isometric, 3/4 view, side view, flat frontal portrait, standing full body, multiple characters, realistic human face, white background gradient, noise, dithered speckles, extra limbs, extra arms, extra legs, floating, weapon, long hair",
+  "workflow": "txt2img-qwen-image-2512-v1.json",
+  "reason": "55111：后脑品红竖缝清晰、双翼对称、无角状干扰",
+  "metrics": {
+   "fg_px": 135447,
+   "bbox_w": 472,
+   "bbox_h": 474,
+   "cx": 259.0,
+   "cy": 252.0,
+   "border_touch": 0,
+   "mean_luma": 30.3
+  }
+ },
+ "enemy_b_front": {
+  "seed": 55021,
+  "source": "it009b3-enemy_b_front-s55021_00001_.png",
+  "evidence_file": "docs/evidence/art/IT-009-dinggao/enemy_b_front.png",
+  "prompt": "Pixel Art, pixel art game sprite, top-down 90 degree view from directly above, chibi 2-head-tall proportions, visible top of the head and shoulder line, feet only tiny toes peeking below, isolated on plain white background, centered, single character, bold blocky shapes, crisp hard pixels, no gradients, no text, no letters, heavy armored brute facing toward the bottom of the image, broad round dark purple head #1b1440 with mid violet highlight #583496, a glowing neon red #ff3b5c X-shaped visor mark on the lower front of the head, two huge red #ff3b5c rounded shoulder pads with dark red #8c162a shading and a short spike on each, bulky dark red #8c162a armored torso with a glowing magenta #ff2e97 diamond core on the chest, glowing neon red #ff3b5c 1 px outline with dark red #8c162a outer glow, cold white #e8f6ff glint",
+  "negative": "photorealistic, realistic, 3d render, plastic, blurry, low quality, anti-aliasing, text, letters, numbers, watermark, logo, signature, frame, border, vignette, perspective, isometric, 3/4 view, side view, flat frontal portrait, standing full body, multiple characters, realistic human face, white background gradient, noise, dithered speckles, extra limbs, extra arms, extra legs, floating, weapon, long hair",
+  "workflow": "txt2img-qwen-image-2512-v1.json",
+  "reason": "55021：红色 X 面罩完整、双肩甲尖刺对称、胸口品红菱形核心清晰",
+  "metrics": {
+   "fg_px": 156494,
+   "bbox_w": 480,
+   "bbox_h": 479,
+   "cx": 256.0,
+   "cy": 255.5,
+   "border_touch": 0,
+   "mean_luma": 34.4
+  }
+ },
+ "enemy_b_back": {
+  "seed": 55121,
+  "source": "it009b3-enemy_b_back-s55121_00001_.png",
+  "evidence_file": "docs/evidence/art/IT-009-dinggao/enemy_b_back.png",
+  "prompt": "Pixel Art, pixel art game sprite, top-down 90 degree view from directly above, chibi 2-head-tall proportions, visible top of the head and shoulder line, feet only tiny toes peeking below, isolated on plain white background, centered, single character, bold blocky shapes, crisp hard pixels, no gradients, no text, no letters, heavy armored brute seen from behind facing away toward the top of the image, back of the broad round dark purple head #1b1440 with mid violet highlight #583496, no face, two horizontal red #ff3b5c stripes across the back of the head, two huge red #ff3b5c rounded shoulder pads with dark red #8c162a shading and a short spike on each, bulky dark red #8c162a armored back with a vertical magenta #ff2e97 spine strip, glowing neon red #ff3b5c 1 px outline with dark red #8c162a outer glow",
+  "negative": "photorealistic, realistic, 3d render, plastic, blurry, low quality, anti-aliasing, text, letters, numbers, watermark, logo, signature, frame, border, vignette, perspective, isometric, 3/4 view, side view, flat frontal portrait, standing full body, multiple characters, realistic human face, white background gradient, noise, dithered speckles, extra limbs, extra arms, extra legs, floating, weapon, long hair",
+  "workflow": "txt2img-qwen-image-2512-v1.json",
+  "reason": "55121：后脑两条红带清晰、品红脊条居中、肩甲对称",
+  "metrics": {
+   "fg_px": 163166,
+   "bbox_w": 485,
+   "bbox_h": 478,
+   "cx": 256.5,
+   "cy": 255.0,
+   "border_touch": 0,
+   "mean_luma": 36.0
+  }
+ },
+ "enemy_c_front": {
+  "seed": 55031,
+  "source": "it009b3-enemy_c_front-s55031_00001_.png",
+  "evidence_file": "docs/evidence/art/IT-009-dinggao/enemy_c_front.png",
+  "prompt": "Pixel Art, pixel art game sprite, top-down 90 degree view from directly above, chibi 2-head-tall proportions, visible top of the head and shoulder line, feet only tiny toes peeking below, isolated on plain white background, centered, single character, bold blocky shapes, crisp hard pixels, no gradients, no text, no letters, hooded purple cyborg monk facing toward the bottom of the image, round dark purple head #1b1440 with a mid violet dome highlight #583496, a glowing neon red #ff3b5c X-shaped cross on the lower front of the face, two red #ff3b5c triangular fin spikes on the sides of the head, purple #3a1f6e robe with mid violet #583496 highlights and a glowing magenta #ff2e97 belt, glowing neon magenta #ff2e97 1 px outline with dark magenta #8c1254 outer glow, cold white #e8f6ff glint",
+  "negative": "photorealistic, realistic, 3d render, plastic, blurry, low quality, anti-aliasing, text, letters, numbers, watermark, logo, signature, frame, border, vignette, perspective, isometric, 3/4 view, side view, flat frontal portrait, standing full body, multiple characters, realistic human face, white background gradient, noise, dithered speckles, extra limbs, extra arms, extra legs, floating, weapon, long hair",
+  "workflow": "txt2img-qwen-image-2512-v1.json",
+  "reason": "55031：红色 X 面罩与双侧红角对称、紫袍轮廓干净",
+  "metrics": {
+   "fg_px": 124866,
+   "bbox_w": 344,
+   "bbox_h": 452,
+   "cx": 257.0,
+   "cy": 257.0,
+   "border_touch": 0,
+   "mean_luma": 38.7
+  }
+ },
+ "enemy_c_back": {
+  "seed": 55131,
+  "source": "it009b3-enemy_c_back-s55131_00001_.png",
+  "evidence_file": "docs/evidence/art/IT-009-dinggao/enemy_c_back.png",
+  "prompt": "Pixel Art, pixel art game sprite, top-down 90 degree view from directly above, chibi 2-head-tall proportions, visible top of the head and shoulder line, feet only tiny toes peeking below, isolated on plain white background, centered, single character, bold blocky shapes, crisp hard pixels, no gradients, no text, no letters, hooded purple cyborg monk seen from behind facing away toward the top of the image, back of the round dark purple head #1b1440 with mid violet dome highlight #583496, no face, a vertical glowing magenta #ff2e97 seam on the back of the hood, two red #ff3b5c triangular fin spikes on the sides of the head, purple #3a1f6e robe with mid violet #583496 highlights, glowing neon magenta #ff2e97 1 px outline with dark magenta #8c1254 outer glow",
+  "negative": "photorealistic, realistic, 3d render, plastic, blurry, low quality, anti-aliasing, text, letters, numbers, watermark, logo, signature, frame, border, vignette, perspective, isometric, 3/4 view, side view, flat frontal portrait, standing full body, multiple characters, realistic human face, white background gradient, noise, dithered speckles, extra limbs, extra arms, extra legs, floating, weapon, long hair",
+  "workflow": "txt2img-qwen-image-2512-v1.json",
+  "reason": "55131：后脑品红竖缝清晰、双角对称、无面部元素",
+  "metrics": {
+   "fg_px": 110386,
+   "bbox_w": 308,
+   "bbox_h": 463,
+   "cx": 256.0,
+   "cy": 256.5,
+   "border_touch": 0,
+   "mean_luma": 33.0
+  }
+ },
+ "enemy_boss_c1_front": {
+  "seed": 55041,
+  "source": "it009b3-enemy_boss_c1_front-s55041_00001_.png",
+  "evidence_file": "docs/evidence/art/IT-009-dinggao/enemy_boss_c1_front.png",
+  "prompt": "Pixel Art, pixel art game sprite, top-down 90 degree view from directly above, chibi 2-head-tall proportions, visible top of the head and shoulder line, feet only tiny toes peeking below, isolated on plain white background, centered, single character, bold blocky shapes, crisp hard pixels, no gradients, no text, no letters, massive cyberpunk armored boss facing toward the bottom of the image, huge round dark purple horned helmet #1b1440 with electric purple #9d4edd armor plates and bright violet #cda0ff highlights, two big purple horns, a glowing neon magenta #ff2e97 curved visor arc on the lower front of the helmet, enormous rounded shoulder pauldrons in dark violet #5c268c with electric purple #9d4edd trim and a glowing magenta #ff2e97 warning band, heavy purple #9d4edd chest armor with a large glowing magenta #ff2e97 energy core, huge armored fists, glowing neon magenta #ff2e97 1 px outline with dark magenta #8c1254 outer glow, cold white #e8f6ff glint",
+  "negative": "photorealistic, realistic, 3d render, plastic, blurry, low quality, anti-aliasing, text, letters, numbers, watermark, logo, signature, frame, border, vignette, perspective, isometric, 3/4 view, side view, flat frontal portrait, standing full body, multiple characters, realistic human face, white background gradient, noise, dithered speckles, extra limbs, extra arms, extra legs, floating, weapon, long hair",
+  "workflow": "txt2img-qwen-image-2512-v1.json",
+  "reason": "55041：双角完整、品红面罩与胸口核心最亮、巨型拳套对称",
+  "metrics": {
+   "fg_px": 161788,
+   "bbox_w": 468,
+   "bbox_h": 493,
+   "cx": 257.0,
+   "cy": 253.5,
+   "border_touch": 0,
+   "mean_luma": 36.3
+  }
+ },
+ "enemy_boss_c1_back": {
+  "seed": 55141,
+  "source": "it009b3-enemy_boss_c1_back-s55141_00001_.png",
+  "evidence_file": "docs/evidence/art/IT-009-dinggao/enemy_boss_c1_back.png",
+  "prompt": "Pixel Art, pixel art game sprite, top-down 90 degree view from directly above, chibi 2-head-tall proportions, visible top of the head and shoulder line, feet only tiny toes peeking below, isolated on plain white background, centered, single character, bold blocky shapes, crisp hard pixels, no gradients, no text, no letters, massive cyberpunk armored boss seen from behind facing away toward the top of the image, back of the huge round dark purple horned helmet #1b1440 with electric purple #9d4edd plates and bright violet #cda0ff highlights, no face, two big purple horns, a vertical magenta #ff2e97 spine strip and side magenta vents on the back of the helmet, enormous rounded shoulder pauldrons in dark violet #5c268c with electric purple #9d4edd trim and a glowing magenta #ff2e97 warning band, heavy purple #9d4edd back armor with a glowing magenta #ff2e97 spine core, glowing neon magenta #ff2e97 1 px outline with dark magenta #8c1254 outer glow",
+  "negative": "photorealistic, realistic, 3d render, plastic, blurry, low quality, anti-aliasing, text, letters, numbers, watermark, logo, signature, frame, border, vignette, perspective, isometric, 3/4 view, side view, flat frontal portrait, standing full body, multiple characters, realistic human face, white background gradient, noise, dithered speckles, extra limbs, extra arms, extra legs, floating, weapon, long hair",
+  "workflow": "txt2img-qwen-image-2512-v1.json",
+  "reason": "55141：后脑品红脊条与肩甲警示带清晰、无面罩",
+  "metrics": {
+   "fg_px": 157997,
+   "bbox_w": 453,
+   "bbox_h": 483,
+   "cx": 257.5,
+   "cy": 255.5,
+   "border_touch": 0,
+   "mean_luma": 31.3
+  }
+ },
+ "enemy_boss_c2_front": {
+  "seed": 55051,
+  "source": "it009b3-enemy_boss_c2_front-s55051_00001_.png",
+  "evidence_file": "docs/evidence/art/IT-009-dinggao/enemy_boss_c2_front.png",
+  "prompt": "Pixel Art, pixel art game sprite, top-down 90 degree view from directly above, chibi 2-head-tall proportions, visible top of the head and shoulder line, feet only tiny toes peeking below, isolated on plain white background, centered, single character, bold blocky shapes, crisp hard pixels, no gradients, no text, no letters, floating purple cyber-mage boss facing toward the bottom of the image, round dark purple horned head #1b1440 with electric purple #9d4edd plates and bright violet #cda0ff highlights, two purple horns, a glowing neon cyan #00f0ff curved visor arc on the lower front of the head, dark violet #5c268c armored body with electric purple #9d4edd trim and a large glowing neon cyan #00f0ff energy core in the chest, two floating glowing cyan #00f0ff energy orbs on purple tendrils at the sides, purple shoulder spikes, glowing neon cyan #00f0ff 1 px outline with dark cyan #00788c outer glow, cold white #e8f6ff glint",
+  "negative": "photorealistic, realistic, 3d render, plastic, blurry, low quality, anti-aliasing, text, letters, numbers, watermark, logo, signature, frame, border, vignette, perspective, isometric, 3/4 view, side view, flat frontal portrait, standing full body, multiple characters, realistic human face, white background gradient, noise, dithered speckles, extra limbs, extra arms, extra legs, floating, weapon, long hair",
+  "workflow": "txt2img-qwen-image-2512-v1.json",
+  "reason": "55051：青色面罩与能量核心清晰、双侧悬浮能量球对称",
+  "metrics": {
+   "fg_px": 142461,
+   "bbox_w": 457,
+   "bbox_h": 459,
+   "cx": 257.5,
+   "cy": 252.5,
+   "border_touch": 0,
+   "mean_luma": 70.8
+  }
+ },
+ "enemy_boss_c2_back": {
+  "seed": 55151,
+  "source": "it009b3-enemy_boss_c2_back-s55151_00001_.png",
+  "evidence_file": "docs/evidence/art/IT-009-dinggao/enemy_boss_c2_back.png",
+  "prompt": "Pixel Art, pixel art game sprite, top-down 90 degree view from directly above, chibi 2-head-tall proportions, visible top of the head and shoulder line, feet only tiny toes peeking below, isolated on plain white background, centered, single character, bold blocky shapes, crisp hard pixels, no gradients, no text, no letters, floating purple cyber-mage boss seen from behind facing away toward the top of the image, back of the round dark purple horned head #1b1440 with electric purple #9d4edd plates and bright violet #cda0ff highlights, no face, two purple horns, a vertical cyan #00f0ff spine strip and side cyan vents on the back of the head, dark violet #5c268c armored back with a glowing neon cyan #00f0ff core, two floating glowing cyan #00f0ff energy orbs on purple tendrils at the sides, purple shoulder spikes, glowing neon cyan #00f0ff 1 px outline with dark cyan #00788c outer glow",
+  "negative": "photorealistic, realistic, 3d render, plastic, blurry, low quality, anti-aliasing, text, letters, numbers, watermark, logo, signature, frame, border, vignette, perspective, isometric, 3/4 view, side view, flat frontal portrait, standing full body, multiple characters, realistic human face, white background gradient, noise, dithered speckles, extra limbs, extra arms, extra legs, floating, weapon, long hair",
+  "workflow": "txt2img-qwen-image-2512-v1.json",
+  "reason": "55151：后脑青色脊条清晰、能量球与尖刺对称",
+  "metrics": {
+   "fg_px": 146150,
+   "bbox_w": 467,
+   "bbox_h": 491,
+   "cx": 256.5,
+   "cy": 250.5,
+   "border_touch": 0,
+   "mean_luma": 56.0
+  }
+ },
+ "merchant_front": {
+  "seed": 55061,
+  "source": "it009b3-merchant_front-s55061_00001_.png",
+  "evidence_file": "docs/evidence/art/IT-009-dinggao/merchant_front.png",
+  "prompt": "Pixel Art, pixel art game sprite, top-down 90 degree view from directly above, chibi 2-head-tall proportions, visible top of the head and shoulder line, feet only tiny toes peeking below, isolated on plain white background, centered, single character, bold blocky shapes, crisp hard pixels, no gradients, no text, no letters, hooded cyberpunk merchant facing toward the bottom of the image, dark purple hood #3a1f6e with violet #583496 highlights, a dark face window with two glowing neon cyan #00f0ff eyes, a cyan #00f0ff scarf strip running down the purple robe, two small sleeves, two stacks of glowing gold #ffe14d coins held in both hands with bright gold #fff5b4 highlights, glowing neon cyan #00f0ff 1 px outline with dark cyan #00788c outer glow, cold white #e8f6ff glint",
+  "negative": "photorealistic, realistic, 3d render, plastic, blurry, low quality, anti-aliasing, text, letters, numbers, watermark, logo, signature, frame, border, vignette, perspective, isometric, 3/4 view, side view, flat frontal portrait, standing full body, multiple characters, realistic human face, white background gradient, noise, dithered speckles, extra limbs, extra arms, extra legs, floating, weapon, long hair",
+  "workflow": "txt2img-qwen-image-2512-v1.json",
+  "reason": "55061：青色双眼与围巾清晰、双手金币堆对称、兜帽轮廓干净",
+  "metrics": {
+   "fg_px": 146006,
+   "bbox_w": 380,
+   "bbox_h": 493,
+   "cx": 256.0,
+   "cy": 253.5,
+   "border_touch": 0,
+   "mean_luma": 53.9
+  }
+ },
+ "merchant_back": {
+  "seed": 55161,
+  "source": "it009b3-merchant_back-s55161_00001_.png",
+  "evidence_file": "docs/evidence/art/IT-009-dinggao/merchant_back.png",
+  "prompt": "Pixel Art, pixel art game sprite, top-down 90 degree view from directly above, chibi 2-head-tall proportions, visible top of the head and shoulder line, feet only tiny toes peeking below, isolated on plain white background, centered, single character, bold blocky shapes, crisp hard pixels, no gradients, no text, no letters, hooded cyberpunk merchant seen from behind facing away toward the top of the image, back of the dark purple hood #3a1f6e with violet #583496 highlights, no face, a cyan #00f0ff scarf strip running down the back of the purple robe, two small sleeves, two stacks of glowing gold #ffe14d coins held in both hands with bright gold #fff5b4 highlights, glowing neon cyan #00f0ff 1 px outline with dark cyan #00788c outer glow",
+  "negative": "photorealistic, realistic, 3d render, plastic, blurry, low quality, anti-aliasing, text, letters, numbers, watermark, logo, signature, frame, border, vignette, perspective, isometric, 3/4 view, side view, flat frontal portrait, standing full body, multiple characters, realistic human face, white background gradient, noise, dithered speckles, extra limbs, extra arms, extra legs, floating, weapon, long hair",
+  "workflow": "txt2img-qwen-image-2512-v1.json",
+  "reason": "55161：纯背面无面部、青色围巾竖带与双手金币对称（55162/55163 深底失败，55164 露脸）",
+  "metrics": {
+   "fg_px": 137512,
+   "bbox_w": 433,
+   "bbox_h": 491,
+   "cx": 260.5,
+   "cy": 253.5,
+   "border_touch": 0,
+   "mean_luma": 64.3
+  }
+ }
+}

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """IT-003 scene round 2: street props — 6 rooftop buildings + 12 cars (6 styles, right + left).
+历史（IT-009 起出图主路线为 Qwen-Image 2512 + 后处理，见 art/ART.md 4.0.0 §6 / build_props_street_qwen.py）
 
 Generates 18 PNGs into client/Art/Sprites/Props/ (top-down 90deg, transparent RGBA, binary alpha):
   buildings (body at canvas top-left (0, 0), canvas = body + 8 px transparent right/bottom safety margin;

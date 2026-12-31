@@ -21,6 +21,7 @@ Judgement lines: floor_ok, wall_ok, decor_ok, neon_ok, brightness_ok (1 = pass, 
 Read-only: never writes any file.
 """
 import sys
+from collections import deque
 from pathlib import Path
 
 import numpy as np
@@ -36,6 +37,27 @@ NEON_PCT_MAX = 20.0
 NEON_CHANNEL = 200
 MIN_COLORS = 8
 MAX_COLORS = 24
+
+# IT-009 S4-A: subway noise / dark-base checks (S2 decisions; subway tiles only, street tiles deprecated)
+T3_ISOLATED_MAX = 2        # isolated neon clusters (8-connected, <= 2 px) per tile
+T4_CLUSTERS_MAX = 6        # total neon clusters (8-connected) per tile
+T5_P90_MAX = 20.0          # 4-neighbour opaque luminance difference p90
+T6B_DARK4_MIN_PCT = 70.0   # dark four colours share of opaque pixels (floor tiles)
+T6B_MIDPURPLE_MAX_PCT = 30.0  # mid-bright purple #5c2a8f share (floor tiles)
+DARK4_RGB = (
+    (0x0B, 0x0B, 0x1A),
+    (0x1B, 0x14, 0x40),
+    (0x2A, 0x1D, 0x5A),
+    (0x3A, 0x1F, 0x6E),
+)
+MIDPURPLE_RGB = (0x5C, 0x2A, 0x8F)
+SUBWAY_TILES = (
+    "tile_subway_floor_01.png",
+    "tile_subway_floor_02.png",
+    "tile_subway_wall_01.png",
+    "tile_subway_decor_01.png",
+    "tile_subway_decor_02.png",
+)
 
 FLOOR_TILES = (
     "tile_subway_floor_01.png",
@@ -95,6 +117,97 @@ def seamless(arr):
     return bool(arr.shape == (32, 32, 4)
                 and np.array_equal(arr[:, 31, :], arr[:, 0, :])
                 and np.array_equal(arr[31, :, :], arr[0, :, :]))
+
+
+def neon_cluster_sizes(mask):
+    """8-connected component sizes of a boolean mask, largest first."""
+    h, w = mask.shape
+    seen = np.zeros_like(mask, dtype=bool)
+    out = []
+    for y in range(h):
+        for x in range(w):
+            if mask[y, x] and not seen[y, x]:
+                q = deque([(y, x)])
+                seen[y, x] = True
+                size = 0
+                while q:
+                    cy, cx = q.popleft()
+                    size += 1
+                    for dy in (-1, 0, 1):
+                        for dx in (-1, 0, 1):
+                            ny, nx = cy + dy, cx + dx
+                            if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not seen[ny, nx]:
+                                seen[ny, nx] = True
+                                q.append((ny, nx))
+                out.append(size)
+    return sorted(out, reverse=True)
+
+
+def neighbor_lum_p90(arr):
+    """p90 of absolute luminance differences over 4-neighbour opaque pixel pairs."""
+    opaque = arr[:, :, 3] == 255
+    rgb = arr[:, :, :3].astype(np.float64) / 255.0
+    lin = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    lum = 255.0 * (0.2126 * lin[:, :, 0] + 0.7152 * lin[:, :, 1] + 0.0722 * lin[:, :, 2])
+    diffs = []
+    h, w = opaque.shape
+    for y in range(h):
+        for x in range(w):
+            if not opaque[y, x]:
+                continue
+            if x + 1 < w and opaque[y, x + 1]:
+                diffs.append(abs(lum[y, x] - lum[y, x + 1]))
+            if y + 1 < h and opaque[y + 1, x]:
+                diffs.append(abs(lum[y, x] - lum[y + 1, x]))
+    if not diffs:
+        return 0.0
+    return float(np.percentile(diffs, 90))
+
+
+def exact_color_px(arr, rgb):
+    opaque = arr[:, :, 3] == 255
+    return int((((arr[:, :, :3] == np.array(rgb, dtype=np.uint8)).all(axis=2)) & opaque).sum())
+
+
+def check_noise_and_dark_base():
+    print("-- subway noise / dark base (T3 isolated neon clusters <=%d px <=%d/tile; T4 neon clusters <=%d/tile; "
+          "T5 4-neighbour luminance diff p90 <=%.1f; T6-B dark four colours >=%.1f%% and mid purple #5c2a8f "
+          "<=%.1f%% on floor tiles) --"
+          % (T3_ISOLATED_MAX, T3_ISOLATED_MAX, T4_CLUSTERS_MAX, T5_P90_MAX,
+             T6B_DARK4_MIN_PCT, T6B_MIDPURPLE_MAX_PCT))
+    noise_ok = True
+    dark_base_ok = True
+    for name in SUBWAY_TILES:
+        arr, mode = load_tile(name)
+        if arr is None:
+            print("noise  %-24s MISSING -> FAIL" % name)
+            noise_ok = False
+            dark_base_ok = False
+            continue
+        opaque = arr[:, :, 3] == 255
+        neon_mask = (arr[:, :, :3].max(axis=2) >= NEON_CHANNEL) & opaque
+        clusters = neon_cluster_sizes(neon_mask)
+        isolated = sum(1 for s in clusters if s <= 2)
+        p90 = neighbor_lum_p90(arr)
+        t3_ok = isolated <= T3_ISOLATED_MAX
+        t4_ok = len(clusters) <= T4_CLUSTERS_MAX
+        t5_ok = p90 <= T5_P90_MAX
+        tile_ok = bool(t3_ok and t4_ok and t5_ok)
+        noise_ok = noise_ok and tile_ok
+        print("noise  %-24s clusters=%2d isolated<=2=%2d p90=%5.2f -> T3=%s T4=%s T5=%s"
+              % (name, len(clusters), isolated, p90,
+                 "OK" if t3_ok else "FAIL", "OK" if t4_ok else "FAIL", "OK" if t5_ok else "FAIL"))
+        if name in FLOOR_TILES:
+            n = int(opaque.sum())
+            dark4 = sum(exact_color_px(arr, c) for c in DARK4_RGB)
+            midpurple = exact_color_px(arr, MIDPURPLE_RGB)
+            dark_pct = dark4 * 100.0 / n if n else 0.0
+            mid_pct = midpurple * 100.0 / n if n else 0.0
+            t6_ok = bool(dark_pct >= T6B_DARK4_MIN_PCT and mid_pct <= T6B_MIDPURPLE_MAX_PCT)
+            dark_base_ok = dark_base_ok and t6_ok
+            print("dark   %-24s dark4=%4d/%4d=%5.1f%% mid_purple=%5.1f%% -> %s"
+                  % (name, dark4, n, dark_pct, mid_pct, "OK" if t6_ok else "FAIL"))
+    return noise_ok, dark_base_ok
 
 
 def main():
@@ -185,7 +298,11 @@ def main():
     print("decor_ok= %d" % int(decor_ok_all))
     print("neon_ok= %d" % int(neon_ok_all))
     print("brightness_ok= %d" % int(brightness_ok))
-    return 0 if brightness_ok else 1
+
+    noise_ok, dark_base_ok = check_noise_and_dark_base()
+    print("noise_ok= %d" % int(noise_ok))
+    print("dark_base_ok= %d" % int(dark_base_ok))
+    return 0 if (brightness_ok and noise_ok and dark_base_ok) else 1
 
 
 if __name__ == "__main__":

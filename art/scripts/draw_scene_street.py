@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """IT-003 scene round 2: street base scene generator (procedural PIL, 960x540, top-down 90deg).
+历史（IT-009 起出图主路线为 Qwen-Image 2512 + 后处理，见 art/ART.md 4.0.0 §6 / build_scene_street_qwen.py）
 
 Generates:
   client/Art/Sprites/Scenes/scene_street_01.png   960x540 RGBA (alpha all 255), A "clean night city" BASE scene

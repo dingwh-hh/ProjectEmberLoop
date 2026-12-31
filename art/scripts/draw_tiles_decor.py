@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """IT-002 A2 / IT-003 S4-A / S6 rework A: top-down (90deg) subway decor tiles re-draw (32x32, PIL).
+历史（IT-009 起出图主路线为 Qwen-Image 2512 + 后处理，见 art/ART.md 4.0.0 §6 / build_tiles_subway_qwen.py）
 
 Re-generates the 2 subway decor tiles in place (same name / path):
   client/Art/Sprites/Tiles/tile_subway_decor_01.png  fare gate / turnstile (top view)

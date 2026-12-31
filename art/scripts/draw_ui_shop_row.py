@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """IT-003 S6 rework: shop item row bar (ui_shop_row.png, 128x16).
+历史（IT-009 起出图主路线为 Qwen-Image 2512 + 后处理，见 art/ART.md 4.0.0 §6 / build_ui_qwen.py）
 
 Spec: art/ART.md 3.2.0 §4.2 / §3 / §9, docs/design/roguelike-assets.md 0.7.0
 §9.2 / §9.3.4. New style (replaces old thick yellow-frame bar):

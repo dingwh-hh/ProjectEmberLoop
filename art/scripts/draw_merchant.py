@@ -8,7 +8,7 @@
   merchant_idle_01.png（旧固定名 / 第 1 帧）
   merchant_idle_02.png、merchant_idle_03.png、merchant_idle_04.png
 帧节奏：4 帧 x 300 ms = 1.2 s 循环（01 -> 02 -> 03 -> 04 -> 01），俯视默认朝 S，
-脚底中心枢轴 (32, 52)，脚底阴影椭圆 28x8（x∈[18,46)、y∈[48,56)），4 帧共用枢轴与调色板。
+脚底中心枢轴 (32, 52)，脚底阴影椭圆 (20,48)-(43,54)（外圈 #161d2b / 内芯 #10151d，与主角 / 常规敌人同口径），4 帧共用枢轴与调色板。
 
 用法（仓库根执行）：
   python art/scripts/draw_merchant.py              # 生成 4 张 png（确定性，重跑 md5 一致）
@@ -26,14 +26,16 @@ ROOT = Path(__file__).resolve().parents[2]
 SPRITES = ROOT / "client" / "Art" / "Sprites"
 SIZE = 64
 PIVOT = (32, 52)
-SHADOW = (18, 48, 45, 55)          # 28x8 椭圆：x∈[18,46)、y∈[48,56)
+SHADOW = (20, 48, 43, 54)          # 与主角 / 常规敌人同口径：闭区间 (20,48)-(43,54)，中心 (32,52)
 BODY_Y = (8, 52)                   # 主体垂直范围 y∈[8,52)
 
 # ---------------------------------------------------------------------------
 # 调色板（art/ART.md §4.1 霓虹色板 + 暗一档 / 亮一档；与旧商人造型同色系：青主发光 + 金辅色）
 # ---------------------------------------------------------------------------
-DEEP = (11, 11, 26)        # #0b0b1a 深底 / 脚底阴影 / 面部暗窗
-DARK = (27, 20, 64)        # #1b1440 暗部蓝紫 / 阴影内圈
+DEEP = (11, 11, 26)        # #0b0b1a 深底 / 面部暗窗
+DARK = (27, 20, 64)        # #1b1440 暗部蓝紫 / 袍摆暗部
+SHADOW_OUT = (22, 29, 43)  # #161d2b 脚底阴影外圈（与主角 / 常规敌人同源，ART.md §2.3）
+SHADOW_IN = (16, 21, 29)   # #10151d 脚底阴影内芯（与主角 / 常规敌人同源，ART.md §2.3）
 MID = (58, 31, 110)        # #3a1f6e 中间调紫（兜帽 / 长袍）
 MIDL = (88, 52, 150)       # #583496 紫高光（兜帽高光 / 虹膜）
 CYAN = (0, 240, 255)       # #00f0ff 霓虹青（主发光）
@@ -44,7 +46,7 @@ GOLDD = (170, 130, 20)     # 金暗一档
 GOLDL = (255, 245, 180)    # #fff5b4 金亮一档（金币高光）
 WHITE = (232, 246, 255)    # #e8f6ff 冷白高光（眼部反光）
 
-PALETTE = (DEEP, DARK, MID, MIDL, CYAN, CYAND, CYANL, GOLD, GOLDD, GOLDL, WHITE)
+PALETTE = (DEEP, DARK, MID, MIDL, CYAN, CYAND, CYANL, GOLD, GOLDD, GOLDL, WHITE, SHADOW_OUT, SHADOW_IN)
 FRAMES = 4
 OUT_NAMES = [f"merchant_idle_{n:02d}.png" for n in range(1, FRAMES + 1)]
 
@@ -82,8 +84,8 @@ def compose(body, shadow_box, glow_bright, glow_dark):
     shadow = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     ds = ImageDraw.Draw(shadow)
     x0, y0, x1, y1 = shadow_box
-    ds.ellipse(shadow_box, fill=(*DARK, 255))            # 1px #1b1440 内圈
-    ds.ellipse((x0 + 1, y0 + 1, x1 - 1, y1 - 1), fill=(*DEEP, 255))
+    ds.ellipse(shadow_box, fill=(*SHADOW_OUT, 255))      # 1px 外圈 #161d2b
+    ds.ellipse((x0 + 1, y0 + 1, x1 - 1, y1 - 1), fill=(*SHADOW_IN, 255))  # 内芯 #10151d
     sarr = np.array(shadow)
     sm = sarr[..., 3] == 255
     out[sm & ~bm] = sarr[sm & ~bm]                        # 阴影不被发光覆盖
@@ -199,8 +201,8 @@ def _shadow_ref():
     im = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     dr = ImageDraw.Draw(im)
     x0, y0, x1, y1 = SHADOW
-    dr.ellipse(SHADOW, fill=(*DARK, 255))
-    dr.ellipse((x0 + 1, y0 + 1, x1 - 1, y1 - 1), fill=(*DEEP, 255))
+    dr.ellipse(SHADOW, fill=(*SHADOW_OUT, 255))
+    dr.ellipse((x0 + 1, y0 + 1, x1 - 1, y1 - 1), fill=(*SHADOW_IN, 255))
     return np.array(im)
 
 
