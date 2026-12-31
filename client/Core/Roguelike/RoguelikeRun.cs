@@ -60,6 +60,8 @@ public sealed class RoguelikeRun
     private int _spawnIndex;
     private int _spawnedCount;
     private PendingSkillChoice? _activeChoice;
+    private RoomLayout _layout = null!;
+    private IReadOnlyList<RoomPoint> _lastSummonPoints = Array.Empty<RoomPoint>();
 
     public RoguelikeRun(RoguelikeConfig config, CombatConfig combat, int seed)
     {
@@ -137,6 +139,15 @@ public sealed class RoguelikeRun
 
     /// <summary>Enemy bullets produced by boss fan / ring attacks (RG-25); never mixed with player Bullets.</summary>
     public IReadOnlyList<EnemyProjectile> EnemyBullets => _enemyBullets;
+
+    /// <summary>Deterministic obstacle layout of the current room (design 4.11.1): walls, buildings, cars.</summary>
+    public RoomLayout Layout => _layout;
+
+    /// <summary>Obstacles of the current room in fixed order (4 wall bands -> 6 buildings -> 6 cars -> 2 traffic lights).</summary>
+    public IReadOnlyList<Obstacle> Obstacles => _layout.Obstacles;
+
+    /// <summary>Landing points actually used by the most recent boss summon release (presentation markers).</summary>
+    public IReadOnlyList<RoomPoint> LastSummonPoints => _lastSummonPoints;
 
     public IReadOnlyDictionary<string, int> SkillStacks => _skillStacks;
 
@@ -400,6 +411,15 @@ public sealed class RoguelikeRun
 
     public string StateHash()
     {
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(StateHashPayload())));
+    }
+
+    /// <summary>
+    /// Canonical state string hashed by <see cref="StateHash"/>. Ends with the obstacle field
+    /// <c>;obstacles=&lt;count&gt;:&lt;layoutHash8&gt;</c> (design 4.11.4).
+    /// </summary>
+    public string StateHashPayload()
+    {
         var ci = CultureInfo.InvariantCulture;
         var sb = new StringBuilder(512);
         sb.Append("seed=").Append(_seed.ToString(ci))
@@ -491,8 +511,9 @@ public sealed class RoguelikeRun
                 .Append(',').Append(bullet.Damage.ToString(ci));
         }
 
-        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()));
-        return Convert.ToHexString(hash);
+        sb.Append(";obstacles=").Append(_layout.Obstacles.Count.ToString(ci))
+            .Append(':').Append(_layout.LayoutHash8);
+        return sb.ToString();
     }
 
     // ---------- reset / room entry ----------
@@ -543,6 +564,9 @@ public sealed class RoguelikeRun
     {
         var chapter = _config.Chapters[_chapterIndex];
         _room = _roomsById[chapter.RoomIds[_roomIndex]];
+        string theme = _chapterIndex == 0 ? RoomLayout.ThemeStreet : RoomLayout.ThemeSubway;
+        _layout = RoomLayout.Create(_room.Id, theme, _config.Merchant.X, _config.Merchant.Y, _room.BuffPoints);
+        _lastSummonPoints = Array.Empty<RoomPoint>();
         _enemies.Clear();
         _bullets.Clear();
         _enemyBullets.Clear();
@@ -612,7 +636,7 @@ public sealed class RoguelikeRun
         }
 
         int interval = _room.SpawnIntervalMs;
-        if (interval <= 0 || _room.EnemyPool.Count == 0)
+        if (interval <= 0 || _room.EnemyPool.Count == 0 || _layout.SpawnPoints.Count == 0)
         {
             return;
         }
@@ -621,27 +645,14 @@ public sealed class RoguelikeRun
         while (_spawnTimerMs >= interval && _spawnedCount < _room.EnemyCount)
         {
             _spawnTimerMs -= interval;
-            string id = _room.EnemyPool[_spawnIndex % _room.EnemyPool.Count];
+            // Preset spawn points in order, cycling when enemyCount exceeds the point count; no RNG (4.11.3).
+            int index = _spawnIndex;
+            string id = _room.EnemyPool[index % _room.EnemyPool.Count];
+            var point = _layout.SpawnPoints[index % _layout.SpawnPoints.Count];
             _spawnIndex++;
-            var (x, y) = NextEdgePoint();
-            SpawnEnemy(id, x, y);
+            SpawnEnemy(id, point.X, point.Y);
             _spawnedCount++;
         }
-    }
-
-    private (float X, float Y) NextEdgePoint()
-    {
-        float width = _combat.Map.Width;
-        float height = _combat.Map.Height;
-        uint side = _rng.NextUInt() % 4u;
-        float t = _rng.NextFloat();
-        return side switch
-        {
-            0u => (t * width, 0f),
-            1u => (t * width, height),
-            2u => (0f, t * height),
-            _ => (width, t * height),
-        };
     }
 
     private EnemyState SpawnEnemy(string id, float x, float y, bool isSummon = false)
@@ -673,8 +684,11 @@ public sealed class RoguelikeRun
         float speed = MoveSpeed;
         float dx = moveX * speed * TickSeconds;
         float dy = moveY * speed * TickSeconds;
-        _player.X = Math.Clamp(_player.X + dx, 0f, _combat.Map.Width);
-        _player.Y = Math.Clamp(_player.Y + dy, 0f, _combat.Map.Height);
+        float x = _player.X;
+        float y = _player.Y;
+        _layout.MoveCircle(ref x, ref y, dx, dy, _combat.Player.ContactRadius);
+        _player.X = Math.Clamp(x, 0f, _combat.Map.Width);
+        _player.Y = Math.Clamp(y, 0f, _combat.Map.Height);
     }
 
     private void PickupBuffPoints()
@@ -822,11 +836,18 @@ public sealed class RoguelikeRun
             {
                 var enemy = _enemies[hitIndex];
                 bullet.HitEnemies.Add(enemy);
+                float beforeX = enemy.X;
+                float beforeY = enemy.Y;
                 HurtResult result = EnemyHurt.Apply(enemy, bullet.Damage, bullet.DirX, bullet.DirY);
                 if (result.Applied)
                 {
-                    enemy.X = Math.Clamp(enemy.X, 0f, width);
-                    enemy.Y = Math.Clamp(enemy.Y, 0f, height);
+                    // EX-24: the knockback displacement is re-applied through the same circle move + push-out
+                    // so the enemy stops outside any obstacle instead of ending inside it.
+                    float ex = beforeX;
+                    float ey = beforeY;
+                    _layout.MoveCircle(ref ex, ref ey, enemy.X - beforeX, enemy.Y - beforeY, EnemyRadius(enemy));
+                    enemy.X = Math.Clamp(ex, 0f, width);
+                    enemy.Y = Math.Clamp(ey, 0f, height);
                     _events.Add(new EnemyDamagedEvent(enemy.Id, bullet.Damage, result.HpAfter));
                     if (result.Died)
                     {
@@ -921,12 +942,16 @@ public sealed class RoguelikeRun
             }
 
             float step = MathF.Min(enemy.Speed * TickSeconds, dist);
-            enemy.X += dx / dist * step;
-            enemy.Y += dy / dist * step;
-            enemy.X = Math.Clamp(enemy.X, 0f, _combat.Map.Width);
-            enemy.Y = Math.Clamp(enemy.Y, 0f, _combat.Map.Height);
+            float x = enemy.X;
+            float y = enemy.Y;
+            _layout.MoveCircle(ref x, ref y, dx / dist * step, dy / dist * step, EnemyRadius(enemy));
+            enemy.X = Math.Clamp(x, 0f, _combat.Map.Width);
+            enemy.Y = Math.Clamp(y, 0f, _combat.Map.Height);
         }
     }
+
+    private static float EnemyRadius(EnemyState enemy) =>
+        enemy.IsBoss ? RoomLayout.BossRadius : RoomLayout.RegularRadius;
 
     private void ResolveContact()
     {
@@ -1000,8 +1025,8 @@ public sealed class RoguelikeRun
             return;
         }
 
-        int spawnX = _combat.Map.Width / 2;
-        int spawnY = _combat.Map.Height / 4;
+        int spawnX = (int)RoomLayout.BossEntryX;
+        int spawnY = (int)RoomLayout.BossEntryY;
         var boss = SpawnEnemy(_room.EnemyPool[0], spawnX, spawnY);
         _spawnedCount = 1;
         _spawnIndex = 1;
@@ -1125,21 +1150,25 @@ public sealed class RoguelikeRun
         }
     }
 
-    /// <summary>EX-21: dash along the locked direction; stops at the map boundary immediately.</summary>
+    /// <summary>EX-21 / EX-23: dash along the locked direction; stops at the map boundary or on the first
+    /// obstacle (circle tangent to the body rect) and ends the dash immediately.</summary>
     private void UpdateDash(EnemyState enemy)
     {
         var attack = enemy.BossCurrentAttack;
         int dashSpeed = attack?.DashSpeed ?? 0;
         float step = dashSpeed * TickSeconds;
-        float nx = enemy.X + enemy.BossLockDirX * step;
-        float ny = enemy.Y + enemy.BossLockDirY * step;
         float width = _combat.Map.Width;
         float height = _combat.Map.Height;
+        float nx = enemy.X + enemy.BossLockDirX * step;
+        float ny = enemy.Y + enemy.BossLockDirY * step;
         bool hitBoundary = nx < 0f || nx > width || ny < 0f || ny > height;
-        enemy.X = Math.Clamp(nx, 0f, width);
-        enemy.Y = Math.Clamp(ny, 0f, height);
+        float x = enemy.X;
+        float y = enemy.Y;
+        bool hitObstacle = _layout.MoveCircle(ref x, ref y, enemy.BossLockDirX * step, enemy.BossLockDirY * step, RoomLayout.BossRadius);
+        enemy.X = Math.Clamp(x, 0f, width);
+        enemy.Y = Math.Clamp(y, 0f, height);
         enemy.BossDashRemainingMs = Math.Max(0, enemy.BossDashRemainingMs - TickMs);
-        if (hitBoundary || enemy.BossDashRemainingMs <= 0)
+        if (hitBoundary || hitObstacle || enemy.BossDashRemainingMs <= 0)
         {
             FinishAttack(enemy);
         }
@@ -1224,21 +1253,33 @@ public sealed class RoguelikeRun
         }
     }
 
-    /// <summary>EX-22: alternate left/right 48 px, 96 px, ... around the boss, clamped inside the map.</summary>
+    /// <summary>
+    /// EX-22: alternate left/right 48 px, 96 px, ... around the boss and search outward for the first legal
+    /// landing point (radius 24 circle clear of every obstacle, not already taken by this cast); a summon
+    /// with no legal point on either side is skipped (4.11.3).
+    /// </summary>
     private void SpawnSummons(EnemyState enemy, BossAttackConfig attack)
     {
         int count = attack.SummonCount ?? 0;
         string id = attack.SummonEnemyId ?? string.Empty;
-        float width = _combat.Map.Width;
-        float height = _combat.Map.Height;
-        for (int i = 0; i < count; i++)
+        var points = _layout.FindSummonPoints(enemy.X, enemy.Y, count);
+        _lastSummonPoints = points;
+        for (int i = 0; i < points.Count; i++)
         {
-            int offsetPx = 48 * (i / 2 + 1);
-            float x = i % 2 == 0 ? enemy.X - offsetPx : enemy.X + offsetPx;
-            x = Math.Clamp(x, 0f, width);
-            float y = Math.Clamp(enemy.Y, 0f, height);
-            SpawnEnemy(id, x, y, isSummon: true);
+            SpawnEnemy(id, points[i].X, points[i].Y, isSummon: true);
         }
+    }
+
+    /// <summary>Landing points the current summon telegraph will use (empty unless the boss is telegraphing a summon).</summary>
+    public IReadOnlyList<RoomPoint> PreviewSummonPoints(EnemyState enemy)
+    {
+        ArgumentNullException.ThrowIfNull(enemy);
+        if (enemy.BossCurrentAttack is null || enemy.BossCurrentAttack.Type != "summon")
+        {
+            return Array.Empty<RoomPoint>();
+        }
+
+        return _layout.FindSummonPoints(enemy.X, enemy.Y, enemy.BossCurrentAttack.SummonCount ?? 0);
     }
 
     /// <summary>RG-20 / EX-18: phase 2 triggers on a surviving hit at or below the threshold; lethal hits skip it.</summary>

@@ -1,7 +1,8 @@
 extends Node2D
-## Roguelike scene (docs/design/roguelike-core.md, docs/design/roguelike-assets.md 1.0.0, art/ART.md 3.5.0).
-## Draws the street scene image (Scenes/scene_street_01.png) plus 6 randomized buildings and 6 cars (per-RoomId
-## deterministic layout) or the subway tiled room (ground / decor / walls), the chapter theme door (32 x 64
+## Roguelike scene (docs/design/roguelike-core.md 0.3.7, docs/design/roguelike-assets.md 1.0.1, art/ART.md 3.6.0).
+## Draws the street scene image (Scenes/scene_street_01.png) plus the 6 buildings and 6 cars of Core's per-RoomId
+## obstacle layout (read-only from CombatBridge, same data as the collision layer) or the subway tiled room
+## (ground / decor / walls), the chapter theme door (32 x 64
 ## top-down T1 sliding door at exit.x + 28), the 8-direction animated player, enemies and Boss, the hand
 ## weapon rotating around its grip-block center toward the auto-aim direction, bullets, ground buff points,
 ## the 4-frame merchant idle animation, the 12 UI textures (HUD / Boss bar / level-up three-choice / merchant /
@@ -50,14 +51,6 @@ const PROP_BUILDING_PATHS := [
 	"res://Art/Sprites/Props/prop_street_building_05.png",
 	"res://Art/Sprites/Props/prop_street_building_06.png",
 ]
-const PROP_BUILDING_SIZES := [
-	Vector2(72.0, 72.0),
-	Vector2(72.0, 104.0),
-	Vector2(104.0, 72.0),
-	Vector2(72.0, 72.0),
-	Vector2(72.0, 72.0),
-	Vector2(104.0, 104.0),
-]
 const PROP_CAR_PATHS := [
 	"res://Art/Sprites/Props/prop_street_car_01.png",
 	"res://Art/Sprites/Props/prop_street_car_02.png",
@@ -74,7 +67,6 @@ const PROP_CAR_LEFT_PATHS := [
 	"res://Art/Sprites/Props/prop_street_car_05_left.png",
 	"res://Art/Sprites/Props/prop_street_car_06_left.png",
 ]
-const PROP_CAR_SIZE := Vector2(72.0, 40.0)
 const MERCHANT_IDLE_PATH := "res://Art/Sprites/merchant_idle_%02d.png"
 const MERCHANT_IDLE_FALLBACK_PATH := "res://Art/Sprites/merchant_idle_01.png"
 
@@ -182,7 +174,6 @@ const BOSS_FAN_WARN_RADIUS := 240.0
 const BOSS_RING_WARN_RADIUS := 240.0
 const BOSS_DASH_WARN_HALF_WIDTH := 18.0
 const BOSS_SUMMON_MARKER_RADIUS := 12.0
-const BOSS_SUMMON_SPACING := 48.0
 const ENEMY_BULLET_RADIUS := 5.0
 const ENEMY_BULLET_COLOR := Color8(255, 59, 92)
 const ENEMY_BULLET_OUTLINE := Color(0.18, 0.05, 0.08)
@@ -744,131 +735,40 @@ func _draw_tile(theme: String, kind: String, col: int, row: int) -> void:
 	else:
 		draw_rect(rect, _tile_fallback_color(kind))
 
-# Deterministic per-RoomId street prop layout (art/ART.md 3.4.0 §4.3): rebuilt whenever RoomId changes.
+# Street prop list read from Core's obstacle layout (docs/design/roguelike-core.md 4.11.1, same data as the
+# collision layer): this layer only maps kind / type index / facing to textures and caches per RoomId.
+# Wall bands are part of the layout but not drawn as props; traffic lights are baked into scene_street_01.png
+# so "traffic_light" is skipped here too (never fall through to a car texture); subway rooms have wall bands only.
 func _ensure_street_props() -> void:
 	var room_id := str(_bridge.call("RoomId"))
 	var key := "%d:%s" % [int(_bridge.call("ChapterIndex")), room_id]
 	if key == _scene_props_key:
 		return
 	_scene_props_key = key
-	_layout_street_props(room_id)
-
-func _layout_street_props(room_id: String) -> void:
 	_scene_props.clear()
-	var blocked: Array = [
-		Rect2(
-			Vector2(float(_bridge.call("MerchantX")) - 48.0, float(_bridge.call("MerchantY")) - 48.0),
-			Vector2(96.0, 96.0)),
-	]
-	for i in int(_bridge.call("BuffPointCount")):
-		var bp := Vector2(float(_bridge.call("BuffPointX", i)), float(_bridge.call("BuffPointY", i)))
-		blocked.append(Rect2(bp - Vector2(16.0, 16.0), Vector2(32.0, 32.0)))
-	# Buildings: 6 pieces (types 01-06 once each), x in [40, 876] (never over the exit / door zone x >= 876),
-	# top y in [44, 64], gaps >= 12 px, bottom + shadow <= 195; clear of the merchant and buff points.
-	var building_order: Array = []
-	for i in 6:
-		building_order.append([_stable_hash(room_id + ":building_order", i), i])
-	building_order.sort_custom(_prop_entry_less)
-	var min_total := 12.0 * 5.0
-	for entry in building_order:
-		var size: Vector2 = PROP_BUILDING_SIZES[int(entry[1])]
-		min_total += size.x
-	var slack := maxf(0.0, 876.0 - 40.0 - min_total)
-	var building_done := false
-	for attempt in 16:
-		var cursor := 40.0
-		var remaining := slack
-		if remaining > 0.0:
-			var lead := float(_stable_hash(room_id + ":building_lead", attempt) % int(remaining + 1.0))
-			cursor += lead
-			remaining -= lead
-		var placed: Array = []
-		var valid := true
-		for k in 6:
-			var type_idx := int(building_order[k][1])
-			var size: Vector2 = PROP_BUILDING_SIZES[type_idx]
-			if k > 0:
-				var extra := 0.0
-				if remaining > 0.0:
-					extra = float(_stable_hash(room_id + ":building_gap", attempt, k) % int(remaining + 1.0))
-					remaining -= extra
-				cursor += 12.0 + extra
-			var top_y := 44.0 + float(_stable_hash(room_id + ":building_y", attempt, type_idx) % 21)
-			var rect := Rect2(cursor, top_y, size.x, size.y)
-			if _rect_blocked(rect, blocked):
-				valid = false
-				break
-			placed.append({"path": PROP_BUILDING_PATHS[type_idx], "rect": rect})
-			cursor += size.x
-		if valid:
-			_scene_props.append_array(placed)
-			building_done = true
-			break
-	if not building_done:
-		# Deterministic fallback when every randomized layout collides: pack left-to-right and skip colliding ones.
-		var cursor := 40.0
-		for k in 6:
-			var type_idx := int(building_order[k][1])
-			var size: Vector2 = PROP_BUILDING_SIZES[type_idx]
-			var top_y := 44.0 + float(_stable_hash(room_id + ":building_y", 99, type_idx) % 21)
-			var rect := Rect2(cursor, top_y, size.x, size.y)
-			if cursor + size.x <= 876.0 and not _rect_blocked(rect, blocked):
-				_scene_props.append({"path": PROP_BUILDING_PATHS[type_idx], "rect": rect})
-			cursor += size.x + 12.0
-	# Cars: 6 pieces (types 01-06 once each, random order); anchor x in [72, 648] (right edge <= 720),
-	# y in [208, 368] (bottom <= 420); non-overlapping; clear of the crosswalk (x 788..852), the stop line /
-	# traffic light / door zone (x >= 740), the merchant and buff points; facing left or right per hash.
-	var car_blocked: Array = blocked.duplicate()
-	car_blocked.append(Rect2(788.0, 0.0, 64.0, 540.0))
-	var car_cells: Array = []
-	for row in 5:
-		for col in 9:
-			var x := 72.0 + float(col) * PROP_CAR_SIZE.x
-			var y := 208.0 + float(row) * PROP_CAR_SIZE.y
-			if x + PROP_CAR_SIZE.x > 740.0:
+	var count := int(_bridge.call("ObstacleCount"))
+	for i in count:
+		var kind := str(_bridge.call("ObstacleKind", i))
+		var type_idx := int(_bridge.call("ObstacleTypeIndex", i))
+		var path := ""
+		if kind == "traffic_light":
+			continue
+		if kind == "building":
+			if type_idx < 0 or type_idx >= PROP_BUILDING_PATHS.size():
 				continue
-			var rect := Rect2(x, y, PROP_CAR_SIZE.x, PROP_CAR_SIZE.y)
-			if _rect_blocked(rect, car_blocked):
+			path = PROP_BUILDING_PATHS[type_idx]
+		elif kind == "car":
+			if type_idx < 0 or type_idx >= PROP_CAR_PATHS.size():
 				continue
-			car_cells.append([_stable_hash(room_id + ":car_cell", col, row), col, row])
-	car_cells.sort_custom(_prop_cell_less)
-	var car_order: Array = []
-	for i in 6:
-		car_order.append([_stable_hash(room_id + ":car_order", i), i])
-	car_order.sort_custom(_prop_entry_less)
-	var cell_index := 0
-	for entry in car_order:
-		if cell_index >= car_cells.size():
-			break
-		var cell: Array = car_cells[cell_index]
-		cell_index += 1
-		var type_idx := int(entry[1])
+			path = PROP_CAR_LEFT_PATHS[type_idx] if int(_bridge.call("ObstacleFacing", i)) == 1 else PROP_CAR_PATHS[type_idx]
+		else:
+			continue
 		var rect := Rect2(
-			72.0 + float(int(cell[1])) * PROP_CAR_SIZE.x,
-			208.0 + float(int(cell[2])) * PROP_CAR_SIZE.y,
-			PROP_CAR_SIZE.x,
-			PROP_CAR_SIZE.y)
-		var facing_left := (_stable_hash(room_id + ":car_dir", type_idx) % 2) == 1
-		var path: String = PROP_CAR_LEFT_PATHS[type_idx] if facing_left else PROP_CAR_PATHS[type_idx]
+			float(_bridge.call("ObstacleDrawX", i)),
+			float(_bridge.call("ObstacleDrawY", i)),
+			float(_bridge.call("ObstacleDrawWidth", i)),
+			float(_bridge.call("ObstacleDrawHeight", i)))
 		_scene_props.append({"path": path, "rect": rect})
-
-func _rect_blocked(rect: Rect2, blocked: Array) -> bool:
-	for block in blocked:
-		if rect.intersects(block):
-			return true
-	return false
-
-func _prop_entry_less(a: Array, b: Array) -> bool:
-	if int(a[0]) != int(b[0]):
-		return int(a[0]) < int(b[0])
-	return int(a[1]) < int(b[1])
-
-func _prop_cell_less(a: Array, b: Array) -> bool:
-	if int(a[0]) != int(b[0]):
-		return int(a[0]) < int(b[0])
-	if int(a[1]) != int(b[1]):
-		return int(a[1]) < int(b[1])
-	return int(a[2]) < int(b[2])
 
 func _draw_scene(theme: String, map_size: Vector2) -> void:
 	# Street theme (art/ART.md 3.4.0 §4.3): base 960 x 540 scene image, then 6 buildings and 6 cars above it.
@@ -1021,7 +921,7 @@ func _draw_boss_telegraphs(map_size: Vector2) -> void:
 		"dash":
 			_draw_dash_telegraph(boss_pos, boss_index, map_size)
 		"summon":
-			_draw_summon_telegraph(boss_pos, boss_index, map_size)
+			_draw_summon_telegraph(boss_index)
 
 func _draw_fan_telegraph(boss_pos: Vector2, index: int) -> void:
 	var dir := Vector2(float(_bridge.call("EnemyBossLockDirX", index)), float(_bridge.call("EnemyBossLockDirY", index)))
@@ -1047,8 +947,10 @@ func _draw_ring_telegraph(boss_pos: Vector2) -> void:
 	draw_circle(boss_pos, BOSS_RING_WARN_RADIUS, BOSS_TELEGRAPH_FILL)
 	draw_arc(boss_pos, BOSS_RING_WARN_RADIUS, 0.0, TAU, 48, BOSS_TELEGRAPH_LINE, 2.0)
 
-# Dash corridor: length = min(dashSpeed x dashDurationMs, distance to the map edge along the locked
-# direction); the corridor polygon is clipped to the map rectangle and rebuilt from the current Boss position.
+# Dash corridor: length = min(dashSpeed x dashDurationMs, distance to the map edge, distance to the first
+# obstacle body along the locked direction) from Core (docs/design/roguelike-core.md 4.10.7 / 4.11.2, same
+# obstacles as the collision layer); the corridor polygon is clipped to the map rectangle and rebuilt from
+# the current Boss position every frame.
 func _draw_dash_telegraph(boss_pos: Vector2, index: int, map_size: Vector2) -> void:
 	var dir := Vector2(float(_bridge.call("EnemyBossLockDirX", index)), float(_bridge.call("EnemyBossLockDirY", index)))
 	if dir.length_squared() <= 0.000001:
@@ -1057,8 +959,7 @@ func _draw_dash_telegraph(boss_pos: Vector2, index: int, map_size: Vector2) -> v
 	var dash_speed := float(int(_bridge.call("EnemyBossAttackDashSpeed", index)))
 	var dash_duration := float(int(_bridge.call("EnemyBossAttackDashDurationMs", index)))
 	var cfg_length := dash_speed * dash_duration / 1000.0
-	var boundary_length := _distance_to_map_boundary(boss_pos, dir, map_size)
-	var length := minf(cfg_length, boundary_length)
+	var length := float(_bridge.call("EnemyBossDashCorridorLength", index, cfg_length))
 	if length <= 0.0:
 		return
 	var perp := Vector2(-dir.y, dir.x) * BOSS_DASH_WARN_HALF_WIDTH
@@ -1071,18 +972,6 @@ func _draw_dash_telegraph(boss_pos: Vector2, index: int, map_size: Vector2) -> v
 	for i in poly.size():
 		draw_line(poly[i], poly[(i + 1) % poly.size()], BOSS_TELEGRAPH_LINE, 2.0)
 	draw_line(boss_pos, end_pos, BOSS_TELEGRAPH_LINE, 1.0)
-
-func _distance_to_map_boundary(origin: Vector2, dir: Vector2, map_size: Vector2) -> float:
-	var best := INF
-	if dir.x > 0.000001:
-		best = minf(best, (map_size.x - origin.x) / dir.x)
-	elif dir.x < -0.000001:
-		best = minf(best, (0.0 - origin.x) / dir.x)
-	if dir.y > 0.000001:
-		best = minf(best, (map_size.y - origin.y) / dir.y)
-	elif dir.y < -0.000001:
-		best = minf(best, (0.0 - origin.y) / dir.y)
-	return maxf(best, 0.0)
 
 func _clip_polygon_to_map(poly: PackedVector2Array, map_size: Vector2) -> PackedVector2Array:
 	var out := _clip_polygon_axis(poly, 0, 0.0, true)
@@ -1113,12 +1002,14 @@ func _clip_polygon_axis(poly: PackedVector2Array, axis: int, boundary: float, ke
 		prev_inside = inside
 	return out
 
-func _draw_summon_telegraph(boss_pos: Vector2, index: int, map_size: Vector2) -> void:
-	var summon_count := int(_bridge.call("EnemyBossAttackSummonCount", index))
-	for i in summon_count:
-		var offset_px := BOSS_SUMMON_SPACING * float(i / 2 + 1)
-		var x := boss_pos.x - offset_px if i % 2 == 0 else boss_pos.x + offset_px
-		var marker := Vector2(clampf(x, 0.0, map_size.x), clampf(boss_pos.y, 0.0, map_size.y))
+# Summon markers read the legal landing points from Core (docs/design/roguelike-core.md 4.11.3): the bridge
+# previews the same FindSummonPoints result the release will spawn; skipped summons draw nothing.
+func _draw_summon_telegraph(index: int) -> void:
+	var point_count := int(_bridge.call("EnemyBossSummonPointCount", index))
+	for i in point_count:
+		var marker := Vector2(
+			float(_bridge.call("EnemyBossSummonPointX", index, i)),
+			float(_bridge.call("EnemyBossSummonPointY", index, i)))
 		draw_circle(marker, BOSS_SUMMON_MARKER_RADIUS, BOSS_TELEGRAPH_FILL)
 		draw_arc(marker, BOSS_SUMMON_MARKER_RADIUS, 0.0, TAU, 16, BOSS_TELEGRAPH_LINE, 2.0)
 

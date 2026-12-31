@@ -5,8 +5,8 @@
 范围：俯视角 2D 肉鸽射击玩法的核心循环、房间制关卡与 Chapter 结构、章末 Boss 战（Boss 房与 Boss 敌人）、经验 / 升级 / 三选一技能、技能池、地面 buff 点、金币与商人（买武器 / 升级武器）、武器、失败与重开；数值均为 AI 初值，可调；不含美术资源、界面与服务端联机
 关联配置：shared/data/roguelike.json、shared/data/combat.json
 关联 proto：无
-版本：0.3.6
-最后更新：2026-12-30
+版本：0.3.9
+最后更新：2026-12-31
 
 ## 1. 需求摘要
 
@@ -24,11 +24,11 @@
 
 | 依赖 | 内容 | 说明 |
 |---|---|---|
-| `docs/design/combat-loop.md` | 固定步长 tick（20 ms）、玩家移动（方向键 / WASD）、自动瞄准开火、子弹飞行、敌人接触伤害与冷却、结束判定、日志 | 房间内战斗沿用其规则；本玩法把整局结束判定替换为房间清怪 / 通关 / 失败判定（见 4.2、4.9）；不使用 `combat.json` 的 `run.durationMs`、`run.killTarget`、`run.spawnIntervalMs`（分别由房间清空、`enemyCount`、`rooms[].spawnIntervalMs` 取代）；Boss 的 tick 推进与接触伤害冷却沿用其口径 |
+| `docs/design/combat-loop.md` | 固定步长 tick（20 ms）、玩家移动（方向键 / WASD）、自动瞄准开火、子弹飞行、敌人接触伤害与冷却、结束判定、日志 | 房间内战斗沿用其规则（含 IT-006 障碍碰撞，见 4.11）；本玩法把整局结束判定替换为房间清怪 / 通关 / 失败判定（见 4.2、4.9）；不使用 `combat.json` 的 `run.durationMs`、`run.killTarget`、`run.spawnIntervalMs`（分别由房间清空、`enemyCount`、`rooms[].spawnIntervalMs` 取代）；Boss 的 tick 推进与接触伤害冷却沿用其口径 |
 | `docs/design/enemy-hurt.md` | 命中扣血、闪白、击退、死亡 | 原样复用，不改规则；Boss 同样适用（不设无敌帧、击退不衰减、致死即死） |
 | `shared/data/combat.json` | `enemies[]` 基础生命 / 速度 / 接触伤害 / 冷却（含 Boss 敌人 `enemy.boss_c1` / `enemy.boss_c2` 及其 `boss` 段）；`map.width`、`map.height`；`player.maxHp`、`player.moveSpeed`、`player.contactRadius` | 原声明「只读取，不改动」自 IT-001 起改写：允许在 `enemies[]` 新增 2 条 Boss 敌人与 `boss` 段并递增 `version`（3 → 4，见第 6 章）；其余键不改动，本玩法只读取；房间倍率叠加在基础数值上（见 4.2） |
 | `shared/data/roguelike.json` + `shared/data/roguelike.schema.json` | chapter / room / skill / buff / merchant / weapon / enemyRewards / run 配置 | 本玩法配置；IT-001 新增 2 间 Boss 房与 2 条 Boss 奖励并递增 `version`（1 → 2，见第 6 章）；所有可调参数见第 6 章 |
-| `docs/design/roguelike-assets.md` | 素材唯一命名 / 路径 / 画布 / 视角契约（0.9.0，共 482 张：IT-001 45 张 + IT-002 新增 415 张 + IT-003 S6 返工新增 6 张 + IT-003 第 9 轮场景重做新增 1 张 + IT-003 第 2 轮场景搭建新增 15 张（旧 3 张 Props 同名覆盖不增数）；467 已落盘 + 15 张场景第 2 轮新增已落盘）；美术风格见 `art/ART.md`（3.4.0 像素霓虹规格） | Boss 素材（旧固定名兼容别名 `enemy_boss_c1_hit_01` / `enemy_boss_c2_hit_01`，128 × 128；8 向动画帧 `enemy_boss_c<n>_<state>_<dir>_<NN>`）见其 §7.2；素材清单见第 7 章 |
+| `docs/design/roguelike-assets.md` | 素材唯一命名 / 路径 / 画布 / 视角契约（1.0.2，共 482 张：IT-001 45 张 + IT-002 新增 415 张 + IT-003 S6 返工新增 6 张 + IT-003 第 9 轮场景重做新增 1 张 + IT-003 第 2 轮场景搭建新增 15 张（旧 3 张 Props 同名覆盖不增数）；467 已落盘 + 15 张场景第 2 轮新增已落盘）；美术风格见 `art/ART.md`（3.6.1 像素霓虹规格） | Boss 素材（旧固定名兼容别名 `enemy_boss_c1_hit_01` / `enemy_boss_c2_hit_01`，128 × 128；8 向动画帧 `enemy_boss_c<n>_<state>_<dir>_<NN>`）见其 §7.2；素材清单见第 7 章 |
 
 ## 3. 状态与数据
 
@@ -99,8 +99,8 @@
   - 移动速度 = `enemies[].speed` × `rooms[].enemySpeedPercent` / 100，向下取整，最低 1。
   - 受击闪白与接触伤害冷却沿用 `combat.json` 的 `enemies[].hitFlashMs`、`enemies[].contactCooldownMs`。
   - Boss 的 `maxHp` / `speed` / `contactDamage` 同公式缩放；`boss` 段（阶段阈值、攻击参数）不参与房间倍率。
-- 刷怪规则（沿用 `combat-loop.md` 的刷新方式）：进入房间时场上 0 只敌人；每 `rooms[].spawnIntervalMs` 在房间边缘随机点刷出 1 只，种类按 `enemyPool` 数组顺序轮换；累计刷出 `enemyCount` 只后不再刷；全部被击杀即房间清空。`boss` 房不走本段轮换刷怪规则，按 4.10 刷出 Boss。
-- 地图尺寸与玩家活动范围沿用 `combat.json` 的 `map.width` × `map.height`；每间房独立开始战斗：进入新房间时玩家位于房间中心（`map.width` / 2、`map.height` / 2），场上无残留敌人与子弹（含敌方子弹与召唤物）。
+- 刷怪规则（IT-006 起定时刷 + 预设出生点，见 4.11.3）：进入房间时场上 0 只敌人；每 `rooms[].spawnIntervalMs` 在房间预设出生点依次刷出 1 只（第 n 只取第 n 个预设点），种类按 `enemyPool` 数组顺序轮换；累计刷出 `enemyCount` 只后不再刷；全部被击杀即房间清空。刷怪不消耗随机数，不再使用地图边缘随机点。`boss` 房不走本段轮换刷怪规则，按 4.10 刷出 Boss。
+- 地图尺寸与玩家活动范围沿用 `combat.json` 的 `map.width` × `map.height`；可行走区域为四边 32 px 墙带围成的内区（见 4.11.1）。每间房独立开始战斗：进入新房间时玩家位于房间中心（`map.width` / 2、`map.height` / 2 = 480, 270，入场点由布局避让区保证合法），场上无残留敌人与子弹（含敌方子弹与召唤物）；障碍与预设出生点按 `RoomId` 重新生成（或按 `RoomId` 缓存），不残留上一房间数据。
 - 房间清空后不再刷怪；未清空时门不开启（见 RG-3）。
 
 ### 4.3 战斗与击杀结算
@@ -188,7 +188,7 @@
 #### 4.10.1 概述与进入
 
 - 每章最后一间为 `boss` 房，共 2 个 Boss：`chapter.1` 街区 → `enemy.boss_c1`（设计称谓「霓虹暴走机兵」）、`chapter.2` 地铁站 → `enemy.boss_c2`（设计称谓「深轨巨像」）；称谓仅文档描述用，不入配置。章节与 Boss 的对应关系由配置决定（初值见 4.10.6），不硬编码。
-- RG-17（Boss 入场）：进入 `boss` 房第 1 个 tick，在 Boss 出生点刷出 `enemyPool[0]` 对应的 1 只 Boss；Boss 出生点 = `(floor(map.width / 2), floor(map.height / 4))`（初值 `480, 135`），不占用 `spawnIntervalMs`，不在房间边缘随机刷出，不走 `enemyPool` 轮换。Boss 初始生命、接触伤害、速度按 4.2 房间倍率公式计算；初始阶段 1、攻击循环下标 0、各计时器 0，场上无敌方子弹与召唤物。
+- RG-17（Boss 入场）：进入 `boss` 房第 1 个 tick，在 Boss 出生点刷出 `enemyPool[0]` 对应的 1 只 Boss；Boss 出生点 = `(floor(map.width / 2), floor(map.height / 4))`（初值 `480, 135`），不占用 `spawnIntervalMs`，不在房间边缘随机刷出，不走 `enemyPool` 轮换；入场点由 4.11.1 的 Boss 入场点避让区保证合法（半径 48 px 圆不碰任何障碍）。Boss 初始生命、接触伤害、速度按 4.2 房间倍率公式计算；初始阶段 1、攻击循环下标 0、各计时器 0，场上无敌方子弹与召唤物。
 - 事件（下一轮实现）：Boss 入场、Boss 阶段切换、Boss 击杀。
 
 #### 4.10.2 清房与通关
@@ -214,8 +214,8 @@
 |---|---|---|---|---|
 | `fan` | 扇形弹幕 | 前摇开始瞬间锁定方向 = Boss → 玩家当前位置 | 从 Boss 位置朝锁定方向以中轴发射 `count` 发敌方子弹，相邻夹角 = `spreadDeg` / (count − 1)（`count` = 1 时单发；`spreadDeg` = 0 时同轴） | `telegraphMs`、`count`、`spreadDeg`、`bulletSpeed`、`bulletDamage` |
 | `ring` | 环形弹幕 | 不锁定方向 | 以 Boss 位置为圆心向 360° 均匀发射 `count` 发敌方子弹，相邻夹角 = 360 / `count`，首发射向 +x（正右）并顺时针均分；不随玩家变化、不旋转 | `telegraphMs`、`count`、`bulletSpeed`、`bulletDamage` |
-| `dash` | 冲锋 | 前摇开始瞬间锁定方向 = Boss → 玩家当前位置 | Boss 沿锁定方向以 `dashSpeed` 直线移动 `dashDurationMs` 后停止（不跟踪玩家转向）；碰到地图边界立即停在边界（EX-21）；前摇预警走廊按地图边界截断且每帧以当前 Boss 位置重算（见 4.10.7）；冲锋接触玩家按接触伤害规则结算（`player.contactRadius`、`contactCooldownMs`），无额外伤害 | `telegraphMs`、`dashSpeed`、`dashDurationMs` |
-| `summon` | 召唤 | 不锁定方向 | 前摇结束在 Boss 当前位置左右两侧刷出 `summonCount` 只 `summonEnemyId` 召唤物：第 1 只左 48 px、第 2 只右 48 px、第 3 只左 96 px，依次左右交替、间隔 48 px；出生点夹在地图内 `[0, map.width]` × `[0, map.height]`（EX-22）；召唤物为常规敌人（HP / 速度 / 接触伤害按 4.2 房间倍率缩放，AI 与普通敌人一致：直线追击 + 接触伤害） | `telegraphMs`、`summonEnemyId`、`summonCount` |
+| `dash` | 冲锋 | 前摇开始瞬间锁定方向 = Boss → 玩家当前位置 | Boss 沿锁定方向以 `dashSpeed` 直线移动 `dashDurationMs` 后停止（不跟踪玩家转向）；撞到障碍（墙带 / 楼 / 车 / 红绿灯本体）立即停在障碍前并结束本次冲刺（EX-23）；碰到地图边界立即停在边界（EX-21）；前摇预警走廊按地图边界与障碍截断且每帧以当前 Boss 位置重算（见 4.10.7）；冲锋接触玩家按接触伤害规则结算（`player.contactRadius`、`contactCooldownMs`），无额外伤害 | `telegraphMs`、`dashSpeed`、`dashDurationMs` |
+| `summon` | 召唤 | 不锁定方向 | 前摇结束在 Boss 当前位置左右两侧刷出 `summonCount` 只 `summonEnemyId` 召唤物：候选点从第 1 只左 48 px、第 2 只右 48 px、第 3 只左 96 px 起（左右交替、间隔 48 px），按 4.11.3 合法点规则避障（IT-006：不落墙带 / 楼 / 车 / 红绿灯，不夹到地图边界；EX-22）；召唤物为常规敌人（HP / 速度 / 接触伤害按 4.2 房间倍率缩放，AI 与普通敌人一致：直线追击 + 接触伤害 + 沿障碍滑动） | `telegraphMs`、`summonEnemyId`、`summonCount` |
 
 - 敌方子弹（`fan` / `ring` 产生）：
   - RG-25（飞行）：敌方子弹与玩家子弹、敌人互相不碰撞；每 tick 按 20 ms 推进位移（速度 `bulletSpeed`，逻辑单位/秒，1 单位 = 1 px）；飞出地图边界即消失。
@@ -262,8 +262,87 @@ Boss 房与奖励初值（`shared/data/roguelike.json`，AI 初值，可调）�
 |---|---|---|
 | 1 | 阶段 2 表现 | 阶段 2 期间 Boss 整帧常驻电光紫 `#9d4edd` 叠色（`art/ART.md` §4.1 语义色「Boss = 电光紫」，alpha 约 0.25）；阶段切换瞬间白闪 200 ms；不新增阶段专用帧 / 素材；叠色覆盖整帧、含脚底阴影一并染色属允许的近似口径 |
 | 2 | Boss 血条 | Boss 隐藏世界层 4 px 小血条，只保留 HUD 顶部 Boss 血条（`ui_hud_boss_bar_frame` / `ui_hud_boss_bar_fill`，见 `roguelike-assets.md` §9.3.2.1） |
-| 3 | `dash` 前摇预警走廊 | 按地图边界截断：长度 = min(`dashSpeed` × `dashDurationMs`, 沿锁定方向到地图边界的距离)；预警几何每帧以当前 Boss 位置重算（前摇期间 Boss 可被击退，不缓存起点） |
+| 3 | `dash` 前摇预警走廊 | 按地图边界截断并按障碍截断（IT-006）：长度 = min(`dashSpeed` × `dashDurationMs`, 沿锁定方向到地图边界的距离, 沿锁定方向到首个障碍本体矩形的距离)；预警几何每帧以当前 Boss 位置重算（前摇期间 Boss 可被击退，不缓存起点）；表现层召唤标记 / 冲刺走廊读取核心同一份落点与障碍数据（同源） |
 | 4 | M0 战斗循环边界 | M0 的 `CombatLoop` 过滤 Boss 敌人，只用 `enemy.a`–`enemy.c`（与 `combat-loop.md` §3 一致）；Boss 敌人与 `boss` 段只由本文件 4.10 消费 |
+
+### 4.11 障碍碰撞、可行走区域与预设出生点（IT-006）
+
+IT-006 给肉鸽房间加入确定性障碍碰撞层：楼 / 车 / 红绿灯 / 墙成为不可穿越阻挡物（玩家与敌人沿障碍滑动），障碍布局由核心逻辑生成并与画面同源；敌人按 `spawnIntervalMs` 从房间预设出生点依次刷出；仅做移动碰撞，子弹不参与。用户 8 项拍板（S0 4 项 + S2 4 项）全部落入本节，其余章节引用本节。
+
+#### 4.11.1 障碍数据与布局生成（核心生成、画面与碰撞同源）
+
+- 唯一来源：障碍集合由核心逻辑按当前房间 `RoomId` 确定性生成（沿用现状 `main.gd` 的 `_stable_hash` 与楼 / 车摆放算法并整体收进核心，避让区与回退口径按本小节，见 `roguelike-assets.md` §8.4 / §8.5 与 `art/ART.md` §4.3）；表现层只读取核心生成的同一份障碍数据绘制（不得重算布局），画面与碰撞同源。
+- 主题判定：按当前章节（`chapter.1` → `street`、`chapter.2` → `subway`），与现状一致。
+- 墙带（street 与 subway 全部房间、全部房型统一，四边 32 px，门位不开洞）：
+
+| 边 | 矩形 (x, y, w, h) | 说明 |
+|---|---|---|
+| 上 | (0, 0, 960, 32) | y ∈ [0, 32) |
+| 下 | (0, 512, 960, 28) | y ∈ [512, 540)（可见 28 px；口径写死 `y ≥ 512`，不取 `540 − 32 = 508`） |
+| 左 | (0, 0, 32, 540) | x ∈ [0, 32) |
+| 右 | (928, 0, 32, 540) | x ∈ [928, 960) |
+
+- 可行走内区 = `[32, 928] × [32, 512]`；实体中心可达范围按碰撞半径 r 内缩为 `[32 + r, 928 − r] × [32 + r, 512 − r]`（玩家 r = 24 → `[56, 904] × [56, 488]`，出口 `(900, 270)` 在可达范围内）。四边墙带不随 `DoorOpen` 变化（门开也不开洞），玩家到门内侧（距 `exit` ≤ `run.doorRadius`）即可进入下一间（RG-4 不变）。
+- 楼 / 车 / 红绿灯（仅 `street` 主题生成；`subway` 主题全部房间只生成 4 条墙带，不生成楼 / 车 / 红绿灯）：
+  - 每间 street 房 6 座楼（6 型各 1）+ 6 辆车（6 车型各 1，左 / 右朝向按 hash），摆放 / 分配 / 朝向规则沿用现状 `main.gd` 算法并与 `roguelike-assets.md` §8.4 / §8.5、`art/ART.md` §4.3 的边界 / 间距 / 避让口径一致；楼在 16 次随机摆放全部命中避让区时走确定性回退：按固定顺序从左到右紧排，命中避让区的楼道具右移越过该避让区（移到避让区右边）后重试，仅当右移后越过 `x = 876` 放不下才跳过（旧算法为命中即跳过），因此每间 street 房恒为 6 楼 + 6 车；
+  - 避让区（`blocked`，与现状同口径并新增两项）：商人 `Rect2(merchant.x − 48, merchant.y − 48, 96, 96)`（所有 street 房均加）、每个 buff 点 `Rect2(bp.x − 16, bp.y − 16, 32, 32)`（保持 32 × 32，显示 64 × 64 仅为表现，不改避让口径）、玩家入场点避让区 `Rect2(440, 230, 80, 80)`（中心 `(480, 270)`，半边长 40 = 玩家碰撞半径 24 + 16 px 余量）、Boss 入场点避让区 `Rect2(416, 71, 128, 128)`（中心 `(480, 135)`，半边长 64 = Boss 碰撞半径 48 + 16 px 余量）；车另加斑马线避让带 `Rect2(788, 0, 64, 540)`（现状不变）；
+  - 两处入场点避让区与商人 / buff 避让区同为全部 street 房 `blocked` 的组成部分，随机摆放的 16 次尝试与上述回退都会受其影响（并非只改变与避让区直接重叠的那一件）；与旧布局算法（无入场点避让区）相比，受影响的房间：楼 `room.c1_r1`、`room.c1_r2`、`room.c1_shop`、`room.c1_boss`，车 `room.c1_r1`、`room.c1_r2`、`room.c1_elite`、`room.c1_boss`（`room.c1_elite` 的楼与 `room.c1_shop` 的车不变；subway 房仅墙带不受影响）；
+  - 碰撞矩形取**本体尺寸**（不含画布右 / 下各 8 px 阴影，写死；画布 / 绘制仍用含阴影尺寸，锚点左上角不变）：
+
+| 道具 | 画布 (w × h) | 碰撞矩形（本体 w × h） |
+|---|---|---|
+| 楼 01 / 04 / 05 | 72 × 72 | 64 × 64 |
+| 楼 02 | 72 × 104 | 64 × 96 |
+| 楼 03 | 104 × 72 | 96 × 64 |
+| 楼 06 | 104 × 104 | 96 × 96 |
+| 车 01–06（右 / 左向同） | 72 × 40 | 64 × 32 |
+| 红绿灯（北侧绿灯 / 南侧红灯） | 烘焙在场景整图 `scene_street_01.png`（无独立画布 / 贴图） | 北侧绿灯 14 × 45（(851, 171)）；南侧红灯 14 × 44（(773, 441)） |
+
+- 红绿灯（IT-006 S6 返工，2026-12-31 新增；仅 `street` 主题，所有 street 房固定坐标，subway 无）：取**可见灯体本体**（灯箱 + 立柱 + 底座的整体外接矩形，写死；不含右下硬阴影 `#10151d`——阴影像素到 x 867 / 789、y 218 / 487 不入碰撞；不含点亮灯珠的像素光晕）：
+  - 北侧绿灯（灯头朝南，点亮 green）：碰撞矩形 `(851, 171, 14, 45)`（x 851..864、y 171..215）；
+  - 南侧红灯（灯头朝北，点亮 red）：碰撞矩形 `(773, 441, 14, 44)`（x 773..786、y 441..484）；
+  - 坐标与 `art/scripts/draw_scene_street.py` 的 `draw_traffic_light` 几何及 `scene_street_01.png` 像素一致（可见灯体像素外接框复算无越界像素）。
+- 障碍集合固定顺序（用于哈希与遍历）：4 条墙带（上 → 下 → 左 → 右）→ 6 楼（布局顺序）→ 6 车（布局顺序）→ 2 红绿灯（固定顺序：北侧绿灯 → 南侧红灯）；street 房共 18 项、subway 房共 4 项。障碍 `kind` 枚举 `Wall` / `Building` / `Car` / `TrafficLight`；红绿灯 `TypeIndex` 0 = 北侧绿灯、1 = 南侧红灯，`Facing` 0 = 灯头朝南、1 = 灯头朝北（北侧绿灯 TypeIndex 0 / Facing 0，南侧红灯 TypeIndex 1 / Facing 1）。布局与避障判断使用严格重叠（贴边不算重叠），几何全整数坐标；布局生成不消耗随机数（不得使用注入 seed 的随机源）。
+- 红绿灯与楼 / 车 / 避让区的关系（写死）：红绿灯不加入布局避让区 `blocked`、不参与楼 / 车摆放算法——楼 / 车画布与红绿灯矩形结构性不重叠（楼画布底边 ≤ 64 + 104 = 168 < 171 北侧绿灯顶；车画布右缘 ≤ 648 + 72 = 720 < 773 南侧红灯左、底边 ≤ 368 + 40 = 408 < 441 南侧红灯顶）；5 间 street 房复算画布重叠 0 处，6 楼 + 6 车布局与 0.3.7 完全一致（`LayoutHash8` 因新增 2 项变化）；本轮无冲突，不设额外冲突处置（后续若改楼 / 车尺寸或红绿灯坐标须重新复算并更新本口径）。
+- 表现层同源（写死）：红绿灯已烘焙在 `scene_street_01.png` 里，表现层不重复绘制（与墙带同口径）；桥 `CombatBridge.ObstacleKind` 对 `TrafficLight` 返回 `"traffic_light"`（不得落入 `"car"` 默认分支），`main.gd` 仅对 `"building"` / `"car"` 查贴图绘制、`"traffic_light"` 直接跳过（不得在红绿灯上叠画车贴图）。
+
+#### 4.11.2 碰撞规则（仅移动碰撞）
+
+- 半径（Core 常量，AI 初值可调；不新增配置键，见 6.5）：
+
+| 实体 | 碰撞半径 (px) | 来源 |
+|---|---|---|
+| 玩家 | `player.contactRadius` = 24 | `combat.json` 既有键（不新增） |
+| 常规敌人（`enemy.a` – `enemy.c`）与 Boss 召唤物 | 24 | Core 常量（与 64 × 64 画布本体口径一致） |
+| Boss（`enemy.boss_c1` / `enemy.boss_c2`） | 48 | Core 常量（128 × 128 画布 2 倍） |
+
+- 移动碰撞（玩家 / 敌人 / Boss / 召唤物统一）：
+  - 每个 tick 位移按「先 X 后 Y」逐轴结算：`X += dx` 后对所有障碍（圆 vs 本体矩形）做推出；再 `Y += dy` 同法；被挡轴停下、另一轴照常推进 = 沿障碍滑动；固定顺序（障碍集合顺序）保证确定性；
+  - 接入点：`MovePlayer`、`MoveEnemies`、`UpdateDash`（Boss 冲刺）、击退位移写回后（`enemy-hurt` 的 16 px 击退同样走推出，不得停在障碍内）、出生 / 召唤落点（由合法点规则保证）；
+  - 防穿通：单 tick 最大位移 = 击退 16 px（玩家 4.5 px / Boss 冲刺 7.6 px / 常规敌人 ≤ 1.2 px）；逐轴推出（圆 vs 矩形）穿透单个障碍的条件为单步位移 ≥ 障碍在该轴上的厚度 + 2 × 碰撞半径——最薄障碍为红绿灯（宽 14 px）：玩家 / 常规敌人 / 召唤物 14 + 2 × 24 = 62 px、Boss 14 + 2 × 48 = 110 px（底墙带 28 px 仍更大）→ 单 tick 最大位移远小于穿透阈值，单步推出即可，无需子步；连续 tick 不穿通；
+  - 敌人（含 Boss 非冲刺移动、召唤物）保持直线追踪 + 沿障碍滑动，不做寻路（A*）。
+- 子弹不参与碰撞：玩家子弹与敌方子弹的飞行、命中、出界规则不变（RG-25 / RG-26 与 `combat-loop.md` 不变），不被楼 / 车 / 红绿灯 / 墙阻挡。
+- Boss 冲刺（`dash`）：冲刺中每个 tick 位移后走同一推出；撞到障碍即停在障碍本体边界外（圆与矩形相切）并立即结束本次冲刺，进入攻击间隔计时（与 EX-21 地图边界停步同口径）；前摇预警走廊按同一障碍 / 边界距离截断（见 4.10.7 第 3 项）。
+- 击退：`enemy-hurt` 的击退位移写回后再走推出（不得停在障碍内）；击退后 `hitFlash` / 伤害等其余规则不变。
+
+#### 4.11.3 预设出生点（核心按房间生成）
+
+- 适用范围：全部房间按 `RoomId` 生成同一套候选点（`battle` / `elite` 定时刷怪消费；`boss` / `shop` 不消费）。
+- 候选网格：在内区按 64 px 步长取整数网格点 `x ∈ {64, 128, …, 896}`、`y ∈ {64, 128, …, 448}`（14 × 7 = 98 个）；合法性 = 以候选点为圆心、半径 32 px（= 常规敌人碰撞半径 24 + 出生余量 8）的圆不与任何障碍（墙带 / 楼 / 车 / 红绿灯本体）相交。
+- 排序与数量：合法候选点按 `hash(RoomId + ":spawn", i)` 升序（i 为网格序号，二级键 i）排列为本房间预设出生点列表 `spawnPoints[]`；约束：每间房合法点 ≥ 8 个（全 11 间房单测断言；不足 8 视为算法缺陷，见 EX-25）。
+- 红绿灯纳入后出生点影响（IT-006 S6 返工复算，2026-12-31）：红绿灯只屏蔽固定网格候选点（与房间布局无关）——北侧绿灯屏蔽 `(832, 192)`、`(896, 192)`（点距矩形 19 / 31 px < 32），南侧红灯屏蔽 `(768, 448)`（点距矩形 5 px < 32）；5 间 street 房各移除这 3 个候选点，合法出生点数量：`room.c1_r1` 66 → 63、`room.c1_r2` 64 → 61、`room.c1_shop` 70 → 67、`room.c1_elite` 63 → 60、`room.c1_boss` 68 → 65（仍全部 ≥ 8）；剩余出生点距最近障碍 ≥ 32 px（距红绿灯最近 ≥ 44.3 px）；6 间 subway 房不受影响（98 点，仅墙带）。
+- 刷怪配合：第 n 只刷出的敌人（`_spawnIndex` 0 基）→ 出生点 = `spawnPoints[_spawnIndex % spawnPoints.Count]`、种类 = `enemyPool[_spawnIndex % pool.Count]`；`spawnIntervalMs` 计时、`enemyCount` 上限、`enemyPool` 轮换顺序全部不变；刷怪不消耗随机数（原边缘随机点每只 2 抽取消，随机数只剩升级抽技能消耗）。
+- 玩家入场点 `(480, 270)` 与 Boss 入场点 `(480, 135)` 为固定点、不走出生点列表；合法性分别由 4.11.1 的两处入场点避让区保证（半径 24 / 48 圆不碰任何障碍）；红绿灯纳入后两入场点合法性不变（红绿灯距两入场点 ≥ 306 px；5 间 street 房复算玩家入场点距最近障碍 ≥ 56.0 px、Boss 入场点 ≥ 64.0 px，均满足 ≥ 24 / ≥ 48）。
+- Boss 召唤合法点：召唤候选点 = Boss 当前位置 `y` 不变、按现状 ±48 px 交替序列（第 i 只 0 基起始点：i 偶数左 48·(⌊i/2⌋+1)、i 奇数右 48·(⌊i/2⌋+1)）；若非法则沿左右两侧以 48 px 为步长向外顺延搜索（先同侧、再另一侧），取首个「半径 24 圆不碰任何障碍且未被本次召唤已占用」的合法点；候选 x 超出可行走内区则该侧剩余候选作废（不夹到地图边界）；两侧均无合法点 → 该只不生成（跳过）。红绿灯纳入同一障碍集合（不另设例外）；从 Boss 入场点 `(480, 135)` 起算的召唤点距红绿灯 ≥ 36 px，落点结果与 0.3.7 一致（`room.c1_elite` 仍为 3 个合法点，其余 4 间 street 房各 4 个）。表现层召唤标记读取核心同一份落点数据。
+- 关门 / 重开 / 换房：布局、障碍集合与出生点列表按当前 `RoomId` 确定性重算（可按 `RoomId` 缓存）；重开或进新房时丢弃上一房间的障碍与出生点状态，不残留（EX-26）。
+
+#### 4.11.4 确定性、StateHash 与规则版本
+
+- 确定性：布局 / 出生点 / 召唤落点生成不消耗随机数、不读系统时钟；碰撞为纯函数（输入 = 位置 + 半径 + 障碍 + 输入方向），同 seed 同输入同结果。
+- `StateHash`：追加字段 `;obstacles=<count>:<layoutHash8>`（`count` = 当前房间障碍数：street 18、subway 4；`layoutHash8` = 由 `RoomId` 确定性推导的障碍集合标识 8 位十六进制）；碰撞不新增可变状态（推出后的玩家 / 敌人坐标已在既有 `x,y` 字段内）；其余字段不变。因刷怪不再消耗随机数，同 seed 旧 StateHash 基线断代，按新口径重新登记；IT-006 S6 返工新增 2 个红绿灯后 street 5 房的 `layoutHash8` 与 StateHash 基线再次按新口径重新登记（subway 4 项不变）。
+- `rules_version`：本版改规则 → `version.json` 的 `rules_version` 2 → 3（唯一落点，`client/**` 无代码常量、不做「代码常量同步」）；原 S0 AC-6「`rules_version` 递增与代码常量同步」表述改为「`version.json` 的 `rules_version` 2 → 3 并在交接声明」。
+- 配置零新增：本版 `shared/data/roguelike.json`、`shared/data/combat.json` 及两份 schema 无新增键、`version` 不变（roguelike 2、combat 4）；墙带 / 本体尺寸 / 半径 / 网格 / 避让区全部为 Core 常量（见 6.5）。
+- autoplay：自动移动策略须避障（直线寻路在 9 / 11 间房会被楼 / 车挡死，须改为沿障碍绕行 / 路径搜索）；验收基线仍是 `--autoplay` 输出 `result= Won`、`rooms_cleared= 9`（见 8.1 AC-IT6-10）。
 
 ## 5. 异常流程
 
@@ -290,7 +369,11 @@ Boss 房与奖励初值（`shared/data/roguelike.json`，AI 初值，可调）�
 | EX-19 | 同一 tick 玩家生命 ≤ 0 且 Boss 死亡 / 走出口 | 死亡优先：判失败，不判清房 / 通关（与 EX-9 同口径）；Boss 死亡导致的召唤物与敌方子弹消失不改变判定结果 |
 | EX-20 | Boss 房内重开 / 离开房间 | 重开按 RG-16 重置 Boss 状态；离开房间（切房 / 重开）时清空 Boss 状态、召唤物与敌方子弹 |
 | EX-21 | Boss 冲锋途中碰到地图边界 | 立即停在边界、冲锋提前结束，进入攻击间隔计时 |
-| EX-22 | 召唤物出生点超出地图边界 | 出生点坐标夹在 `[0, map.width]` × `[0, map.height]` 内 |
+| EX-22 | 召唤物出生点不合法（落在障碍内或超出可行走内区） | 不夹到地图边界：按 4.11.3 合法点规则顺延到首个合法点；两侧均无合法点时该只不生成（跳过） |
+| EX-23 | Boss 冲刺途中撞到障碍（墙带 / 楼 / 车 / 红绿灯） | 立即停在障碍前（本体边界外、圆与矩形相切）并结束本次冲刺，进入攻击间隔计时（与 EX-21 地图边界同口径） |
+| EX-24 | 击退位移把敌人推入障碍 | 击退写回后走同一推出函数，停在障碍外侧，不进入障碍 |
+| EX-25 | 某房间预设合法出生点不足 8 个 / `enemyCount` 大于点数 | 不足 8 视为算法缺陷，单测断言拦截（不进入验收）；运行时 `enemyCount` > 点数按 `_spawnIndex % 点数` 循环取用、节奏不变；点数为 0 不刷怪（防御，正常配置不触发） |
+| EX-26 | 重开 / 换房时上一房间障碍或出生点残留 | 布局、障碍集合与出生点列表按当前 `RoomId` 确定性重算 / 缓存读取；重开或进房即丢弃上一房间数据，不残留 |
 
 ## 6. 数值与配置（配置与边界）
 
@@ -409,9 +492,32 @@ Boss 房与奖励初值（`shared/data/roguelike.json`，AI 初值，可调）�
   - IT-001 新增：每个 Chapter 恰有 1 间 `boss` 房且位于 `roomIds` 末位（EX-16）；每个 `boss` 房 `enemyPool[0]` 必须在 `combat.json` 的 `enemies[]` 中且含 `boss` 段（EX-12）；`enemyRewards[].id` 必须覆盖 `combat.json` 的 `enemies[].id` 全集（EX-12）；`summonEnemyId` 必须在 `combat.json` 的 `enemies[]` 中且为常规敌人（EX-12）。
 - 初值现状：初值见 `shared/data/roguelike.json` 与 `shared/data/combat.json`（AI 初值，可调）；6.2 / 6.3 所述新增键与放宽点待下一轮配置落盘后生效。
 
+### 6.5 碰撞与布局常量（IT-006，Core 常量；不新增配置键）
+
+本节数值为本轮写死的 Core 常量（AI 初值，可调；改常量走代码迭代，不进 `roguelike.json` / `combat.json`）。配置结论：`roguelike.json`、`combat.json` 与两份 schema 无新增键，`version` 不变（roguelike 2、combat 4）。
+
+| 常量 | 取值 | 说明 |
+|---|---|---|
+| 墙带 | 上 (0,0,960,32) / 下 (0,512,960,28) / 左 (0,0,32,540) / 右 (928,0,32,540) | 两主题全部房间；门位不开洞；底带 `y ≥ 512` |
+| 楼本体（碰撞矩形） | 64×64 / 64×96 / 96×64 / 64×64 / 64×64 / 96×96（01–06） | 不含右 / 下 8 px 阴影 |
+| 车本体（碰撞矩形） | 64×32（01–06 右 / 左向同） | 不含右 / 下 8 px 阴影 |
+| 红绿灯本体（碰撞矩形） | 北侧绿灯 (851, 171, 14, 45)；南侧红灯 (773, 441, 14, 44) | 所有 street 房固定坐标（subway 无）；取可见灯体本体，不含右下硬阴影与点亮光晕；`kind` = `TrafficLight` |
+| 障碍集合顺序与数量 | 4 墙带 → 6 楼 → 6 车 → 2 红绿灯 | street 18 项、subway 4 项；红绿灯 TypeIndex 0 北侧绿灯 / 1 南侧红灯，Facing 0 灯头朝南 / 1 灯头朝北 |
+| 红绿灯布局避让 | 不加入 `blocked` 避让区 | 楼 / 车画布与红绿灯矩形结构性不重叠（楼画布底 ≤ 168、车画布右 ≤ 720 / 底 ≤ 408），6 楼 + 6 车布局与 0.3.7 一致 |
+| 玩家碰撞半径 | `player.contactRadius` = 24 | 读 `combat.json` 既有键 |
+| 常规敌人 / 召唤物碰撞半径 | 24 | Core 常量 |
+| Boss 碰撞半径 | 48 | Core 常量 |
+| 入场点避让区 | 玩家 (440,230,80,80)；Boss (416,71,128,128) | 半边长 = 碰撞半径 + 16 px 余量 |
+| buff 避让区 | 32×32（±16） | 算法不变；显示 64×64 仅表现 |
+| 商人避让区 | 96×96（±48，所有 street 房） | 现状不变 |
+| 出生点网格 | 步长 64 px，x 64..896、y 64..448（98 点） | 合法圆半径 32 px（24 + 余量 8） |
+| 出生点下限 | ≥ 8 个 / 房 | 全 11 间房单测断言；红绿灯纳入后 street 最低 60（room.c1_elite）、subway 98 |
+| 单 tick 最大位移 | 击退 16 / 冲刺 7.6 / 玩家 4.5 / 常规敌人 ≤ 1.2 px | 均 < 穿透阈值 = 最薄障碍红绿灯宽 14 px + 2 × 碰撞半径（≥ 62 px），无需子步 |
+| `rules_version` | 2 → 3（`version.json`） | 改规则递增；无代码常量同步项 |
+
 ## 7. 素材清单
 
-素材按 `art/ART.md` 3.4.0 像素霓虹规格（原生像素小画布、深底霓虹色板、俯视 90° 8 向）；素材名、路径、画布尺寸、视角、帧数与锚点以 `docs/design/roguelike-assets.md`（0.9.0）为唯一契约：现状 **482 张**已全部落盘（467 张 + IT-003 第 2 轮场景搭建新增 15 张：楼 02–06 5 张 + 车 03–06 4 张 + 车左向 01–06 6 张，场景第 2 轮，2026-12-30；旧 3 个 Props 同名覆盖不增数；`Scenes/scene_street_01.png` 已改为不含楼 / 车的基础街景，独立道具 18 张；脚底阴影调整重出 408 帧）——含 IT-001 45 张（21 张同名同路径重出 + 24 张新增）、IT-002 新增 415 张（8 向动画帧 408 + 章节主题门 4 + 手部武器小图 3，2026-12-29 S4 落盘）、IT-003 S6 返工新增 6 张（商人 idle 3 新帧 `merchant_idle_02/03/04.png` + 街道道具 `prop_street_car_01/02.png`、`prop_street_building_01.png`，2026-12-29 S4 返工落盘）与 IT-003 第 9 轮场景重做新增 1 张 `Scenes/scene_street_01.png`（场景搭建，2026-12-30；门 4 张已重做为 32 × 64 俯视 T1 双开滑门），均配 `.png.import`，`png_files= 482`、`missing_import= 0`（实测 `canvas_checked= 482`、`canvas_bad= 0`、`scene_ok= 1`、`door_top_ok= 4`、`props_ok= 18`，证据 `.cache/evidence/IT-003/acceptance-assets-scene2.txt`）；旧固定名 7 张保留为兼容别名；4 张装饰图块已按俯视口径同名重出落盘（程序化 PIL `art/scripts/draw_tiles_decor.py`）；`ui_shop_row.png` 同名重出已落盘（3.2.0）；street 旧 5 张 `tile_street_*` 3.3.0 废止（历史保留、不再渲染、仍计入总数）；subway 5 张不变；第 2 轮场景搭建：每房间楼 / 车按 `RoomId` 确定性伪随机布局为纯表现（不改碰撞 / 规则 / RG），缺贴图安全跳过。
+素材按 `art/ART.md` 3.6.1 像素霓虹规格（原生像素小画布、深底霓虹色板、俯视 90° 8 向）；素材名、路径、画布尺寸、视角、帧数与锚点以 `docs/design/roguelike-assets.md`（1.0.2）为唯一契约：现状 **482 张**已全部落盘（467 张 + IT-003 第 2 轮场景搭建新增 15 张：楼 02–06 5 张 + 车 03–06 4 张 + 车左向 01–06 6 张，场景第 2 轮，2026-12-30；旧 3 个 Props 同名覆盖不增数；`Scenes/scene_street_01.png` 已改为不含楼 / 车的基础街景，独立道具 18 张；脚底阴影调整重出 408 帧）——含 IT-001 45 张（21 张同名同路径重出 + 24 张新增）、IT-002 新增 415 张（8 向动画帧 408 + 章节主题门 4 + 手部武器小图 3，2026-12-29 S4 落盘）、IT-003 S6 返工新增 6 张（商人 idle 3 新帧 `merchant_idle_02/03/04.png` + 街道道具 `prop_street_car_01/02.png`、`prop_street_building_01.png`，2026-12-29 S4 返工落盘）与 IT-003 第 9 轮场景重做新增 1 张 `Scenes/scene_street_01.png`（场景搭建，2026-12-30；门 4 张已重做为 32 × 64 俯视 T1 双开滑门），均配 `.png.import`，`png_files= 482`、`missing_import= 0`（实测 `canvas_checked= 482`、`canvas_bad= 0`、`scene_ok= 1`、`door_top_ok= 4`、`props_ok= 18`，证据 `.cache/evidence/IT-003/acceptance-assets-scene2.txt`）；旧固定名 7 张保留为兼容别名；4 张装饰图块已按俯视口径同名重出落盘（程序化 PIL `art/scripts/draw_tiles_decor.py`）；`ui_shop_row.png` 同名重出已落盘（3.2.0）；street 旧 5 张 `tile_street_*` 3.3.0 废止（历史保留、不再渲染、仍计入总数）；subway 5 张不变；第 2 轮场景搭建：每房间楼 / 车按 `RoomId` 确定性伪随机布局（IT-006 起布局由核心逻辑生成、画面与碰撞同源，见 4.11），缺贴图安全跳过。
 
 | 资产类别 | 数量 | 画布（px） | 视角 | 命名 | 状态 / 优先级 |
 |---|---|---|---|---|---|
@@ -457,12 +563,23 @@ Boss 房与奖励初值（`shared/data/roguelike.json`，AI 初值，可调）�
 | AC-B4（边界·阶段切换，下一轮实现后） | 同上测试命令，把 Boss 生命打到 ≤ `boss.phase2HpPercent`% × 最大生命 且 > 0 | 同一 tick 进入阶段 2、攻击序列切到 `phase2Attacks` 下标 0；单次受击使生命 ≤ 0 时直接死亡、不进入阶段 2 |
 | AC-B5（边界·重开重置，下一轮实现后） | 同上测试命令，Boss 房内失败 / 通关后重开 | 阶段回到 1、攻击循环下标 0、敌方子弹与召唤物清空，进度回 `chapters[0].roomIds[0]` |
 | AC-B6（契约·Boss 表现与边界口径，文档级当前可复跑 + 实机 / 测试下一轮实现后） | 文档级：在仓库根执行 §8.3 的 AC-B6 命令；实现后：`dotnet test client\Core.Tests\Core.Tests.csproj --filter "FullyQualifiedName~Boss"` 或实机进入 Boss 房 | 文档含 `#9d4edd`、`200 ms`、`隐藏世界层`、`按地图边界截断`、`enemy.a`–`enemy.c` 与 `AC-B6`（命令输出 `boss_visual= 1`、`boss_bar= 1`、`dash_clip= 1`、`m0_filter= 1`、`ac_b6= 1`）；实机：阶段 2 Boss 整帧常驻电光紫叠色 + 阶段切换瞬间白闪 200 ms、无阶段专用帧；Boss 只显示 HUD 顶部血条、隐藏世界层 4 px 小血条；`dash` 前摇预警走廊按地图边界截断且每帧以当前 Boss 位置重算；M0 `CombatLoop` 不刷出 `enemy.boss_*` |
+| AC-IT6-1（正常·玩家撞墙 / 楼 / 车与滑动） | 执行 `dotnet test client\Core.Tests\Core.Tests.csproj --filter "FullyQualifiedName~Collision"`（或实机）：玩家朝四边墙带 / 楼 / 车 / 红绿灯持续移动 | 停在障碍内侧、不穿透；斜向输入被挡轴停、切向分量继续推进（沿障碍滑动） |
+| AC-IT6-2（正常·敌人撞障碍） | 同上测试：敌人 / Boss / 召唤物追击路径含障碍 | 位置不进入任何障碍、沿障碍滑动；不出现从墙外进入房间 |
+| AC-IT6-3（边界·击退后推出） | 同上测试：敌人贴障碍被击退 16 px | 击退后敌人坐标在障碍本体之外（不进入障碍） |
+| AC-IT6-4（契约·全房间合法点） | 同上测试遍历 `roguelike.json` 全部 11 间房 | 预设出生点 ≥ 8 / 房且均距障碍 ≥ 32 px；Boss 入场点距障碍 ≥ 48 px；召唤点距障碍 ≥ 24 px；street 房 18 项障碍（4 墙带 + 6 楼 + 6 车 + 2 红绿灯）、subway 房 4 项（仅墙带） |
+| AC-IT6-5（正常·刷怪节奏与轮换不变） | 同上测试进入 `battle` / `elite` 房刷怪 | 刷怪时刻按 `spawnIntervalMs` 序列、种类按 `enemyPool` 轮换、位置按预设出生点顺序；`enemyCount` > 点数时循环取用仍刷满；刷怪不消耗随机数 |
+| AC-IT6-6（契约·确定性与 StateHash） | 同上测试同 seed 同输入 / 不同输入跑两遍 | 同 seed 同输入 StateHash 相等且含 `;obstacles=18:`（street）/ `;obstacles=4:`（subway）；不同输入不等；同 `RoomId` 布局 / 出生点同输出 |
+| AC-IT6-7（边界·连续 tick 不穿通） | 同上测试：0 速度 / 贴边 / 朝障碍连续 300 tick | 无穿通、无越界、无 NaN；底墙带 `y ≥ 512` 生效 |
+| AC-IT6-8（失败·Boss 冲刺撞障碍） | 同上测试：Boss 朝楼 / 车 / 红绿灯 / 墙带 `dash` | 停在障碍本体边界外并结束冲刺、进入攻击间隔；预警走廊截断到障碍距离 |
+| AC-IT6-9（失败·召唤合法点） | 同上测试：Boss 贴墙 / 贴楼 `summon` | 召唤物落在合法点（半径 24 圆不碰障碍）；两侧无合法点时该只跳过不生成 |
+| AC-IT6-10（契约·回归与配置零改动） | 在仓库根执行 `dotnet test client\Core.Tests\Core.Tests.csproj`、`godot --headless --path client --quit-after 120`、`godot --headless --path client -- --autoplay`，并 `git diff --stat -- shared/data` | `dotnet test` 通过 ≥ 80 / 失败 0 / 跳过 0；headless exit 0；autoplay 输出 `result= Won`、`rooms_cleared= 9`；`shared/data` 无 diff（`version` 不变）；`version.json` 的 `rules_version` = 3 |
+| AC-IT6-11（契约·文档口径） | 在仓库根执行 §8.3 的 AC-IT6 命令 | `pre_reserve= 1`、`dash_stop= 1`、`body_rect= 1`、`spawn_rule= 1`、`wall_band= 1`、`rules_ver= 1`、`core_ver= 1` |
 
-- 说明：AC-R1 ~ AC-R4、AC-A2 / A4、AC-B1 为文档级判据，当前即可复跑；AC-A8 已成立（2026-12-29 素材已落盘）；AC-B2 ~ AC-B5 在下一轮 Boss 程序实现后成立；AC-B6 的文档级部分当前即可复跑，实机 / 测试部分在下一轮 Boss 程序实现后成立。
+- 说明：AC-R1 ~ AC-R4、AC-A2 / A4、AC-B1 为文档级判据，当前即可复跑；AC-A8 已成立（2026-12-29 素材已落盘）；AC-B2 ~ AC-B5 在下一轮 Boss 程序实现后成立；AC-B6 的文档级部分当前即可复跑，实机 / 测试部分在下一轮 Boss 程序实现后成立；AC-IT6-1 ~ AC-IT6-9 在 IT-006 程序实现后成立（新增碰撞 / 布局 / 出生点测试类），AC-IT6-10 / AC-IT6-11 为回归与文档级判据，IT-006 实现后复跑。
 
 ### 8.2 不做
 
-- 不做音效（归音频方案）；界面渲染接入已由 IT-003 落地（12 张界面素材全部接入，接入规格见 `docs/design/roguelike-assets.md` 0.9.0 §9.3，`art/ART.md` 3.4.0）；场景图块布局与章节主题门属 IT-002 表现层实现（`art/ART.md` 3.4.0 §4.3 / §2.6；IT-003 第 9 轮场景重做起 street 改用基础街景 `scene_street_01.png` + 18 个独立楼 / 车道具（每房间按 `RoomId` 随机布局，纯表现），旧 street tile 废止）。
+- 不做音效（归音频方案）；界面渲染接入已由 IT-003 落地（12 张界面素材全部接入，接入规格见 `docs/design/roguelike-assets.md` 0.9.0 §9.3，`art/ART.md` 3.4.0）；场景图块布局与章节主题门属 IT-002 表现层实现（`art/ART.md` 3.6.0 §4.3 / §2.6；IT-003 第 9 轮场景重做起 street 改用基础街景 `scene_street_01.png` + 18 个独立楼 / 车道具（每房间按 `RoomId` 确定性布局；IT-006 起由核心逻辑生成、画面与碰撞同源，见 4.11），旧 street tile 废止）。
 - 不做局外永久成长、解锁、图鉴与存档（每局重置，跨局不保留）。
 - 不做服务端联机、登录、上分、排行与多人玩法（服务器不跑战斗）。
 - 不做多角色（仅 1 名人类主角）。
@@ -472,6 +589,7 @@ Boss 房与奖励初值（`shared/data/roguelike.json`，AI 初值，可调）�
 - 不做多武器背包与切换（同一时间只持 1 把武器，购买即替换）。
 - Boss 专属行为已纳入本版（章末 Boss 房、两阶段与 4 种攻击类型，见 4.10）；隐藏 Boss 解锁、多 Boss 同场与 3 阶段以上不在本版范围。
 - 不做中途主动重开与暂停菜单（仅失败 / 通关后重开，见待确认）。
+- 不做子弹与障碍碰撞（子弹不被楼 / 车 / 红绿灯 / 墙阻挡，玩家与敌方子弹规则不变）；不做敌人寻路 A*（敌人保持直线追踪 + 沿障碍滑动）；IT-006 不改 `roguelike.json` / `combat.json` 与 schema（无新增键，`version` 不变，见 6.5）。
 - 不改动 `combat.json` 既有 `enemies[]` 3 条、`weapon`、`player`、`map`、`run` 段数值与战斗循环规则（Boss 敌人为新增条目，见第 2 章与 6.3；`combat-loop.md` 与 `enemy-hurt.md` 仅同步 Boss 相关引用口径）。
 
 ### 8.3 Boss 验收命令（在仓库根执行）
@@ -482,6 +600,9 @@ python -c "t=open('docs/design/roguelike-core.md',encoding='utf-8').read(); prin
 
 # AC-B6 Boss 表现与边界口径（IT-005 用户裁定）：roguelike-core.md 含阶段 2 着色 / 白闪、隐藏世界层小血条、dash 预警截断、M0 过滤与 AC-B6 标注
 python -c "t=open('docs/design/roguelike-core.md',encoding='utf-8').read(); print('boss_visual= %d'%int(('#9d4edd' in t) and ('200 ms' in t))); print('boss_bar= %d'%int('隐藏世界层' in t)); print('dash_clip= %d'%int('按地图边界截断' in t)); print('m0_filter= %d'%int(('enemy.a' in t) and ('enemy.c' in t) and ('CombatLoop' in t))); print('ac_b6= %d'%int('AC-B6' in t))"
+
+# AC-IT6 碰撞口径（IT-006）：roguelike-core.md 含入场点避让区、冲刺停障、本体碰撞、预设出生点、墙带、rules_version 与 0.3.9（红绿灯碰撞口径）
+python -c "t=open('docs/design/roguelike-core.md',encoding='utf-8').read(); print('pre_reserve= %d'%int(('避让区' in t) and ('入场点' in t))); print('dash_stop= %d'%int(('撞到障碍' in t) and ('立即停在障碍前' in t))); print('body_rect= %d'%int(('本体尺寸' in t) and ('64 × 32' in t))); print('spawn_rule= %d'%int(('预设出生点' in t) and ('98' in t) and ('≥ 8' in t))); print('wall_band= %d'%int(('墙带' in t) and ('y ∈ [512, 540)' in t))); print('rules_ver= %d'%int('rules_version' in t)); print('core_ver= %d'%int('版本：0.3.9' in t))"
 ```
 
 ### 8.4 设计轮次说明（IT-001）
@@ -508,6 +629,13 @@ python -c "t=open('docs/design/roguelike-core.md',encoding='utf-8').read(); prin
 | Q-14 | `pixel-art-xl` 许可证待确认（Boss 与像素霓虹素材出图依赖该 LoRA，许可证字段「待填」；若最终不可商用须更换 LoRA 并重出） | 先用并登记风险，记入交接遗留；详见 `docs/design/roguelike-assets.md` §13 Q-1 | 2026-12-29 用户已裁定：先用并登记风险 | 本人 / 合规 |
 | Q-15 | Review R-01（P2）：攻击对象未用字段未禁止（`ring` 带 `spreadDeg` 等被 schema / C# 静默放行，与 6.2「未用字段省略」口径不符） | A：schema 各 `type` 分支加 `not.required` + C# 禁止不适用字段 / B：6.2 明确「允许出现但忽略」并登记 | 待拍板 | 本人 |
 | Q-16 | 平台层导出构建未覆盖（`client/export_presets.cfg` 不存在、导出模板条目 0；环境限制，qa-full U-1 未覆盖，不计入分母） | 待导出预设与模板具备后补跑 / 本轮豁免 | 待拍板 | 本人 |
+| Q-17 | Review F-01（P3）：未用符号 4 个（`PlayerRadius`、`Obstacle.FacingLeft`、`PlayerEntryPoint`、`BossEntryPoint`）+ `PlayerRadius` 与配置双源（`RoomLayout.cs:62` 等） | 删除未用符号或改注释指明仅文档口径 / 维持登记 | 待后续迭代（不阻断） | 本人 |
+| Q-18 | Review F-02（P3）：§4.11.2 / §6.5「单 tick 最大位移」数字旧值（现文玩家 4.5、常规敌人 ≤ 1.2；当前配置玩家 3.0、常规敌人 1.44），正文未改，由 Q-18 跟踪 | 同步正文数字为玩家 3.0 / 常规敌人 1.44 / 维持现状登记 | 待后续迭代（不阻断） | 本人 |
+| Q-19 | Review F-03（P3）：Boss 斜向冲刺撞角停在障碍外并滑一步（不严格相切；`RoguelikeRun.cs:1163-1174`、`CollisionTests.cs:853-858`，设计 §4.11.2 / EX-23 写「圆与矩形相切」） | 文档措辞改为「本体边界外（轴向对齐时相切）」/ 撞障时不滑另一轴 | 待后续迭代（不阻断） | 本人 |
+| Q-20 | Review F-04（P3）：召唤点坐标逐点重复计算（`CombatBridge.cs:698-714`，`EnemyBossSummonPointX/Y` 每帧每点重算 `FindSummonPoints`） | 桥侧按 index 缓存一帧 / 维持现状 | 待后续迭代（不阻断） | 本人 |
+| Q-21 | Review F-05（P3）：`ObstacleKind` 默认分支（`_ => "car"` 兜底）——S6 返工已修为显式 `car` / `traffic_light` 分支 + 默认 `string.Empty`（`CombatBridge.cs:635-642`），记口径 | 已按 Review 建议改为默认 `string.Empty`，登记口径 | 待后续迭代（不阻断） | 本人 |
+| Q-22 | Review F-06（P3）：autoplay 无单目标等待上限（`CombatBridge.cs:860-912`，仅靠全局 `MaxAutoplayTicks = 10_000_000` 兜底） | 加单目标 tick 上限 / 维持现状 | 待后续迭代（不阻断） | 本人 |
+| Q-23 | Review F-07（P3）：地图尺寸 960×540 硬编码与配置双源（`RoomLayout.cs:48-49` 与 `combat.json` `map.width/height`；`RoguelikeRun.cs:690-691` 仍用配置 clamp） | 构造时传入 map 尺寸或加注释声明绑定 / 维持登记 | 待后续迭代（不阻断） | 本人 |
 
 ## 10. 评审记录
 
@@ -528,3 +656,6 @@ python -c "t=open('docs/design/roguelike-core.md',encoding='utf-8').read(); prin
 | 本人 | 2026-12-30 | 状态同步（IT-003 场景第 2 轮已落盘，版本保持 0.3.4）：§7 素材清单状态列同步为已落盘（482 张：基础街景 `scene_street_01.png` + 18 个独立楼 / 车道具 + 脚底阴影重出 408 帧，`png_files= 482`、`missing_import= 0`、`canvas_checked= 482`、`canvas_bad= 0`、`scene_ok= 1`、`door_top_ok= 4`、`props_ok= 18`，证据 `.cache/evidence/IT-003/acceptance-assets-scene2.txt`）；§2 引用表同步；规则、数值、配置键与 schema 未改 |
 | 本人 | 2026-12-30 | 变更记录（IT-005，0.3.4 → 0.3.5）：按用户 2026-12-30 对 4 项设计未定项的裁定写入 Boss 表现与边界口径（新增 §4.10.7：阶段 2 电光紫 `#9d4edd` 常驻叠色 alpha 约 0.25 + 阶段切换瞬间白闪 200 ms、不新增阶段专用帧 / 素材、整帧含脚底阴影染色允许；Boss 隐藏世界层 4 px 小血条、只保留 HUD 顶部 Boss 血条；`dash` 前摇预警走廊按地图边界截断且每帧以当前 Boss 位置重算；M0 `CombatLoop` 过滤 Boss 敌人、只用 `enemy.a`–`enemy.c`）；同步 RG-20 / RG-23 / `dash` 行引用；§8.1 新增 AC-B6、§8.3 新增 AC-B6 命令；规则与数值未改 |
 | 本人 | 2026-12-30 | IT-005 收口（0.3.5 → 0.3.6）：内部版本 v0.1.0-dev.5；摘要「章末 Boss 战程序实现：boss 房、两阶段 4 种攻击、敌方子弹与召唤、配置/schema 落盘、桥与表现层接入」；涉及文件（shared/data 4 json+schema、client/Core/**、client/Core.Tests/**、client/CombatBridge.cs、client/main.gd、docs/design 2 篇）；影响面（rules_version 1→2、StateHash 覆盖 Boss 状态与敌弹、M0 CombatLoop 过滤 Boss）；验证结论（Review 通过 P0/P1=0 P2=2 P3=7；QA 通过 qa-scoped 9/9=100%、qa-full 11/11=100%，用户 2026-12-30 确认视觉定稿；G1–G12 通过）；§9 新增 Q-15（R-01 P2）、Q-16（平台层未覆盖） |
+| 本人 | 2026-12-31 | 变更记录（IT-006，0.3.6 → 0.3.7）：新增 §4.11 障碍碰撞、可行走区域与预设出生点（核心逻辑生成布局、画面与碰撞同源；street / subway 全部房间四边 32 px 墙带参与碰撞、门位不开洞；楼 / 车本体碰撞尺寸表与实体半径；玩家 / Boss 入场点避让区；Boss 冲刺撞障碍即停与预警走廊截断；召唤合法点规则；预设出生点网格 + 避障过滤 ≥ 8 + 无随机数；StateHash 追加 `;obstacles=` 字段；`rules_version` 2 → 3）；同步 §2、§4.2 刷怪 / 活动范围、§4.10.1 RG-17、§4.10.4 `dash` / `summon` 行、§4.10.7 第 3 项；§5 改写 EX-22 并新增 EX-23 ~ EX-26；新增 §6.5 碰撞与布局常量（配置零新增、`version` 不变）；§7 引用同步；§8.1 新增 AC-IT6-1 ~ AC-IT6-11、§8.3 新增 AC-IT6 命令；§8.2 补不做项与引用；配置键无新增，`rules_version` 2 → 3；2026-12-31 同版本修订（保持 0.3.7）：§4.11.1 修正摆放回退口径（16 次随机摆放全命中避让区时楼道具右移越过避让区、越过 x = 876 才跳过，保持 6 楼 + 6 车）与入场点避让区影响范围（两项均加入全部 street 房 blocked；受影响房间：楼 room.c1_r1 / room.c1_r2 / room.c1_shop / room.c1_boss，车 room.c1_r1 / room.c1_r2 / room.c1_elite / room.c1_boss） |
+| 本人 | 2026-12-31 | 变更记录（IT-006 S6 返工，0.3.7 → 0.3.8）：按用户 2026-12-31 视觉反馈「红绿灯没有碰撞」把 street 场景固定物 2 个俯视红绿灯纳入障碍碰撞层——§4.11.1 新增红绿灯碰撞矩形（北侧绿灯 (851, 171, 14, 45)、南侧红灯 (773, 441, 14, 44)，可见灯体本体不含阴影 / 光晕；`kind` = `TrafficLight`、TypeIndex 0 / 1、Facing 0 朝南 / 1 朝北；固定顺序 4 墙带 → 6 楼 → 6 车 → 2 红绿灯，street 18 项、subway 4 项；不加入 `blocked`、楼 / 车布局不变；桥返回 `"traffic_light"`、表现层不重绘）；§4.11.2 防穿通口径按最薄障碍 14 px 重写（穿透阈值 = 厚度 + 2 × 碰撞半径 ≥ 62 px）；§4.11.3 出生点影响（5 间 street 房各移除 3 个候选点：66 / 64 / 70 / 63 / 68 → 63 / 61 / 67 / 60 / 65，均 ≥ 8；入场点与 Boss 入场点合法性不变；召唤点规则同集合避障）；§4.11.4 StateHash `;obstacles=` street 计数 16 → 18；同步 §2、§4.10.4 `dash` / `summon` 行、§4.11 引言、§5 EX-23、§6.5 常量表（红绿灯矩形 / 障碍集合顺序 / 出生点下限 / 单 tick 最大位移）、§8.1 AC-IT6-1 / 4 / 6 / 8、§8.2、§8.3 AC-IT6 命令（core_ver 0.3.8）；`rules_version` 保持 3、配置零改动；同步 `roguelike-assets.md` 1.0.2 与 `art/ART.md` 3.6.1 |
+| 本人 | 2026-12-31 | IT-006 收口（0.3.8 → 0.3.9）：迭代号 IT-006；内部版本 v0.1.0-dev.6；摘要「障碍碰撞层与预设出生点 + 红绿灯碰撞：核心生成布局与碰撞同源、四边 32px 墙带、楼 / 车本体碰撞、入场避让区、Boss 冲刺撞障碍即停、预设出生点 ≥8、Boss 召唤合法点、红绿灯碰撞、桥 / 表现接入、autoplay 避障」；涉及文件：`client/Core/Roguelike/RoomLayout.cs`（新）、`RoguelikeRun.cs`、`client/CombatBridge.cs`、`client/main.gd`、`client/Core.Tests/{CollisionTests.cs(新),BossTests,RoguelikeRunTests,RoguelikeTestKit}`、`docs/design/{roguelike-core,combat-loop,roguelike-assets}.md`、`art/ART.md`、`version.json`；影响面：`rules_version` 2→3、StateHash 追加 `;obstacles=18:`（street）/`;obstacles=4:`（subway）、street 出生点每房 −3（仍 ≥8）、布局受影响房间（楼 c1_r1/c1_r2/c1_shop/c1_boss；车 c1_r1/c1_r2/c1_elite/c1_boss）、新增 `ObstacleKind.TrafficLight`（2 个红绿灯 street 固定障碍）、配置零改动；验证结论：Review 通过（P0/P1/P2=0，P3=7）；qa-scoped 10/10=100%、qa-full 11/11=100%、visual-qa 27/27，用户 2026-12-31 确认视觉定稿；G1–G12 通过；规模超限用户拍板接受并登记；§9 新增 Q-17 ~ Q-23（Review F-01 ~ F-07） |

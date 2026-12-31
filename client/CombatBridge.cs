@@ -19,6 +19,13 @@ public partial class CombatBridge : RefCounted
     private const float MinDistance = 1e-4f;
     private const int MaxAutoplayTicks = 10_000_000;
     private const float WallMargin = 70f;
+    private const float PropShadowPx = 8f; // prop canvas = collision body + 8 px right / bottom shadow (roguelike-assets.md 8.4)
+
+    // Obstacle-aware autoplay navigation (IT-006): 4 px grid over the 960 x 540 map.
+    private const float NavCellSize = 4f;
+    private const int NavCols = 240;
+    private const int NavRows = 135;
+    private const float ArriveEpsilon = 0.05f;
 
     private RoguelikeConfig? _rogueConfig;
     private CombatConfig? _combatConfig;
@@ -51,6 +58,14 @@ public partial class CombatBridge : RefCounted
     // Current room key (chapter:room) and per-room autoplay flags.
     private string _roomKey = string.Empty;
     private bool _autoplayMerchantDone;
+
+    // Autoplay navigation cache (obstacle-aware pathing, cleared on room change).
+    private string _navKey = string.Empty;
+    private bool[] _navWalkable = Array.Empty<bool>();
+    private string _navTargetKey = string.Empty;
+    private int _navTargetCell = -1;
+    private int[] _navDist = Array.Empty<int>();
+    private int[] _navQueue = Array.Empty<int>();
 
     // ---------- init / step ----------
 
@@ -603,6 +618,103 @@ public partial class CombatBridge : RefCounted
 
     public string EnemyBossAttackSummonEnemyId(int index) => EnemyAt(index)?.BossCurrentAttack?.SummonEnemyId ?? string.Empty;
 
+    // ---------- obstacle layout / boss warning read-only queries (IT-006, docs/design/roguelike-core.md 4.11) ----------
+
+    /// <summary>Obstacles of the current room layout (street 18 = 4 wall bands + 6 buildings + 6 cars + 2 traffic lights; subway 4 = wall bands).</summary>
+    public int ObstacleCount() => RequireRun().Obstacles.Count;
+
+    /// <summary>Obstacle kind: "wall" / "building" / "car" / "traffic_light"; empty when out of range.</summary>
+    public string ObstacleKind(int index)
+    {
+        Obstacle? obstacle = ObstacleAt(index);
+        if (obstacle is null)
+        {
+            return string.Empty;
+        }
+
+        return obstacle.Value.Kind switch
+        {
+            Core.Roguelike.ObstacleKind.Wall => "wall",
+            Core.Roguelike.ObstacleKind.Building => "building",
+            Core.Roguelike.ObstacleKind.Car => "car",
+            Core.Roguelike.ObstacleKind.TrafficLight => "traffic_light",
+            _ => string.Empty,
+        };
+    }
+
+    /// <summary>Building / car type index 0..5 (prop texture index); wall band 0..3 (top / bottom / left / right).</summary>
+    public int ObstacleTypeIndex(int index) => ObstacleAt(index)?.TypeIndex ?? 0;
+
+    /// <summary>Car facing: 0 = right, 1 = left.</summary>
+    public int ObstacleFacing(int index) => ObstacleAt(index)?.Facing ?? 0;
+
+    /// <summary>Collision body rect from Core (integer map px), top-left origin.</summary>
+    public int ObstacleX(int index) => ObstacleAt(index)?.X ?? 0;
+
+    public int ObstacleY(int index) => ObstacleAt(index)?.Y ?? 0;
+
+    public int ObstacleWidth(int index) => ObstacleAt(index)?.Width ?? 0;
+
+    public int ObstacleHeight(int index) => ObstacleAt(index)?.Height ?? 0;
+
+    // Drawing rect = Core body rect + the 8 px right / bottom shadow baked into the prop canvas (top-left anchor stays).
+    public float ObstacleDrawX(int index) => ObstacleAt(index)?.X ?? 0;
+
+    public float ObstacleDrawY(int index) => ObstacleAt(index)?.Y ?? 0;
+
+    public float ObstacleDrawWidth(int index) => (ObstacleAt(index)?.Width ?? 0) + PropShadowPx;
+
+    public float ObstacleDrawHeight(int index) => (ObstacleAt(index)?.Height ?? 0) + PropShadowPx;
+
+    private Obstacle? ObstacleAt(int index)
+    {
+        RoguelikeRun run = RequireRun();
+        return index >= 0 && index < run.Obstacles.Count ? run.Obstacles[index] : null;
+    }
+
+    // ---------- boss warning core data (IT-006, 4.10.7 / 4.11.2 / 4.11.3) ----------
+
+    /// <summary>
+    /// Boss dash warning corridor length along the locked direction: min(<paramref name="maxDistance"/>,
+    /// distance to the map boundary, distance to the first obstacle body for the Boss radius) from Core.
+    /// </summary>
+    public float EnemyBossDashCorridorLength(int index, float maxDistance)
+    {
+        EnemyState? enemy = EnemyAt(index);
+        if (enemy is null)
+        {
+            return 0f;
+        }
+
+        RoguelikeRun run = RequireRun();
+        return run.Layout.ClearTravelDistance(enemy.X, enemy.Y, enemy.BossLockDirX, enemy.BossLockDirY, RoomLayout.BossRadius, maxDistance);
+    }
+
+    /// <summary>Number of legal landing points the current summon telegraph will use (Core PreviewSummonPoints; 0 unless summon).</summary>
+    public int EnemyBossSummonPointCount(int index)
+    {
+        EnemyState? enemy = EnemyAt(index);
+        return enemy is null ? 0 : RequireRun().PreviewSummonPoints(enemy).Count;
+    }
+
+    public float EnemyBossSummonPointX(int index, int pointIndex)
+    {
+        IReadOnlyList<RoomPoint> points = SummonPreviewPoints(index);
+        return pointIndex >= 0 && pointIndex < points.Count ? points[pointIndex].X : 0f;
+    }
+
+    public float EnemyBossSummonPointY(int index, int pointIndex)
+    {
+        IReadOnlyList<RoomPoint> points = SummonPreviewPoints(index);
+        return pointIndex >= 0 && pointIndex < points.Count ? points[pointIndex].Y : 0f;
+    }
+
+    private IReadOnlyList<RoomPoint> SummonPreviewPoints(int index)
+    {
+        EnemyState? enemy = EnemyAt(index);
+        return enemy is null ? Array.Empty<RoomPoint>() : RequireRun().PreviewSummonPoints(enemy);
+    }
+
     // ---------- enemy bullets (IT-005, RG-25 / RG-26) ----------
 
     public int EnemyBulletCount() => RequireRun().EnemyBullets.Count;
@@ -742,24 +854,266 @@ public partial class CombatBridge : RefCounted
         MoveTowardAndStep(run, room.Exit.X, room.Exit.Y);
     }
 
-    /// <summary>Returns false when the target is already reached (caller stops steering toward it).</summary>
+    /// <summary>
+    /// Obstacle-aware autoplay step toward (targetX, targetY): follows a 4 px cell BFS distance field around
+    /// the Core obstacles (buildings / cars / traffic lights / wall bands) instead of pushing straight into them. Returns false
+    /// when the target is already reached (caller stops steering toward it).
+    /// </summary>
     private bool MoveTowardAndStep(RoguelikeRun run, float targetX, float targetY)
     {
         float dx = targetX - run.Player.X;
         float dy = targetY - run.Player.Y;
-        float dist = MathF.Sqrt(dx * dx + dy * dy);
-        if (dist <= MinDistance)
+        float dist = MathF.Sqrt((dx * dx) + (dy * dy));
+        if (dist <= ArriveEpsilon)
         {
-            run.Step(0f, 0f);
-            SyncRoomState();
-            DrainEvents();
+            StepWith(run, 0f, 0f);
             return false;
         }
 
-        run.Step(dx / dist, dy / dist);
+        float dirX = dx / dist;
+        float dirY = dy / dist;
+        if (!EnsureNavTarget(run, targetX, targetY))
+        {
+            StepWith(run, dirX, dirY);
+            return true;
+        }
+
+        int startCell = NearestWalkableCell(run.Player.X, run.Player.Y);
+        if (startCell < 0)
+        {
+            StepWith(run, dirX, dirY);
+            return true;
+        }
+
+        if (startCell == _navTargetCell)
+        {
+            StepWith(run, 0f, 0f);
+            return false;
+        }
+
+        int nextCell = PickNavNeighbor(startCell, _navDist[startCell]);
+        if (nextCell < 0)
+        {
+            StepWith(run, dirX, dirY);
+            return true;
+        }
+
+        float goalX = ((nextCell % NavCols) * NavCellSize) + (NavCellSize * 0.5f);
+        float goalY = ((nextCell / NavCols) * NavCellSize) + (NavCellSize * 0.5f);
+        float ndx = goalX - run.Player.X;
+        float ndy = goalY - run.Player.Y;
+        float len = MathF.Sqrt((ndx * ndx) + (ndy * ndy));
+        if (len <= MinDistance)
+        {
+            StepWith(run, dirX, dirY);
+            return true;
+        }
+
+        StepWith(run, ndx / len, ndy / len);
+        return true;
+    }
+
+    private void StepWith(RoguelikeRun run, float moveX, float moveY)
+    {
+        run.Step(moveX, moveY);
         SyncRoomState();
         DrainEvents();
+    }
+
+    /// <summary>Builds the walkable cell grid for the current room (a cell centre is walkable when the player circle fits).</summary>
+    private void EnsureNavGrid(RoguelikeRun run)
+    {
+        string key = run.ChapterIndex.ToString(CultureInfo.InvariantCulture) + ":" + run.CurrentRoomId;
+        if (string.Equals(key, _navKey, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _navKey = key;
+        _navTargetKey = string.Empty;
+        _navTargetCell = -1;
+        _navWalkable = new bool[NavCols * NavRows];
+        float radius = _contactRadius;
+        for (int row = 0; row < NavRows; row++)
+        {
+            float cy = (row * NavCellSize) + (NavCellSize * 0.5f);
+            for (int col = 0; col < NavCols; col++)
+            {
+                float cx = (col * NavCellSize) + (NavCellSize * 0.5f);
+                _navWalkable[(row * NavCols) + col] = !run.Layout.CircleBlocked(cx, cy, radius);
+            }
+        }
+    }
+
+    /// <summary>Computes (once per target) the 4-neighbour BFS distance field from the target cell to every walkable cell.</summary>
+    private bool EnsureNavTarget(RoguelikeRun run, float targetX, float targetY)
+    {
+        EnsureNavGrid(run);
+        string key = targetX.ToString("R", CultureInfo.InvariantCulture) + "," + targetY.ToString("R", CultureInfo.InvariantCulture);
+        if (string.Equals(key, _navTargetKey, StringComparison.Ordinal))
+        {
+            return _navTargetCell >= 0;
+        }
+
+        _navTargetKey = key;
+        _navTargetCell = NearestWalkableCell(targetX, targetY);
+        _navDist = new int[NavCols * NavRows];
+        if (_navTargetCell < 0)
+        {
+            return false;
+        }
+
+        Array.Fill(_navDist, -1);
+        if (_navQueue.Length != NavCols * NavRows)
+        {
+            _navQueue = new int[NavCols * NavRows];
+        }
+
+        int head = 0;
+        int tail = 0;
+        _navQueue[tail++] = _navTargetCell;
+        _navDist[_navTargetCell] = 0;
+        while (head < tail)
+        {
+            int cell = _navQueue[head++];
+            int col = cell % NavCols;
+            int row = cell / NavCols;
+            int next = _navDist[cell] + 1;
+            if (col > 0)
+            {
+                VisitNavCell(cell - 1, next, ref tail);
+            }
+
+            if (col < NavCols - 1)
+            {
+                VisitNavCell(cell + 1, next, ref tail);
+            }
+
+            if (row > 0)
+            {
+                VisitNavCell(cell - NavCols, next, ref tail);
+            }
+
+            if (row < NavRows - 1)
+            {
+                VisitNavCell(cell + NavCols, next, ref tail);
+            }
+        }
+
         return true;
+    }
+
+    private void VisitNavCell(int cell, int distance, ref int tail)
+    {
+        if (_navWalkable[cell] && _navDist[cell] < 0)
+        {
+            _navDist[cell] = distance;
+            _navQueue[tail++] = cell;
+        }
+    }
+
+    /// <summary>Walkable cell whose centre is nearest to (x, y); -1 when the grid has no walkable cell.</summary>
+    private int NearestWalkableCell(float x, float y)
+    {
+        if (_navWalkable.Length == 0)
+        {
+            return -1;
+        }
+
+        int col = Math.Clamp((int)(x / NavCellSize), 0, NavCols - 1);
+        int row = Math.Clamp((int)(y / NavCellSize), 0, NavRows - 1);
+        int best = -1;
+        float bestSquared = float.MaxValue;
+        int maxRing = Math.Max(NavCols, NavRows);
+        for (int ring = 0; ring <= maxRing; ring++)
+        {
+            if (best >= 0 && ((ring - 1) * NavCellSize) + 2f >= MathF.Sqrt(bestSquared))
+            {
+                break;
+            }
+
+            int c0 = col - ring;
+            int c1 = col + ring;
+            int r0 = row - ring;
+            int r1 = row + ring;
+            for (int r = r0; r <= r1; r++)
+            {
+                for (int c = c0; c <= c1; c++)
+                {
+                    if (ring > 0 && c != c0 && c != c1 && r != r0 && r != r1)
+                    {
+                        continue;
+                    }
+
+                    if (c < 0 || c >= NavCols || r < 0 || r >= NavRows)
+                    {
+                        continue;
+                    }
+
+                    int cell = (r * NavCols) + c;
+                    if (!_navWalkable[cell])
+                    {
+                        continue;
+                    }
+
+                    float ddx = (c * NavCellSize) + (NavCellSize * 0.5f) - x;
+                    float ddy = (r * NavCellSize) + (NavCellSize * 0.5f) - y;
+                    float squared = (ddx * ddx) + (ddy * ddy);
+                    if (squared < bestSquared)
+                    {
+                        bestSquared = squared;
+                        best = cell;
+                    }
+                }
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Next cell to steer toward: a neighbour one BFS step closer to the goal, else the reachable neighbour of least distance.</summary>
+    private int PickNavNeighbor(int cell, int currentDist)
+    {
+        int col = cell % NavCols;
+        int row = cell / NavCols;
+        int best = -1;
+        int bestDist = int.MaxValue;
+        if (currentDist > 0)
+        {
+            bestDist = currentDist - 1;
+        }
+
+        if (col > 0 && _navWalkable[cell - 1] && _navDist[cell - 1] >= 0)
+        {
+            ConsiderNavNeighbor(cell - 1, ref best, ref bestDist);
+        }
+
+        if (col < NavCols - 1 && _navWalkable[cell + 1] && _navDist[cell + 1] >= 0)
+        {
+            ConsiderNavNeighbor(cell + 1, ref best, ref bestDist);
+        }
+
+        if (row > 0 && _navWalkable[cell - NavCols] && _navDist[cell - NavCols] >= 0)
+        {
+            ConsiderNavNeighbor(cell - NavCols, ref best, ref bestDist);
+        }
+
+        if (row < NavRows - 1 && _navWalkable[cell + NavCols] && _navDist[cell + NavCols] >= 0)
+        {
+            ConsiderNavNeighbor(cell + NavCols, ref best, ref bestDist);
+        }
+
+        return best;
+    }
+
+    private void ConsiderNavNeighbor(int neighbor, ref int best, ref int bestDist)
+    {
+        int dist = _navDist[neighbor];
+        if (dist < bestDist || (best < 0 && dist < int.MaxValue))
+        {
+            best = neighbor;
+            bestDist = dist;
+        }
     }
 
     private void AutoplayMerchantTrades(RoguelikeRun run)

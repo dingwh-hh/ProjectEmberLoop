@@ -89,7 +89,8 @@ public class BossTests
 
         // Clear the first room and walk through its exit into room.c1_boss.
         RogueTestKit.StepUntil(run, () => run.RoomCleared, 3000, "room.c1_r1 cleared");
-        RogueTestKit.StepUntil(run, () => run.CurrentRoomId == "room.c1_boss", 600, "enter room.c1_boss", mx: 1f);
+        RogueTestKit.WalkOutOfRoom(run, "enter room.c1_boss");
+        Assert.Equal("room.c1_boss", run.CurrentRoomId);
         Assert.Empty(run.Enemies); // the boss is not present before the first tick in the room
 
         run.Step(0f, 0f); // first tick in the boss room
@@ -116,8 +117,8 @@ public class BossTests
         Assert.Empty(run.Enemies);
         Assert.Equal("room.c1_boss", run.CurrentRoomId);
 
-        // Exit of the chapter boss leads to chapter 2 room 0.
-        RogueTestKit.StepUntil(run, () => run.IsFinished || run.ChapterIndex == 1, 600, "enter chapter 2", mx: 1f);
+        // Exit of the chapter boss leads to chapter 2 room 0 (street layout: walk around the car row).
+        RogueTestKit.WalkOutOfRoom(run, "enter chapter 2");
         Assert.Equal(RunOutcome.Running, run.Outcome);
         Assert.Equal(1, run.ChapterIndex);
         Assert.Equal(0, run.RoomIndex);
@@ -354,7 +355,8 @@ public class BossTests
 
         RogueTestKit.StepUntil(run, () => run.CurrentRoomId == "room.c1_boss", 10, "start in c1 boss");
         RogueTestKit.StepUntil(run, () => run.DoorOpen, 600, "boss 1 dies");
-        RogueTestKit.StepUntil(run, () => run.ChapterIndex == 1, 600, "enter chapter 2", mx: 1f);
+        RogueTestKit.WalkOutOfRoom(run, "enter chapter 2");
+        Assert.Equal(1, run.ChapterIndex);
         Assert.Equal("room.c2_boss", run.CurrentRoomId);
         RogueTestKit.StepUntil(run, () => run.DoorOpen, 600, "boss 2 dies");
         RogueTestKit.StepUntil(run, () => run.IsFinished, 600, "leave final exit", mx: 1f);
@@ -628,13 +630,14 @@ public class BossTests
         });
         var run = new RoguelikeRun(cfg, combat, 1124);
 
-        // Player walks to the bottom edge (540); the boss chases and ends up directly above at x=480.
-        for (int i = 0; i < 200 && N.D(run.Player.Y) < 540.0; i++)
+        // Player walks down to the bottom wall band: stops at y = 512 - 24 = 488; the boss chases and ends
+        // up directly above at x=480, itself stopped at y = 512 - 48 = 464.
+        for (int i = 0; i < 200 && N.D(run.Player.Y) < 488.0; i++)
         {
             run.Step(0f, 1f);
         }
 
-        Assert.Equal(540.0, N.D(run.Player.Y));
+        Assert.Equal(488.0, N.D(run.Player.Y));
         RogueTestKit.StepUntil(
             run,
             () => run.Enemies.Count > 0 && run.Enemies[0].BossState == BossAttackState.Dash,
@@ -644,7 +647,7 @@ public class BossTests
         Assert.Equal(5000, boss.BossDashRemainingMs);
         Check.Close(0.0, boss.BossLockDirX, 0.001, "dash locked straight down x");
         Check.Close(1.0, boss.BossLockDirY, 0.001, "dash locked straight down y");
-        Assert.True(N.D(boss.Y) < 540.0, "dash starts above the bottom edge");
+        Assert.True(N.D(boss.Y) < 464.0, "dash starts above the bottom wall band");
 
         int dashTicks = 0;
         while (boss.BossState == BossAttackState.Dash && dashTicks < 100)
@@ -653,13 +656,13 @@ public class BossTests
             dashTicks++;
             if (boss.BossState == BossAttackState.Dash)
             {
-                Assert.True(N.D(boss.Y) < 540.0, "still dashing while above the bottom edge");
+                Assert.True(N.D(boss.Y) < 464.0, "still dashing while above the bottom wall band");
                 Assert.True(boss.BossDashRemainingMs > 0, "dash timer still running while dashing");
             }
         }
 
         Assert.Equal(BossAttackState.Interval, boss.BossState);
-        Check.Close(540.0, N.D(boss.Y), 0.0001, "dash stops exactly at the map boundary");
+        Check.Close(464.0, N.D(boss.Y), 0.0001, "dash stops exactly at the bottom wall band (512 - 48)");
         Assert.Equal(0, boss.BossDashRemainingMs);
         Assert.Equal(5000, boss.BossIntervalRemainingMs); // attackIntervalMs 5000: interval timer starts right away
         Assert.Null(boss.BossCurrentAttack);
@@ -667,7 +670,7 @@ public class BossTests
 
         run.Step(0f, 0f); // interval resumes (player is at the same spot, so no chase movement)
         Assert.Equal(BossAttackState.Interval, boss.BossState);
-        Check.Close(540.0, N.D(boss.Y), 0.0001, "no residual dash movement after the boundary stop");
+        Check.Close(464.0, N.D(boss.Y), 0.0001, "no residual dash movement after the bottom wall stop");
     }
 
     [Fact]
@@ -698,13 +701,15 @@ public class BossTests
         Assert.Equal(4, run.Enemies.Count); // boss + 3 summons
         double by = N.D(boss.Y);
 
-        double[] expectedX = { 432.0, 528.0, 384.0 }; // left 48, right 48, left 96
+        // left 48 -> 432 (legal); right 48 -> 528 is blocked by building 05 body (x 544..640, y 47..143),
+        // so it searches rightward 96/144/192/240 (blocked) and lands at 768; left 96 -> 384 (legal).
+        double[] expectedX = { 432.0, 768.0, 384.0 };
         for (int i = 0; i < 3; i++)
         {
             var summon = run.Enemies[1 + i];
             Assert.Equal("enemy.b", summon.Id);
             Assert.False(summon.IsBoss);
-            // Spawn point is exactly ±48 / 96 px; the same tick's regular chase moves it at most 0.9 px.
+            // Spawn point is the first legal candidate; the same tick's regular chase moves it at most 0.9 px.
             Check.Close(expectedX[i], N.D(summon.X), 1.0, $"summon {i} x");
             Check.Close(by, N.D(summon.Y), 1.0, $"summon {i} y");
             Assert.Equal(50, summon.MaxHp); // enemy.b 50 * room hp 100%
@@ -713,7 +718,7 @@ public class BossTests
     }
 
     [Fact]
-    public void Boss_EX22_SummonSpawnPoints_ClampInsideMap()
+    public void Boss_EX22_SummonSpawnPoints_UseLegalPoints_NotClampedIntoWalls()
     {
         var cfg = RogueTestKit.BossRoomVariant("boss_summon_ex22", "room.c1_boss", root =>
         {
@@ -721,6 +726,7 @@ public class BossTests
         });
         var combat = TestConfig.LoadVariant("boss_summon_ex22_combat", root =>
         {
+            root["player"]!["moveSpeed"] = 999; // reach the left wall within the boss's 5000 ms entry wait
             var boss = TestConfig.EnemyNode(root, "enemy.boss_c1");
             boss["maxHp"] = 9999;
             boss["speed"] = 999;
@@ -732,27 +738,35 @@ public class BossTests
         });
         var run = new RoguelikeRun(cfg, combat, 1126);
 
-        // Walk to the left edge; the fast boss chases the player to (0, 270).
-        for (int i = 0; i < 400 && N.D(run.Player.X) > 0.0; i++)
+        // Walk into the bottom lane and to the left wall band: the player stops at x = 32 + 24 = 56,
+        // the fast boss chases into the bottom-left corner and stops at x = 32 + 48 = 80, y = 512 - 48 = 464.
+        for (int i = 0; i < 80 && N.D(run.Player.Y) < 456.0; i++)
+        {
+            run.Step(0f, 1f);
+        }
+
+        for (int i = 0; i < 80 && N.D(run.Player.X) > 56.0; i++)
         {
             run.Step(-1f, 0f);
         }
 
-        Assert.Equal(0.0, N.D(run.Player.X));
-        RogueTestKit.StepUntil(run, () => run.Enemies.Count > 1, 500, "summons release at the left edge");
+        Assert.Equal(56.0, N.D(run.Player.X));
+        RogueTestKit.StepUntil(run, () => run.Enemies.Count > 1, 500, "summons release at the left wall");
 
         var boss = BossOf(run);
-        Check.Close(0.0, N.D(boss.X), 0.001, "boss reached the left map edge");
-        Check.Close(270.0, N.D(boss.Y), 0.001, "boss at player y");
-        Assert.Equal(5, run.Enemies.Count); // boss + 4 summons
-        double[] expectedX = { 0.0, 48.0, 0.0, 96.0 }; // left clamped to 0, right 48, left clamped 0, right 96
-        for (int i = 0; i < 4; i++)
+        Check.Close(80.0, N.D(boss.X), 0.001, "boss stopped at the left wall band (32 + 48)");
+        Check.Close(464.0, N.D(boss.Y), 0.001, "boss stopped at the bottom wall band (512 - 48)");
+        Assert.Equal(5, run.Enemies.Count); // boss + 4 summons: every summon found a legal point
+        var layout = run.Layout;
+        Assert.DoesNotContain(run.Enemies, e => N.D(e.X) < 56.0); // never clamped into the wall band
+        for (int i = 1; i < run.Enemies.Count; i++)
         {
-            var summon = run.Enemies[1 + i];
+            var summon = run.Enemies[i];
             Assert.Equal("enemy.b", summon.Id);
-            // Spawn clamps to x=0; the same tick's chase moves the right-side summons at most 0.9 px.
-            Check.Close(expectedX[i], N.D(summon.X), 1.0, $"clamped summon {i} x");
-            Check.Close(270.0, N.D(summon.Y), 0.001, $"clamped summon {i} y");
+            // The same tick's chase moves a summon at most 0.9 px; it must still be clear of every obstacle.
+            Assert.False(layout.CircleBlocked(summon.X, summon.Y, 24f), $"summon {i} must be outside obstacles");
+            Assert.InRange(N.D(summon.X), 56.0, 904.0);
+            Check.Close(N.D(boss.Y), N.D(summon.Y), 1.0, $"summon {i} keeps boss y");
         }
     }
 

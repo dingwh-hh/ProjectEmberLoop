@@ -5,7 +5,7 @@
 范围：1 角色 / 3 敌人 / 1 地图（960×540，`map.width` × `map.height`）/ 1 武器，单局上限 300000 ms（`run.durationMs`）；不含服务端联机与局外成长
 关联配置：shared/data/combat.json
 关联 proto：无
-版本：0.3.5
+版本：0.3.7
 
 ## 1. 需求摘要
 
@@ -33,11 +33,11 @@
 ### 2.2 推进与结算（每个 tick）
 
 1. 时间推进（CL-1）：逻辑以固定步长 tick 推进，步长 20 ms；每个 tick 累加已进行时间 20 ms。
-2. 刷新敌人（CL-3）：开局场上 0 个敌人；每隔 `run.spawnIntervalMs` 生成 1 个敌人；种类按 `enemy.a` → `enemy.b` → `enemy.c` 轮换（循环；`CombatLoop` 过滤 Boss 敌人，只用 `enemy.a`–`enemy.c`，见 §3）；刷新点为地图边缘随机点（地图尺寸 `map.width` × `map.height`）；随机数使用注入的种子，同一局可复现。
-3. 玩家移动（CL-2）：开局时玩家位于地图中心（`map.width` / 2、`map.height` / 2）；手动移动（方向键 / WASD），速度 `player.moveSpeed`（逻辑单位/秒，1 单位 = 1 px），移动范围限制在地图 `map.width` × `map.height` 内；无头 autoplay 模式不接收玩家输入，改由自动移动策略驱动同一移动入口——远离最近存活敌人（沿与最近存活敌人相反的方向移动；场上无存活敌人时不移动）。
+2. 刷新敌人（CL-3）：开局场上 0 个敌人；每隔 `run.spawnIntervalMs` 生成 1 个敌人；种类按 `enemy.a` → `enemy.b` → `enemy.c` 轮换（循环；`CombatLoop` 过滤 Boss 敌人，只用 `enemy.a`–`enemy.c`，见 §3）；刷新点为地图边缘随机点（地图尺寸 `map.width` × `map.height`）；随机数使用注入的种子，同一局可复现。IT-006 边界：肉鸽房间 `RoguelikeRun` 改用房间预设出生点（`docs/design/roguelike-core.md` 4.11.3）；本 M0 战斗循环仍为地图边缘随机点，规则不变。
+3. 玩家移动（CL-2）：开局时玩家位于地图中心（`map.width` / 2、`map.height` / 2）；手动移动（方向键 / WASD），速度 `player.moveSpeed`（逻辑单位/秒，1 单位 = 1 px），移动范围限制在地图 `map.width` × `map.height` 内；无头 autoplay 模式不接收玩家输入，改由自动移动策略驱动同一移动入口——远离最近存活敌人（沿与最近存活敌人相反的方向移动；场上无存活敌人时不移动）。IT-006 边界：M0 单图仍按 `[0, map.width] × [0, map.height]` 限制；肉鸽房间内移动另受 `docs/design/roguelike-core.md` 4.11 障碍碰撞约束（四边 32 px 墙带与楼 / 车 / 红绿灯本体，沿障碍滑动）。
 4. 玩家开火（CL-2）：自动瞄准最近存活敌人（手动移动不改变自动开火）；每 `weapon.cooldownMs` 最多发射 1 发；命中敌人按 `docs/design/enemy-hurt.md` 结算（伤害 `weapon.damage`、击退 `weapon.knockback`）；场上无存活敌人时不开火。
 5. 子弹（CL-4）：以 `weapon.bulletSpeed`（逻辑单位/秒，1 单位 = 1 px）飞行；命中首个敌人即消失；飞出地图边界（`map.width` × `map.height`）即消失。
-6. 敌人移动：每个 tick 朝玩家当前位置移动，速度取 `enemies[].speed`（逻辑单位/秒，1 单位 = 1 px）。
+6. 敌人移动：每个 tick 朝玩家当前位置移动，速度取 `enemies[].speed`（逻辑单位/秒，1 单位 = 1 px）。IT-006 边界：M0 口径不变；肉鸽房间内敌人同受 `docs/design/roguelike-core.md` 4.11 障碍碰撞约束（沿障碍滑动）。
 7. 接触伤害（CL-5）：敌人与玩家的距离 ≤ `player.contactRadius`（逻辑单位，1 单位 = 1 px）即视为接触；接触时玩家生命扣减该敌人的 `enemies[].contactDamage`；同一敌人对玩家的接触伤害冷却 `enemies[].contactCooldownMs`，冷却内不重复结算；玩家生命下限为 0，不出负血。
 8. 结束判定（CL-6）：每次结算后按优先级 负 > 胜 > 超时 判定——玩家血量 ≤ 0 → 负；否则击杀数 ≥ `run.killTarget` → 胜；否则已进行时间 ≥ `run.durationMs` → 超时。
 9. 写日志：结束后不再推进战斗逻辑，向 `client/Logs/run.log` 追加一行 `run_end duration_ms= <数字>`；`<数字>` 为本局实际经过的毫秒数（从开局到结束，20 ms 的整数倍）：胜/负结束时 < `run.durationMs`，超时结束时 = `run.durationMs`。
@@ -82,7 +82,7 @@
 
 ## 4. 素材清单
 
-本需求不新增素材：战斗循环消费的素材以 `docs/design/enemy-hurt.md`（0.5.1）的素材清单为准（敌人受击帧 `enemy_<x>_hit_<dir>_<NN>` 8 向 × 3 帧，旧固定名 `enemy_a_hit_01` 为兼容别名）；角色、地图、武器与界面素材以 `docs/design/roguelike-assets.md`（0.9.0）与 `art/ART.md`（3.4.0 像素霓虹规格）为准（主角 8 向 idle / walk 帧、手部武器小图、章节主题门 32 × 64 俯视 T1 双开滑门、场景图块（subway 现行）、street 基础街景 `scene_street_01.png` + 18 个独立楼 / 车道具（每房间按 `RoomId` 随机布局，纯表现）、商人 4 帧 idle、界面素材），命名、视角、帧数与锚点口径统一按 `art/ART.md` 3.4.0；界面素材接入规格（12 张全部接入、九宫格 / 三段拉伸、Boss 血条）见 `docs/design/roguelike-assets.md` §9.3。
+本需求不新增素材：战斗循环消费的素材以 `docs/design/enemy-hurt.md`（0.5.1）的素材清单为准（敌人受击帧 `enemy_<x>_hit_<dir>_<NN>` 8 向 × 3 帧，旧固定名 `enemy_a_hit_01` 为兼容别名）；角色、地图、武器与界面素材以 `docs/design/roguelike-assets.md`（1.0.2）与 `art/ART.md`（3.6.1 像素霓虹规格）为准（主角 8 向 idle / walk 帧、手部武器小图、章节主题门 32 × 64 俯视 T1 双开滑门、场景图块（subway 现行）、street 基础街景 `scene_street_01.png` + 18 个独立楼 / 车道具（每房间按 `RoomId` 确定性布局；IT-006 起由核心逻辑生成、画面与碰撞同源，见 `docs/design/roguelike-core.md` 4.11）、商人 4 帧 idle、界面素材），命名、视角、帧数与锚点口径统一按 `art/ART.md` 3.6.1；界面素材接入规格（12 张全部接入、九宫格 / 三段拉伸、Boss 血条）见 `docs/design/roguelike-assets.md` §9.3。
 
 ## 5. 验收与不做
 
@@ -95,6 +95,7 @@
 | AC-M0-2（正常） | `dotnet test client\Core.Tests\Core.Tests.csproj --filter "FullyQualifiedName~Combat"` | 末行 `Passed!`、`Failed: 0`；stdout 含 `enemy_hurt_hp= 20` 与 `hp_from_config= True` |
 | AC-E5（边界） | 按 §10 AC-E5 改坏 `shared/data/combat.json` 后执行 §2.4 ① | 报错含 `should be non-empty` 与 `greater than the maximum of 999`；恢复后输出 `schema OK` |
 | AC-E8（契约） | 按 §10 AC-E8 执行单源真相命令 | `json_files= N`（N≥1）且 `missing_schema= 0`；`docs\design\*.md` 中 `shared/data/` 命中数 >0 |
+| AC-M0-3（契约·IT-006 范围边界） | 在仓库根执行 `dotnet test client\Core.Tests\Core.Tests.csproj --filter "FullyQualifiedName~Combat"`，并核对 `docs/design/roguelike-core.md` 4.11 适用对象 | `Combat` 用例全通过；M0 `CombatLoop` 规则 / 边界 / 刷怪 / 验收不因 IT-006 改变（移动仍限制在 `[0, W] × [0, H]`，刷怪仍地图边缘随机点）；障碍碰撞（四边 32 px 墙带与楼 / 车 / 红绿灯本体、预设出生点）仅在肉鸽房间 `RoguelikeRun` 生效 |
 
 ### 5.2 不做
 
@@ -102,6 +103,7 @@
 - 不做玩家手动瞄准 / 手动开火（开火为自动瞄准最近存活敌人）；玩家移动为手动（方向键 / WASD）。
 - 不做多武器、多地图、多角色、局外成长与存档。
 - 不做复杂敌人 AI（寻路、远程攻击、技能）；Boss 专属行为属肉鸽玩法，见 `docs/design/roguelike-core.md` 4.10（IT-001 新增，本战斗循环不消费）。
+- 不做 M0 单图的墙带 / 楼 / 车 / 红绿灯碰撞与预设出生点（IT-006 仅作用于肉鸽房间 `RoguelikeRun`，见 `docs/design/roguelike-core.md` 4.11；M0 规则 / 边界 / 刷怪不变）。
 - 不做音效（归音频方案）；界面渲染接入已由 IT-003 落地（见 `docs/design/roguelike-assets.md` §9.3），本需求不新增界面规则。
 
 ## 6. 待确认
@@ -122,3 +124,6 @@
 | 本人 | 2026-12-30 | 变更记录（IT-003 第 9 轮场景重做，0.3.2 → 0.3.3）：仅同步引用口径——§4 素材清单指向 `enemy-hurt.md` 0.5.1、`roguelike-assets.md` 0.8.0 与 `art/ART.md` 3.3.0（新增 street 场景整图 `scene_street_01.png`、门 32 × 64 俯视 T1 双开滑门，街道道具 3.3.0 废止历史，总数 467）；规则、数值、配置键与日志口径未改 |
 | 本人 | 2026-12-30 | 变更记录（IT-003 第 2 轮场景搭建，0.3.3 → 0.3.4）：仅同步引用口径——§4 素材清单指向 `enemy-hurt.md` 0.5.1、`roguelike-assets.md` 0.9.0 与 `art/ART.md` 3.4.0（street 改基础街景 `scene_street_01.png` + 18 个独立楼 / 车道具，每房间按 `RoomId` 随机布局为纯表现，总数 482）；规则、数值、配置键与日志口径未改 |
 | 本人 | 2026-12-30 | 变更记录（IT-005，0.3.4 → 0.3.5）：按用户 2026-12-30 裁定明确 M0 战斗循环 `CombatLoop` 过滤 Boss 敌人、只用 `enemy.a`–`enemy.c`（§2.2 CL-3、§3）；规则、数值、配置键与日志口径未改 |
+| 本人 | 2026-12-31 | 变更记录（IT-006，0.3.5 → 0.3.6）：仅同步引用与范围口径——§2.2 CL-2 / CL-3 / 敌人移动注明 IT-006 碰撞层仅作用于肉鸽房间 `RoguelikeRun`（四边 32 px 墙带与楼 / 车本体、预设出生点，见 `roguelike-core.md` 4.11），M0 `CombatLoop` 规则 / 边界 / 刷怪不变；§4 素材清单楼 / 车布局改「核心生成、画面与碰撞同源」并同步 `roguelike-assets.md` 1.0.1、`art/ART.md` 3.6.0；§5.1 新增 AC-M0-3、§5.2 补不做项；规则、数值、配置键与日志口径未改 |
+
+| 本人 | 2026-12-31 | 变更记录（IT-006 S6 返工，0.3.6 → 0.3.7）：仅同步引用与障碍口径——§2.2 CL-2 / CL-3 与 §5.1 AC-M0-3 / §5.2 的障碍列举补红绿灯（四边 32 px 墙带与楼 / 车 / 红绿灯本体，见 `roguelike-core.md` 0.3.8 4.11）；§4 素材清单引用同步 `roguelike-assets.md` 1.0.2、`art/ART.md` 3.6.1；M0 `CombatLoop` 规则 / 数值 / 配置键 / 日志口径未改 |

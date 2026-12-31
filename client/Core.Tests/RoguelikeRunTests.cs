@@ -75,7 +75,9 @@ public class RoguelikeRunTests
         Assert.Contains(clearedEvents, e => e is RoomClearedEvent);
         Assert.DoesNotContain(clearedEvents, e => e is RunEndedEvent);
 
-        RogueTestKit.StepUntil(run, () => run.IsFinished, 600, "reach exit", mx: 1f);
+        RogueTestKit.WalkOutOfRoom(run, "leave room.c1_r1");
+        Assert.Equal("room.c1_boss", run.CurrentRoomId);
+        RogueTestKit.WalkOutOfRoom(run, "leave the boss room exit");
         Assert.Equal(RunOutcome.Won, run.Outcome);
         Assert.Contains(run.DrainEvents(), e => e is RunEndedEvent ended && ended.Outcome == RunOutcome.Won);
         MarkerSink.Emit("rl_run_end", "1");
@@ -132,7 +134,7 @@ public class RoguelikeRunTests
 
         Assert.Equal("room.c1_boss", run.CurrentRoomId);
         RogueTestKit.StepUntil(run, () => run.DoorOpen, 600, "chapter 1 boss dies");
-        RogueTestKit.StepUntil(run, () => run.IsFinished || run.ChapterIndex == 1, 3000, "reach chapter 2", mx: 1f);
+        RogueTestKit.WalkOutOfRoom(run, "reach chapter 2");
         Assert.Equal(1, run.ChapterIndex);
         Assert.Equal(0, run.RoomIndex);
         Assert.Equal("chapter.2", run.CurrentChapterId);

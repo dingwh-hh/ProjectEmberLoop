@@ -158,6 +158,46 @@ internal static class RogueTestKit
         }
     }
 
+    /// <summary>
+    /// Walks from the room entry point (480, 270) out through the exit without crossing the street car rows:
+    /// drop into the lane below every car (y >= 440), run right past the car row (x >= 736, left of the south
+    /// traffic light at x 773..787), rise above the south traffic light (y &lt;= 417), run right past it
+    /// (x >= 800), rise to the exit lane (y &lt;= 246) and approach the exit. Stops as soon as the room changes
+    /// or the run finishes; works for street, subway and the wall-only rooms alike (no-op waypoints when the
+    /// lane is already met).
+    /// </summary>
+    public static void WalkOutOfRoom(RoguelikeRun run, string what, int maxTicks = 2500)
+    {
+        string roomId = run.CurrentRoomId;
+        bool Left() => run.IsFinished || run.CurrentRoomId != roomId;
+
+        StepUntil(run, () => Left() || run.Player.Y >= 440f, maxTicks, what + " (drop below the car rows)", my: 1f);
+        if (!Left())
+        {
+            StepUntil(run, () => Left() || run.Player.X >= 736f, maxTicks, what + " (run right below the car row)", mx: 1f);
+        }
+
+        if (!Left())
+        {
+            StepUntil(run, () => Left() || run.Player.Y <= 417f, maxTicks, what + " (rise above the south traffic light)", my: -1f);
+        }
+
+        if (!Left())
+        {
+            StepUntil(run, () => Left() || run.Player.X >= 800f, maxTicks, what + " (run right past the south traffic light)", mx: 1f);
+        }
+
+        if (!Left())
+        {
+            StepUntil(run, () => Left() || run.Player.Y <= 246f, maxTicks, what + " (rise to the exit lane)", my: -1f);
+        }
+
+        if (!Left())
+        {
+            StepUntil(run, () => Left(), maxTicks, what + " (reach the exit)", mx: 1f);
+        }
+    }
+
     public static void StepUntil(
         RoguelikeRun run,
         Func<bool> done,
