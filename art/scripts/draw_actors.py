@@ -700,7 +700,7 @@ def run_selfcheck(write_evidence=True):
 
     stats = dict(
         missing=0, size_bad=0, rgba_ok=0, alpha_binary_ok=0, nonempty=0,
-        color_ok=0, margin_ok=0, shadow_ok=0, palette_ok=0, bounds_ok=0,
+        color_ok=0, margin_ok=0, shadow_ok=0, parallax_ok=0, palette_ok=0, bounds_ok=0,
         md5_ok=0, md5_bad=0, render_error=0,
     )
     bad_notes = []
@@ -770,6 +770,15 @@ def run_selfcheck(write_evidence=True):
             stats["shadow_ok"] += 1
         else:
             bad_notes.append(f"SHADOW {path}")
+        # parallax band (pivot..shadow y1): outside the shadow ellipse only this object's glow
+        # colours (main / main_d) are allowed; any other body pixel poking out is rejected
+        band_out = (band_ref[..., 3] != 255) & (band[..., 3] == 255)
+        glow_cols = {PALETTES[oid]["main"], PALETTES[oid]["main_d"]}
+        outside_cols = set(map(tuple, band[band_out][:, :3].tolist()))
+        if outside_cols <= glow_cols:
+            stats["parallax_ok"] += 1
+        else:
+            bad_notes.append(f"PARALLAX {path} {sorted(outside_cols - glow_cols)}")
         # outside body+glow band must be fully transparent
         blo, bhi = spec["body"]
         top_clear = arr[:blo - 2, :, 3].max() == 0
@@ -810,6 +819,7 @@ def run_selfcheck(write_evidence=True):
     rec(f"palette_ok= {stats['palette_ok']} / {total} (shared per-object palette)")
     rec(f"margins_ok= {stats['margin_ok']} / {total} (1px safe border all sides)")
     rec(f"shadow_ok= {stats['shadow_ok']} / {total} (foot shadow ellipse exact, no glow on shadow)")
+    rec(f"parallax_ok= {stats['parallax_ok']} / {total} (band outside shadow ellipse: glow colours only)")
     rec(f"body_bounds_ok= {stats['bounds_ok']} / {total} (body y in spec band, glow <=2px)")
     rec(f"md5_deterministic= {stats['md5_ok']} / {total} (re-render md5 == on-disk md5)")
     rec(f"md5_bad= {stats['md5_bad']}")
@@ -824,7 +834,7 @@ def run_selfcheck(write_evidence=True):
           and stats["rgba_ok"] == total and stats["alpha_binary_ok"] == total
           and stats["nonempty"] == total and stats["color_ok"] == total
           and stats["palette_ok"] == total and stats["margin_ok"] == total
-          and stats["shadow_ok"] == total and stats["bounds_ok"] == total
+          and stats["shadow_ok"] == total and stats["parallax_ok"] == total and stats["bounds_ok"] == total
           and stats["md5_ok"] == total and stats["md5_bad"] == 0 and stats["render_error"] == 0)
     rec(f"selfcheck= {'PASS' if ok else 'FAIL'}")
     rec(f"md5_manifest_sha256= {hashlib.sha256(chr(10).join(md5_manifest).encode()).hexdigest()}")

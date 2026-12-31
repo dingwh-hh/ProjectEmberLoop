@@ -4,7 +4,7 @@
 负责人：本人
 适用范围：ProjectEmberLoop 全部 2D 素材（roguelike 玩法素材、角色、敌人、Boss、图标、武器、场景图块、界面素材）
 关联设计：`docs/design/roguelike-assets.md`（素材清单契约）、`docs/design/roguelike-core.md`、`docs/design/enemy-hurt.md`
-版本：3.6.1
+版本：3.7.0
 
 ## 1. 风格定位
 
@@ -42,7 +42,7 @@
 | NW | `_nw` | 左上方 |
 
 - 8 向按顺时针每 45° 一档，上北下南（N = 画面正上方）。
-- 多向角色帧文件命名：`<asset>_<dir>_<NN>.png`（`<dir>` 为小写方向后缀，`<NN>` 两位帧号，从 01 起）；动画帧完整命名模板见 §2.4；单位置 / 单帧资产（旧固定名兼容别名、商人 idle 帧、图标、图块等）直接使用素材清单契约名（默认朝 S），不带方向后缀。
+- 多向角色帧文件命名：`<asset>_<dir>_<NN>.png`（`<dir>` 为小写方向后缀，`<NN>` 两位帧号，从 01 起）；动画帧完整命名模板见 §2.4；单位置 / 单帧资产（商人 idle 帧、图标、图块等）直接使用素材清单契约名（默认朝 S），不带方向后缀。
 - 角色、敌人、Boss、商人的方向命名与朝向口径一致。
 
 ### 2.3 俯视感增强与角色帧构图
@@ -53,7 +53,7 @@
 | 构图项 | 64 × 64（主角 / 常规敌人） | 128 × 128（Boss） |
 |---|---|---|
 | 脚底中心枢轴（pivot） | `(32, 52)` | `(64, 104)` |
-| 脚底阴影椭圆 | 中心 = 枢轴；范围 `(20,48)-(43,54)`（x ∈ [20, 43)、y ∈ [48, 54)） | 中心 = 枢轴；范围 `(40,96)-(87,110)`（x ∈ [40, 87)、y ∈ [96, 110)） |
+| 脚底阴影椭圆 | 中心 = 枢轴；范围 `(20,48)-(43,54)`（闭区间 x ∈ [20, 43]、y ∈ [48, 54]） | 中心 = 枢轴；范围 `(40,96)-(87,110)`（闭区间 x ∈ [40, 87]、y ∈ [96, 110]） |
 | 阴影样式 | 外圈 `#161d2b`、内芯 `#10151d`（与新场景阴影同源，3.4.0 调整；替换原 `#1b1440` / `#0b0b1a`）；二值 alpha，禁止半透明 / 柔边 / 渐变 | 同左 |
 | 主体垂直范围 | y ∈ [8, 52)（高 44 px） | y ∈ [16, 104)（高 88 px） |
 | 头身比（Q 版 2 头身） | 头 y ∈ [8, 30)（高 22 px、宽 22–26 px）；躯干 + 腿脚 y ∈ [30, 52)（高 22 px） | 头 y ∈ [16, 60)（高 44 px、宽 44–52 px）；躯干 + 腿脚 y ∈ [60, 104)（高 44 px） |
@@ -101,27 +101,20 @@
 | hit | 3 | 40 ms | 120 ms 单次 | 01 后仰最大 → 02 回弹 → 03 回正；受击触发播放一次，不循环；再次受击从 01 重播 |
 
 - `hit` 帧时长（120 ms）与 `hitFlashMs`（100–150 ms）同量级；白闪叠层与受击帧的叠加口径（含 `hitFlashMs=0` 行为）以 `docs/design/enemy-hurt.md` 为准，本文只定帧数、帧节奏与命名。
-- 旧固定名处置（写死）：保留为**兼容别名**，留在 `client/Art/Sprites/` 根目录，不改名、不删除，**不作为渲染主路径**（新表现层一律按 `_<dir>_<NN>` 加载，仅在文件缺失时回退旧名）：
-
-| 旧固定名（兼容别名） | 等价新名（语义） | 说明 |
-|---|---|---|
-| `player_idle_01.png` | `player_idle_s_01.png` | 默认朝 S 待机第 01 帧 |
-| `enemy_<x>_hit_01.png` | `enemy_<x>_hit_s_01.png` | 默认朝 S 受击第 01 帧 |
-| `enemy_boss_c<n>_hit_01.png` | `enemy_boss_c<n>_hit_s_01.png` | 默认朝 S 受击第 01 帧 |
-| `merchant_idle_01.png` | —（商人 idle 第 1 帧，非 8 向） | 默认朝 S 待机首帧（3.2.0 起 4 帧动画，§2.4.1） |
-
-- 商人：不参与 8 向动画；3.2.0 起为 4 帧 idle 动画（`merchant_idle_01..04.png`，64 × 64，朝 S，§2.4.1），`merchant_idle_01.png` 为旧固定名 / 第 1 帧。
-- 色数：动画帧（新出）每帧 8–24 色（不含透明像素，含发光色阶；同一对象共用固定调色板）；旧固定名兼容别名文件保持现状、不重绘。
+- 旧固定名处置（IT-008，2026-12-31，写死）：6 张旧固定名兼容别名**已删除**（含各自 `.png.import`）——`player_idle_01.png`、`enemy_a_hit_01.png`、`enemy_b_hit_01.png`、`enemy_c_hit_01.png`、`enemy_boss_c1_hit_01.png`、`enemy_boss_c2_hit_01.png`；`client/main.gd` 回退常量与回退分支同步移除（帧缺失时走纯色圆形占位）；不再存在「保留为兼容别名 / 文件缺失回退旧名」口径。
+- 保留项：`merchant_idle_01.png` 保留为商人 idle 动画第 1 帧（非兼容别名，§2.4.1）。
+- 商人：不参与 8 向动画；3.2.0 起为 4 帧 idle 动画（`merchant_idle_01..04.png`，64 × 64，朝 S，§2.4.1），`merchant_idle_01.png` 为第 1 帧。
+- 色数：动画帧（新出）与商人 idle 帧每帧 8–24 色（不含透明像素，含发光色阶；同一对象共用固定调色板）。
 - 8 向要求：每方向独立帧（禁止镜像 / 旋转 / 缩放复用）；同一对象同一状态的 8 向帧共用同一脚底中心枢轴、同一头身比与调色板；`<dir>` 为面朝方向（S = 面朝画面下方），帧内朝向须与 `<dir>` 一致；8 向朝向核对口径见 §9。
 
 ### 2.4.1 商人 idle 动画
 
 - 状态：已落盘（S4 返工，2026-12-29）：商人由单帧改为 4 帧 idle 循环动画；程序化 PIL 绘制，脚本 `art/scripts/draw_merchant.py`（§6.2）；实测 `merchant_frames= 4`（4 帧 64 × 64 齐全、配 `.import`，证据 `.cache/evidence/IT-003/acceptance-assets-rework.txt`）。
-- 帧与文件：`merchant_idle_01.png`、`merchant_idle_02.png`、`merchant_idle_03.png`、`merchant_idle_04.png`（`merchant_idle_<NN>.png`，`<NN>` ∈ {01–04}）；`merchant_idle_01.png` 为旧固定名兼第 1 帧（同文件，不改名、不删除）；4 张全部落盘 `client/Art/Sprites/`（新增 3 张：`merchant_idle_02/03/04.png`）。
+- 帧与文件：`merchant_idle_01.png`、`merchant_idle_02.png`、`merchant_idle_03.png`、`merchant_idle_04.png`（`merchant_idle_<NN>.png`，`<NN>` ∈ {01–04}）；`merchant_idle_01.png` 为商人 idle 动画第 1 帧（同文件，不改名、不删除）；4 张全部落盘 `client/Art/Sprites/`（新增 3 张：`merchant_idle_02/03/04.png`）。
 - 画布：64 × 64，透明 RGBA，二值 alpha，四周 ≥ 1 px 安全边；8–24 色（不含透明像素，含发光色阶）。
 - 视角与朝向：正上方 90° 俯视，默认朝 S（面朝画面下方）；不参与 8 向。
 - 枢轴：脚底中心 `(32, 52)`（与主角 / 常规敌人一致，§2.3）；4 帧共用同一枢轴与同一调色板，帧间枢轴不得漂移。
-- 帧节奏（表现层用，写死）：4 帧 × 300 ms = 1.2 s 循环，帧序 01 → 02 → 03 → 04 → 01；表现层按 `ElapsedMs` 循环播放；缺帧回退 `merchant_idle_01.png`。
+- 帧节奏（表现层用，写死）：4 帧 × 300 ms = 1.2 s 循环，帧序 01 → 02 → 03 → 04 → 01；表现层按 `ElapsedMs` 循环播放；缺帧走纯色圆形占位（IT-008 起移除回退分支）。
 - 动作幅度：仅 1–2 px 起伏 / 轻微摆动（待机呼吸感），不得整体位移；每帧主体不得被画布裁切、发光不得溢出画布边界。
 
 ### 2.5 手部武器小图
@@ -194,8 +187,8 @@
 
 | 类别 | 画布尺寸 | 背景 | 说明 |
 |---|---|---|---|
-| 主角 / 商人 / 常规敌人单帧（含旧固定名兼容别名） | 64 × 64 | 透明（RGBA） | 原生像素画布；1 像素 = 1 画布像素 |
-| 商人 idle 动画帧（`merchant_idle_01..04.png`） | 64 × 64 | 透明（RGBA） | 4 帧循环；脚底中心枢轴 `(32, 52)`；`merchant_idle_01.png` 为旧固定名 / 首帧（§2.4.1） |
+| 主角 / 商人 / 常规敌人单帧 | 64 × 64 | 透明（RGBA） | 原生像素画布；1 像素 = 1 画布像素 |
+| 商人 idle 动画帧（`merchant_idle_01..04.png`） | 64 × 64 | 透明（RGBA） | 4 帧循环；脚底中心枢轴 `(32, 52)`；`merchant_idle_01.png` 为商人 idle 动画第 1 帧（§2.4.1） |
 | Boss 敌人单帧（`enemy.boss_c1` / `enemy.boss_c2`） | 128 × 128 | 透明（RGBA） | 独立 Boss 类目；常规敌人画布的 2 × 2 倍面积（像素密度不变），便于表现体型与阶段特征 |
 | 主角 / 常规敌人动画帧（8 向 × idle / walk / hit） | 64 × 64 | 透明（RGBA） | 每方向每帧独立文件；脚底中心枢轴 `(32, 52)`（§2.3、§2.4） |
 | Boss 动画帧（8 向 × idle / walk / hit） | 128 × 128 | 透明（RGBA） | 每方向每帧独立文件；脚底中心枢轴 `(64, 104)`（§2.3、§2.4） |
@@ -217,7 +210,7 @@
   - 握把旋转原点：手部武器小图握把块中心（pistol / smg `(5, 10)`、shotgun `(5, 9.5)`）；枪口端 `(14, 8)`；0° = 朝右（§2.5）。
   - 门锚点：32 × 64 门贴图左上角 `(0, 0)` 对齐 `(exit.x + 28, exit.y - 32)`（占满右墙带 928–959 整段墙厚、贴 x = 959 外缘；§2.6）。
   - 街道道具锚点：画布左上角 `(0, 0)` = 本体左上角（楼 / 车本体位于画布左上 (0, 0)，右侧 / 下侧各 8 px 为阴影扩展；§4.3）。
-- 出图 → 交付：SDXL 管线（图块 / 图标，§6.1）与程序化 PIL 绘制（角色 / 敌人 / Boss 帧、章节主题门、手部武器小图、商人 idle 帧、street 基础街景整图与独立道具 18 张、界面素材 12 张，§6.2）两条路线；界面素材 3.5.0 起退出 SDXL、改走程序化 PIL。
+- 出图 → 交付：Qwen-Image 2512 管线（图块 / 图标，§6.1）与程序化 PIL 绘制（角色 / 敌人 / Boss 帧、章节主题门、手部武器小图、商人 idle 帧、street 基础街景整图与独立道具 18 张、界面素材 12 张，§6.2）两条路线；界面素材 3.5.0 起退出模型管线、改走程序化 PIL。
 - 显示放大：引擎按整数倍最近邻放大显示（纹理过滤设为 Nearest）；禁止线性过滤与非整数倍缩放导致糊边（程序侧绘制尺寸与过滤配置在表现层实现轮次调整）。
 - 地面 buff 点图标显示（3.2.0，写死）：地面 buff 点图标显示尺寸 64×64（32×32 素材 2× 最近邻放大，整数倍，符合本条）；图标素材画布仍为 32 × 32（上表）。
 - 界面九宫格 / 三段拉伸（3.1.0 例外口径）：界面素材按 `docs/design/roguelike-assets.md` §9 的 margins 做九宫格或三段（3-slice）绘制——端帽 1:1 不缩放，仅中段按 margins 拉伸；这是 §7 #8「非整数倍缩放」的明确例外，仅限界面素材且必须按 §9 margins 执行。纹理过滤保持 Nearest，禁止整图非整数倍缩放。界面文字仍由引擎字体渲染（3.5.0 起使用 OFL 像素中文字体，§3.2），素材不含文字（§7 #5）。
@@ -305,7 +298,7 @@
   - 配色（A 简洁夜城，写死）：底 `#1c2433`、墙 `#2a3447`、强调青 `#4fd6de`、暖窗 `#e3c98f`、车灯青 `#4fd6de`、尾灯 `#c96a6a`、门状态红 `#ff3b5c` / 绿 `#39ff88`；场景投影色 `#10151d`；
   - 旧 5 张 `tile_street_floor_01/02`、`tile_street_wall_01`、`tile_street_decor_01/02` 仍废止（历史保留，不再参与渲染，文件仍计入素材总数）；`art/scripts/draw_tiles_street.py` 标注历史（保留）；
   - 门 `door_street_closed/open.png` 仍按 §2.6 绘制在右墙带（`x = exit.x + 28`、`y = exit.y - 32`，928..959 × 238..301），叠加在基础街景之上。
-- 红绿灯碰撞（3.6.1，IT-006 S6 返工，写死，与 `docs/design/roguelike-core.md` 0.3.8 4.11.1、`docs/design/roguelike-assets.md` 1.0.2 §8.5 一致）：基础街景烘焙的 2 个俯视红绿灯在所有 street 房为固定碰撞障碍（subway 无）——北侧绿灯（灯头朝南）碰撞矩形 `(851, 171, 14, 45)`、南侧红灯（灯头朝北）碰撞矩形 `(773, 441, 14, 44)`；取可见灯体本体（灯箱 + 立柱 + 底座整体外接矩形），不含右下硬阴影 `#10151d`（阴影像素到 x 867 / 789、y 218 / 487 不入碰撞）与点亮光晕；`kind` = `TrafficLight`，TypeIndex 0 北侧绿灯 / 1 南侧红灯、Facing 0 灯头朝南 / 1 灯头朝北；障碍集合固定顺序 4 墙带 → 6 楼 → 6 车 → 2 红绿灯（street 18 项、subway 4 项）；红绿灯随基础街景整图绘制，表现层不重复绘制（不得叠画车 / 楼贴图）；不新增 / 不重改素材，总数仍 482；
+- 红绿灯碰撞（3.6.1，IT-006 S6 返工，写死，与 `docs/design/roguelike-core.md` 0.3.8 4.11.1、`docs/design/roguelike-assets.md` 1.0.2 §8.5 一致）：基础街景烘焙的 2 个俯视红绿灯在所有 street 房为固定碰撞障碍（subway 无）——北侧绿灯（灯头朝南）碰撞矩形 `(851, 171, 14, 45)`、南侧红灯（灯头朝北）碰撞矩形 `(773, 441, 14, 44)`；取可见灯体本体（灯箱 + 立柱 + 底座整体外接矩形），不含右下硬阴影 `#10151d`（阴影像素到 x 867 / 789、y 218 / 487 不入碰撞）与点亮光晕；`kind` = `TrafficLight`，TypeIndex 0 北侧绿灯 / 1 南侧红灯、Facing 0 灯头朝南 / 1 灯头朝北；障碍集合固定顺序 4 墙带 → 6 楼 → 6 车 → 2 红绿灯（street 18 项、subway 4 项）；红绿灯随基础街景整图绘制，表现层不重复绘制（不得叠画车 / 楼贴图）；不新增 / 不重改素材（IT-008 删除 6 张旧固定名兼容别名后素材总数为 476，见 §9）；
 - **street 独立道具层（3.4.0 新增，18 张）**：落盘 `client/Art/Sprites/Props/`，程序化 PIL 脚本 `art/scripts/draw_scene_props.py`；旧 `prop_street_car_01/02`、`prop_street_building_01` 3 个文件同名覆盖为新版，另新增 15 个（总 18）；旧 `art/scripts/draw_props_street.py` 标注历史（保留）：
   - 楼 6 个：`prop_street_building_01.png` 72×72（本体 64×64）、`prop_street_building_02.png` 72×104（本体 64×96）、`prop_street_building_03.png` 104×72（本体 96×64）、`prop_street_building_04.png` 72×72（本体 64×64）、`prop_street_building_05.png` 72×72（本体 64×64）、`prop_street_building_06.png` 104×104（本体 96×96）；画布 = 本体 + 右 / 下各 8 px 阴影扩展，本体位于画布左上 (0, 0)；楼含屋顶设备 / 霓虹签等第 9 轮特征；
   - 车 12 个：`prop_street_car_01..06.png`（右向）与 `prop_street_car_01_left..06_left.png`（左向，共 12 张），画布 72×40（本体 64×32 位于左上 (0, 0)，右 8 / 下 8 容纳投影；左向 = 车身水平镜像、投影仍在右下）；车型沿用第 9 轮 6 种：01 紧凑轿车 / 02 跑车 / 03 厢式面包车 / 04 皮卡 / 05 出租车 / 06 赛博悬浮车；
@@ -384,15 +377,12 @@
 |---|---|---|---|
 | 技能图标 | `skill_<effect>.png` | `skill_damage_percent.png` | `client/Art/Sprites/` |
 | buff 图标 | `buff_<effect>.png` | `buff_max_hp.png` | `client/Art/Sprites/` |
-| 商人（idle 动画帧） | `merchant_idle_<NN>.png`（`<NN>` ∈ {01–04}） | `merchant_idle_01.png`（旧固定名 / 首帧） | `client/Art/Sprites/` |
+| 商人（idle 动画帧） | `merchant_idle_<NN>.png`（`<NN>` ∈ {01–04}） | `merchant_idle_01.png`（第 1 帧） | `client/Art/Sprites/` |
 | 主角（动画帧） | `player_<state>_<dir>_<NN>.png`（`<state>` ∈ {idle, walk}） | `player_walk_ne_03.png` | `client/Art/Sprites/Player/` |
-| 主角（旧固定名） | `player_idle_01.png` | 兼容别名（= 朝 S 待机 01 帧） | `client/Art/Sprites/` |
 | 武器（大图） | `weapon_<id>.png` | `weapon_pistol.png` | `client/Art/Sprites/` |
 | 武器（手部小图） | `weapon_<id>_hand.png` | `weapon_pistol_hand.png` | `client/Art/Sprites/` |
 | 敌人（动画帧） | `enemy_<x>_<state>_<dir>_<NN>.png`（`<state>` ∈ {idle, walk, hit}） | `enemy_b_walk_sw_04.png` | `client/Art/Sprites/Enemies/` |
-| 敌人（旧固定名） | `enemy_<x>_hit_01.png` | 兼容别名（= 朝 S 受击 01 帧） | `client/Art/Sprites/` |
 | Boss 敌人（动画帧） | `enemy_boss_c<n>_<state>_<dir>_<NN>.png`（`<state>` ∈ {idle, walk, hit}） | `enemy_boss_c1_idle_e_01.png` | `client/Art/Sprites/Boss/` |
-| Boss 敌人（旧固定名） | `enemy_boss_c<n>_hit_01.png` | 兼容别名（= 朝 S 受击 01 帧） | `client/Art/Sprites/` |
 | 章节主题门 | `door_<theme>_<state>.png`（`<state>` ∈ {closed, open}；32 × 64 俯视 T1 双开滑门） | `door_street_closed.png` | `client/Art/Sprites/Doors/` |
 | 场景图块 | `tile_<theme>_<kind>_<NN>.png`（subway 现行；street 5 张废止历史） | `tile_subway_floor_01.png` | `client/Art/Sprites/Tiles/` |
 | 街道道具（楼 / 车） | `prop_street_building_<NN>.png`（01–06）/ `prop_street_car_<NN>.png`（01–06，右向）/ `prop_street_car_<NN>_left.png`（01–06，左向） | `prop_street_car_01_left.png` | `client/Art/Sprites/Props/` |
@@ -404,38 +394,38 @@
 - `<x>`：敌人 id `enemy.<x>` 的 `<x>`（`a` / `b` / `c`）；Boss 敌人 id `enemy.boss_c1` / `enemy.boss_c2` 的 `.` 换 `_` 得 `enemy_boss_c1_*` / `enemy_boss_c2_*`。
 - `<theme>` ∈ {`street`, `subway`}（`chapter.1` 街区、`chapter.2` 地铁站）；`<kind>` ∈ {`floor`, `wall`, `decor`}；道具（仅 `street`，3.4.0 起 18 张）：楼 `building_01`–`building_06`、车右向 `car_01`–`car_06`、车左向 `car_01_left`–`car_06_left`（`prop_street_car_<NN>_left.png` = 车身水平镜像、投影仍在右下）；场景整图当前仅 `scene_street_01.png`（subway 无整图）；`<dir>` ∈ {`n`, `ne`, `e`, `se`, `s`, `sw`, `w`, `nw`}（§2.2）；动画 `<state>` ∈ {`idle`, `walk`, `hit`}，门 `<state>` ∈ {`closed`, `open`}。
 - 帧号范围：idle `01–02`（2 帧）、walk `01–04`（4 帧）、hit `01–03`（3 帧）。
-- 兼容别名：`player_idle_01.png`、`merchant_idle_01.png`（商人 idle 第 1 帧，§2.4.1）、`enemy_<x>_hit_01.png`、`enemy_boss_c<n>_hit_01.png` 为旧固定名兼容别名（默认朝 S，§2.4），保留不删、不作为渲染主路径。
+- 旧固定名兼容别名（IT-008，2026-12-31）：6 张已删除（`player_idle_01.png`、`enemy_<x>_hit_01.png`、`enemy_boss_c<n>_hit_01.png`，默认朝 S 的旧固定名语义对应 `_s_01` 帧；历史记录见 §2.4）；`merchant_idle_01.png` 保留为商人 idle 动画第 1 帧（§2.4.1），非兼容别名。
 - `<page>` ∈ {`hud`, `choice`, `shop`, `end`}；`<element>` 见 `docs/design/roguelike-assets.md` §9。
 - `.import` 配对：每个素材必须有同目录的 `<文件名>.png.import`（由引擎导入生成，禁止手写或手改）；不得只放 png 不放 `.import`。
 
 ## 6. 出图规范
 
-出图分两条路线：SDXL 管线（`art-pipeline/`，ComfyUI + SDXL）用于图块 / 图标（界面素材 3.5.0 起已退出 SDXL）；程序化 PIL 绘制（`art/scripts/`）用于角色 / 敌人 / Boss 动画帧、章节主题门（32 × 64 俯视 T1 双开滑门）、手部武器小图、4 张装饰图块重出、商人 idle 动画帧、street 基础街景 `scene_street_01.png`、独立道具 18 张（楼 6 + 车 12）与 12 张界面素材（`art/scripts/draw_ui_*.py`，§6.2）；street 旧 5 张 tile 与旧道具脚本（`draw_tiles_street.py` / `draw_props_street.py`）标注历史保留（3.3.0 废止）。
+出图分两条路线：Qwen-Image 2512 管线（`art-pipeline/`，ComfyUI + Qwen-Image 2512，§6.1）用于图块 / 图标（界面素材 3.5.0 起已退出模型管线）；程序化 PIL 绘制（`art/scripts/`）用于角色 / 敌人 / Boss 动画帧、章节主题门（32 × 64 俯视 T1 双开滑门）、手部武器小图、4 张装饰图块重出、商人 idle 动画帧、street 基础街景 `scene_street_01.png`、独立道具 18 张（楼 6 + 车 12）与 12 张界面素材（`art/scripts/draw_ui_*.py`，§6.2）；street 旧 5 张 tile 与旧道具脚本（`draw_tiles_street.py` / `draw_props_street.py`）标注历史保留（3.3.0 废止）。
 
-### 6.1 SDXL 管线（图块 / 图标）
+### 6.1 Qwen-Image 2512 管线（图块 / 图标）
 
-- 管线：`art-pipeline/`（ComfyUI + SDXL）；说明见 `art-pipeline/README.md`；在 `art-pipeline/workflows/txt2img-sdxl-v2.json`（ControlNet 俯视姿势）基础上已按工作流命名规则升版为 `txt2img-sdxl-v3.json`（改提示词 / 参数必须升版本，旧文件保留）。
-- **必须启用像素 LoRA**：`pixel-art-xl.safetensors`（`LoraLoader` 节点 10，`strength_model` / `strength_clip` 0.6–0.9，起点 0.9）；该 LoRA 许可证待确认，见 `docs/design/roguelike-assets.md` §13。
-- 正向提示词模板（示意）：
-  - 角色 / 敌人 / Boss（仅作历史参考；IT-002 起角色 / 敌人 / Boss 帧改用 §6.2 程序化 PIL 绘制）：`pixel art sprite, neon cyberpunk, top-down view from directly above, single character, full body, centered, isolated on plain white background, dark outfit with glowing neon accents, magenta cyan electric purple rim light, glowing outline, limited palette, hard edges, no anti-aliasing, crisp pixels`
-  - 场景图块：`pixel art seamless tileable texture, top-down floor tile, neon cyberpunk street, magenta cyan purple neon glow, dark base, crisp pixels, no text`
-  - 界面素材（历史口径，3.5.0 起改程序化 PIL，§6.2）：`pixel art ui panel, neon cyberpunk frame, isolated on plain white background, dark panel with glowing cyan magenta border, crisp pixels, no text, no letters`
-- 负向提示词模板（示意）：
-  - 角色 / 图标 / 武器：`photorealistic, realistic, 3d render, plastic, smooth gradient, soft shading, blurry, low quality, anti-aliasing, deformed, extra limbs, multiple characters, props, text, watermark, logo, signature, frame, border, scene, background, room, floor, tilemap`
-  - 界面素材（历史口径，3.5.0 起改程序化 PIL，§6.2）：`photorealistic, realistic, 3d render, plastic, smooth gradient, blurry, low quality, anti-aliasing, text, watermark, logo, signature, letters, numbers, scene, background, multiple panels`
-  - 场景图块：`photorealistic, realistic, 3d render, plastic, blurry, low quality, anti-aliasing, text, watermark, logo, perspective, isometric, 3/4 view, multiple tiles`
-  - 负向提示词禁止出现 `pixel art`、`pixelated`、`neon` 等与目标风格冲突的词。
-- ControlNet 视角：沿用 `controlnet-union-sdxl-1.0.safetensors` + 俯视姿势图 `pose-topdown-768.png`（`openpose` 模式，strength 0.9）；多数 seed 未锁住俯视时可改用同一 union 模型的 `canny` 模式（先出剪影 / 线稿参考图）；每张交付前人工确认俯视 8 向口径。
+- 管线：`art-pipeline/`（ComfyUI + Qwen-Image 2512）；说明见 `art-pipeline/README.md`；工作流 `art-pipeline/workflows/txt2img-qwen-image-2512-v1.json`（改提示词 / 参数必须升版本，旧文件保留）。
+- 模型与 LoRA（均 Apache-2.0）：
+  - 基础模型 `Qwen/Qwen-Image-2512`（Apache-2.0）；使用 Comfy-Org fp8 组合：`qwen_image_2512_fp8_e4m3fn`（19,484 MB）+ `qwen_2.5_vl_7b_fp8_scaled`（8,950 MB）+ VAE（242 MB），合计约 28.7 GB；
+  - 像素风 LoRA `prithivMLmods/Qwen-Image-2512-Pixel-Art-LoRA`（Apache-2.0，1,125 MB），存放 `art-pipeline/ComfyUI/models/loras/`；
+  - 下载方式：Hugging Face 公开直链，`curl.exe -L -C - --retry 5 --retry-all-errors` 断点续传（`art-pipeline/README.md` 记录）；
+  - 本机 ComfyUI 0.48.0 已含 `qwen_image` 模型族支持；20B 模型在 24 GB 显存下按 fp8 组合执行并需 offload。
+- 停用：原 SDXL 像素 LoRA `pixel-art-xl` 授权无法确认（HF 模型卡 `creativeml-openrail-m` 与同作者 Civitai 页面权限禁商用 / 需署名 / 禁合并两渠道条款冲突，且无书面澄清），自 IT-008（2026-12-31）停用、不再用于出图；不再启用。来源：HF 模型卡 https://huggingface.co/nerijs/pixel-art-xl 、Civitai 模型页 https://civitai.com/models/120096/pixel-art-xl 。
+- 重出范围（19 张，同名同路径覆盖，画布不变）：技能图标 10（`skill_damage_percent.png`、`skill_fire_rate_percent.png`、`skill_pierce.png`、`skill_projectile_count.png`、`skill_max_hp.png`、`skill_armor.png`、`skill_life_on_kill.png`、`skill_move_speed_percent.png`、`skill_xp_gain_percent.png`、`skill_gold_gain_percent.png`）+ buff 图标 3（`buff_max_hp.png`、`buff_armor.png`、`buff_move_speed_percent.png`）+ 武器大图 3（`weapon_pistol.png`、`weapon_smg.png`、`weapon_shotgun.png`）+ 地铁图块 3（`tile_subway_floor_01.png`、`tile_subway_floor_02.png`、`tile_subway_wall_01.png`）；street 5 张废止 tile（`tile_street_*`）不重出（历史保留）。
 - 出图与后处理：
-  1. 出图：512 × 512 或 768 × 768（不用 1024），白底、单体 / 单图块；
-  2. 像素化：降采样到目标画布（角色 / 敌人 64 × 64、Boss 128 × 128、图块 32 × 32、图标 32 × 32、武器 64 × 32），最近邻 / 整数倍收缩并做硬边处理（不做抗锯齿、不保留半透明柔边）；由 `art-pipeline/scripts/06-pixelize.py` 实现（已落地）；
-  3. 去背：白底泛洪去背 `art-pipeline/scripts/04-remove-bg.py`，输出二值 alpha 的 RGBA png（`06-pixelize.py` 已内联同一算法，单脚本完成降采样 + 去背）；
-  4. 图块：先出无缝平铺纹理，再裁 32 × 32 并做 2 × 2 拼接无缝检查；4 张装饰图块重出采用 §6.2 程序化 PIL 绘制（`art/scripts/draw_tiles_decor.py`，32 × 32、俯视 90°、8–24 色）；
-  5. 多 seed 择优：每张至少对比 4 个 seed，记录 seed 与来源文件名（写入 `docs/evidence/art/` 或交接记录）。
+  1. 出图：ComfyUI 按 `txt2img-qwen-image-2512-v1.json`（UNET / text encoder / VAE 加载 + LoRA + KSampler + VAEDecode + SaveImage；提示词 / 步数 / cfg / 分辨率 / LoRA 强度以工作流文件为准）；多 seed 择优，每张至少对比 4 个 seed，记录 seed 与工作流文件名（写入 `docs/evidence/art/` 或交接记录）；
+  2. 像素化后处理：复用 `art-pipeline/scripts/06-pixelize.py`（降采样 + 白底泛洪去背，内联 `04-remove-bg.py` 同一算法）：降采样到目标画布（图块 32 × 32、图标 32 × 32、武器 64 × 32），最近邻 / 整数倍收缩并做硬边处理（不做抗锯齿、不保留半透明柔边），输出二值 alpha 的 RGBA png；图块按 `art-pipeline/scripts/07-tile-seamless.py` 做 2 × 2 拼接无缝检查，色调吸附 §4.1 霓虹色板；`tile_subway_wall_01` 由 `art/scripts/brighten_wall_tiles.py` 按内嵌 9 色图案做亮度重着色；
+  3. 落盘与验收：同名同路径覆盖 19 张 → `godot --headless --path client --import` 生成 `.import` → 执行 `docs/design/roguelike-assets.md` §12.1 断言（画布、RGBA、二值 alpha、非空、色数、图块无缝 / 亮度）与 `python art/scripts/check_art_metrics.py`。
+- 视角控制：SDXL ControlNet Union 不再适用于 Qwen-Image 2512（旧口径作废）；俯视角与朝向按提示词与多 seed 择优控制，逐张人工确认俯视 90° 口径。
+- 提示词模板（示意，最终参数以工作流文件为准）：
+  - 正向（图标 / 武器 / 图块）：`pixel art sprite, neon cyberpunk, top-down view from directly above, single icon, centered, isolated on plain white background, crisp pixels, hard edges, no anti-aliasing`；
+  - 负向：`photorealistic, realistic, 3d render, blurry, low quality, anti-aliasing, text, watermark, logo, signature, frame, border, scene, background, multiple objects`；
+  - 负向提示词禁止出现 `pixel art`、`pixelated`、`neon` 等与目标风格冲突的词。
+- 装饰图块：4 张装饰图块重出仍采用 §6.2 程序化 PIL 绘制（`art/scripts/draw_tiles_decor.py`，32 × 32、俯视 90°、8–24 色）。
 
 ### 6.2 程序化 PIL 绘制（角色 / 敌人 / Boss / 门 / 手部武器 / 装饰图块 / 商人 / 基础街景 / 独立道具 / 界面素材）
 
-- 路线：Python + PIL / numpy 程序化绘制（沿用 IT-001 的 `draw.py` 范式：形状函数 + 固定调色板 + 1 px 发光描边 + 留边断言）；因 SDXL + pixel-art-xl 无法稳定产出 90° 俯视角色（IT-001 已实测），角色 / 敌人 / Boss 的 8 向多帧、章节主题门、手部武器小图一律走本路线；界面素材 12 张（3.5.0 起，方案 1）同走本路线：程序化硬边像素、UI 专用 10 色色板（§4.1.1）、形态语言（§3.1），放弃 SDXL 渐变。
+- 路线：Python + PIL / numpy 程序化绘制（沿用 IT-001 的 `draw.py` 范式：形状函数 + 固定调色板 + 1 px 发光描边 + 留边断言）；因 SDXL 管线（旧，含已停用的 pixel-art-xl）无法稳定产出 90° 俯视角色（IT-001 已实测），角色 / 敌人 / Boss 的 8 向多帧、章节主题门、手部武器小图一律走本路线；界面素材 12 张（3.5.0 起，方案 1）同走本路线：程序化硬边像素、UI 专用 10 色色板（§4.1.1）、形态语言（§3.1），放弃 SDXL 渐变。
 - 脚本落盘：`art/scripts/`（仓库内，纳入版本管理）；建议脚本：
   - `art/scripts/draw_actors.py`：主角 / 常规敌人 / Boss 全部 8 向 × idle / walk / hit 帧（408 张）；
   - `art/scripts/draw_doors.py`：章节主题门 4 张（32 × 64 俯视 T1 双开滑门，§2.6）；
@@ -485,7 +475,7 @@
 | 15 | 门语义色错误（关态非霓虹红 `#ff3b5c` / 开态非霓虹绿 `#39ff88`）、两态尺寸 / 门框不一致；门画布非 32 × 64 俯视 T1 双开滑门（沿用旧 64 × 64 正面门口径）；门放 `Tiles/` 或参与无缝平铺；跨主题混用图块 / 门；门透明边 > 1 px 或未贴 x = 959 外缘 |
 | 16 | 画面出现 EXIT / next 等出口文字（出口只用章节主题门素材表达） |
 | 17 | 手部武器小图旋转用线性过滤 / 抗锯齿 / 平滑插值；旋转原点偏离握把块中心（pistol / smg `(5, 10)`、shotgun `(5, 9.5)`）；武器不贴手（悬空）；用 64 × 32 大图代替手部小图渲染 |
-| 18 | 商人 idle 动画帧间枢轴漂移、整体位移、超出 64 × 64 画布或发光溢出；缺帧不回退 `merchant_idle_01.png` |
+| 18 | 商人 idle 动画帧间枢轴漂移、整体位移、超出 64 × 64 画布或发光溢出；缺帧回退旧固定名贴图（IT-008 起缺帧走纯色圆形占位） |
 | 19 | （历史，prop_street 3.3.0 曾废止；3.4.0 重新启用；IT-006 起布局由核心逻辑生成并驱动碰撞，见 §4.3 / #20–#21）道具层（prop）与出口 / 商人 / buff 点重叠、building 与 car 重叠、subway 主题摆 prop；表现层脱离核心生成结果自行摆放或改动布局（导致画面与碰撞不同源） |
 | 20 | street 主题继续用已废止的 `tile_street_*` 渲染；基础街景 `scene_street_01.png` 内烘焙楼 / 车（3.4.0 起楼 / 车须为独立道具随机摆放）；基础街景含文字 / UI / 横杠或 alpha 非全 255；楼 / 车投影方向错误（须统一右下硬阴影 `#10151d`）、楼 / 车遮挡斑马线 / T1 门 / 红绿灯 / 主要标线 / 出口 / 商人 / buff 点；复制他人素材（§7 #4 保留） |
 | 21 | 街道道具（楼 / 车）布局未由核心逻辑按 `RoomId` 确定性生成（同房不稳定或不同房不变化）、超出规定边界 / 避让区（含入场点避让区）、相互重叠；碰撞矩形取含 8 px 阴影的画布尺寸而非本体（IT-006：碰撞取本体）；表现层重算布局造成画面与碰撞不同源；红绿灯未纳入碰撞层或碰撞矩形取含阴影 / 光晕范围、表现层重复绘制红绿灯 |
@@ -500,8 +490,9 @@
 
 ## 9. 素材清单与验收
 
-- 素材名、路径、画布尺寸、视角、数量以 `docs/design/roguelike-assets.md` 为准（IT-002 起为 0.5.0，IT-003 起为 0.6.0，IT-003 S6 返工起为 0.7.0，IT-003 第 9 轮场景重做起为 0.8.0，IT-003 第 2 轮场景搭建起为 0.9.0，IT-004 S2 设计起为 1.0.0，IT-006 起为 1.0.1，IT-006 S6 返工起为 1.0.2）。
-- 现状（2026-12-30，IT-003 场景第 2 轮已落盘）：`client/Art/Sprites/**/*.png` 合计 **482 张**（467 已落盘 + 场景第 2 轮新增 15 张：楼 02–06 5 张 + 车 03–06 4 张 + 车左向 01–06 6 张，已落盘；旧 3 个 Props 同名覆盖不增数）；`Scenes/scene_street_01.png` 已改为不含楼 / 车的基础街景（不增数）；独立道具 18 张（楼 6 + 车 12）；脚底阴影调整重出 408 帧（不增数）；实测 `png_files= 482`、`missing_import= 0`、`canvas_checked= 482`、`canvas_bad= 0`、`rgba_ok= 482`、`alpha_binary_ok= 482`、`nonempty= 482`、`props_ok= 18`、`scene_ok= 1`、`door_top_ok= 4`，AC-A1~A17 全量 PASS（Godot 导入 exit 0，reimport 427 步，新增 `.import` 15 个：`Props/` 新增 15 张；证据 `.cache/evidence/IT-003/acceptance-assets-scene2.txt`）。历史：2026-12-30 第 9 轮场景搭建已落盘 467 张（`png_files= 467`、`missing_import= 0`、`scene_ok= 1`、`door_top_ok= 4`，AC-A1~A16 PASS，证据 `.cache/evidence/IT-003/acceptance-assets-scene.txt`）；2026-12-29 IT-003 S4 返工后 466 张（AC-A1~A15 PASS，证据 `.cache/evidence/IT-003/acceptance-assets-rework.txt`）；2026-12-29 IT-002 S4 已落盘 460 张（`png_files= 460`、`missing_import= 0`、`color_bad= 0`）；2026-12-29 IT-001 交付后 45 张（21 张重出 + Boss 2 张 + 场景图块 10 张 + 界面素材 12 张）。2026-12-30 IT-004 S4 已落盘：12 张界面素材按方案 1 重出（同名同路径、总数仍 482）+ 字体 `client/Fonts/fusion-pixel-12px-proportional-zh_hans.ttf` 与许可文本落盘；实测 `ui_ok= 12`、`ui_colors_ok= 12`、`ui_palette_ok= 12`、`ui_mid_ok= 10`、`ui_quality= 1`、`ui_refs= 12`、`ui_dir_ref= 1`、`boss_bar_rule= 1`（AC-A1~A18 全 PASS，证据 `.cache/evidence/IT-004/acceptance-assets.txt`）。
+- 素材名、路径、画布尺寸、视角、数量以 `docs/design/roguelike-assets.md` 为准（IT-002 起为 0.5.0，IT-003 起为 0.6.0，IT-003 S6 返工起为 0.7.0，IT-003 第 9 轮场景重做起为 0.8.0，IT-003 第 2 轮场景搭建起为 0.9.0，IT-004 S2 设计起为 1.0.0，IT-006 起为 1.0.1，IT-006 S6 返工起为 1.0.2，IT-008 起为 1.1.0）。
+- 现状（2026-12-31，IT-008 设计口径）：素材总数 **476 张**（482 → 476，删除 6 张旧固定名兼容别名：`player_idle_01.png`、`enemy_a/b/c_hit_01.png`、`enemy_boss_c1/c2_hit_01.png`；`merchant_idle_01.png` 保留为商人 idle 动画第 1 帧）；19 张现行素材（技能图标 10 + buff 图标 3 + 武器大图 3 + 地铁图块 3）改由 Qwen-Image 2512 管线（§6.1）重出并像素化后处理；street 5 张废止 tile 与其余素材不变；验收预期 `png_files= 476`、`canvas_checked= 476`、`rgba_ok= 476`（见 `docs/design/roguelike-assets.md` §12.1）。
+- 历史（2026-12-30，IT-003 场景第 2 轮已落盘）：`client/Art/Sprites/**/*.png` 合计 **482 张**（467 已落盘 + 场景第 2 轮新增 15 张：楼 02–06 5 张 + 车 03–06 4 张 + 车左向 01–06 6 张，已落盘；旧 3 个 Props 同名覆盖不增数）；`Scenes/scene_street_01.png` 已改为不含楼 / 车的基础街景（不增数）；独立道具 18 张（楼 6 + 车 12）；脚底阴影调整重出 408 帧（不增数）；实测 `png_files= 482`、`missing_import= 0`、`canvas_checked= 482`、`canvas_bad= 0`、`rgba_ok= 482`、`alpha_binary_ok= 482`、`nonempty= 482`、`props_ok= 18`、`scene_ok= 1`、`door_top_ok= 4`，AC-A1~A17 全量 PASS（Godot 导入 exit 0，reimport 427 步，新增 `.import` 15 个：`Props/` 新增 15 张；证据 `.cache/evidence/IT-003/acceptance-assets-scene2.txt`）。历史：2026-12-30 第 9 轮场景搭建已落盘 467 张（`png_files= 467`、`missing_import= 0`、`scene_ok= 1`、`door_top_ok= 4`，AC-A1~A16 PASS，证据 `.cache/evidence/IT-003/acceptance-assets-scene.txt`）；2026-12-29 IT-003 S4 返工后 466 张（AC-A1~A15 PASS，证据 `.cache/evidence/IT-003/acceptance-assets-rework.txt`）；2026-12-29 IT-002 S4 已落盘 460 张（`png_files= 460`、`missing_import= 0`、`color_bad= 0`）；2026-12-29 IT-001 交付后 45 张（21 张重出 + Boss 2 张 + 场景图块 10 张 + 界面素材 12 张）。2026-12-30 IT-004 S4 已落盘：12 张界面素材按方案 1 重出（同名同路径、总数仍 482）+ 字体 `client/Fonts/fusion-pixel-12px-proportional-zh_hans.ttf` 与许可文本落盘；实测 `ui_ok= 12`、`ui_colors_ok= 12`、`ui_palette_ok= 12`、`ui_mid_ok= 10`、`ui_quality= 1`、`ui_refs= 12`、`ui_dir_ref= 1`、`boss_bar_rule= 1`（AC-A1~A18 全 PASS，证据 `.cache/evidence/IT-004/acceptance-assets.txt`）。
 - IT-002 新增 / 变更（S4 已落盘）：
   - 8 向动画帧 **408 张**：主角 48（idle 8 向 × 2 = 16、walk 8 向 × 4 = 32）；3 种常规敌人 216（每种 idle 16 + walk 32 + hit 24 = 72）；2 个 Boss 144（每只 idle 16 + walk 32 + hit 24 = 72）；
   - 章节主题门 **4 张**（`door_street_closed.png`、`door_street_open.png`、`door_subway_closed.png`、`door_subway_open.png`）；
@@ -555,7 +546,7 @@
   - 俯视门清点（3.3.0）：4 张 `door_<theme>_<state>.png` 画布 32 × 64、配 `.import`、绘制位置 `x = exit.x + 28`、`y = exit.y - 32`、透明边 ≤ 1 px 贴 x = 959 外缘；`door_top_ok= 4`（已落盘实测，场景搭建，2026-12-30）。
 - 核心生成同源与墙带碰撞（3.6.0，IT-006）：street 楼 / 车布局由核心逻辑按 `RoomId` 确定性生成（表现层只读，画面与碰撞同源）、碰撞取本体尺寸（楼 / 车不含右 / 下 8 px 阴影）、入场点避让区（玩家 80×80 / Boss 128×128）；subway 仅四边 32 px 墙带、无楼 / 车；`boss` 房与 `battle` / `elite` / `shop` 同铺法（`room.c1_boss` 6 楼 6 车、`room.c2_boss` 仅墙带）；墙带参与碰撞（四边 32 px，门位不开洞，可行走内区 `[32, 928] × [32, 512]`）；素材总数仍 482；
 - 红绿灯碰撞（3.6.1，IT-006 S6 返工）：`scene_street_01.png` 烘焙的 2 个俯视红绿灯在所有 street 房为固定碰撞障碍（subway 无）——北侧绿灯 `(851, 171, 14, 45)`、南侧红灯 `(773, 441, 14, 44)`（可见灯体本体，不含右下硬阴影 / 光晕）；`kind` = `TrafficLight`、TypeIndex 0 北侧绿灯 / 1 南侧红灯、Facing 0 灯头朝南 / 1 灯头朝北；障碍固定顺序 4 墙带 → 6 楼 → 6 车 → 2 红绿灯，street 18 项、subway 4 项；表现层不重复绘制（已烘焙在整图）；素材总数仍 482；
-- 待确认：pixel-art-xl 许可证待确认，见 `docs/design/roguelike-assets.md` §13；界面字体 Fusion Pixel 许可已登记（OFL-1.1 / MIT，许可文本随附，§3.2），见该文档 §13 字体许可登记行。
+- 待确认：`pixel-art-xl` 授权无法确认，已停用并替换为 Qwen-Image 2512（Apache-2.0）+ 像素风 LoRA（§6.1）；见 `docs/design/roguelike-assets.md` §13 Q-1；界面字体 Fusion Pixel 许可已登记（OFL-1.1 / MIT，许可文本随附，§3.2），见该文档 §13 字体许可登记行。
 - 状态同步记录：2026-12-29 IT-001 交付后同步现状文字（45 张已落盘、24 个新 `.png.import` 已由 Godot 导入生成、`05-screen` ~ `08-ui-build` 脚本与 `txt2img-sdxl-v3.json` 已落地）；规格、数值与验收命令语义未改。2026-12-29 IT-002 S2 升级至 3.0.0：新增俯视感增强（§2.3）、8 向动画帧（§2.4）、手部武器小图（§2.5）、章节主题门（§2.6）、场景图块布局与层级（§4.3）、程序化 PIL 出图（§6.2）与对应禁止项（§7 #11–#17）；新增素材待 S4 落盘（历史）。2026-12-29 IT-002 S4 落盘后同步现状文字：460 张已落盘（`png_files= 460`、`missing_import= 0`）、AC-A1~A12 实测通过（证据 `.cache/evidence/IT-002/acceptance-assets.txt`）、`color_bad= 0`；4 张 decor 重出走程序化 PIL（`art/scripts/draw_tiles_decor.py`）；规格、数值与验收命令语义未改。2026-12-29 IT-003 S2 升级至 3.1.0：修订手部武器旋转原点与 `_hand_offset` 表（§2.5）、章节主题门绘制偏移（§2.6）、新增受击白闪视觉参数（§2.7）、场景亮度修正目标（§4.3）、界面九宫格 / 三段拉伸例外（§3、§7 #8）与 8 向朝向核对口径（§9）；S4 落盘与实机验收待执行（历史）。2026-12-29 IT-003 S4 落盘与实机验收后同步现状文字：Godot 导入 exit 0（reimport 6 步）；AC-A1~A14 全 PASS（`art_ver_310= 1`、`png_files= 460`、`missing_import= 0`、`canvas_bad= 0`、`ui_refs= 12`、`ui_dir_ref= 1`、`boss_bar_rule= 1`）；亮度复测 `wall_ok= 1` / `decor_ok= 1` / `neon_ok= 1` / `brightness_ok= 1`（墙均值 24.51 / 24.39，装饰均值 7.90 / 13.58 / 8.07 / 7.54，地面最大 20.30）；素材仍 460 张；证据 `.cache/evidence/IT-003/acceptance-assets.txt`；规格、数值与验收命令语义未改。2026-12-29 IT-003 S6 返工设计升级至 3.2.0：按用户视觉反馈（背景街景、buff 图标放大、商店行新样式、商人 idle 动画）与 F-01 裁定（接受近似）修订 §2.7 为近似 body 蒙版（含误差范围）、新增 §2.4.1 商人 idle 动画、§4.3 street 5 张 tile 重出与 prop 层（3 张）、§3 buff 图标显示 64×64、§4.2 `ui_shop_row.png` 新样式与商品行 300×16、§5 命名、§6.2 脚本；素材总数 460 → 466（+6：商人 3 新帧 + prop 3 张），待落盘验收。2026-12-29 IT-003 S4 返工落盘后同步现状文字：Godot 导入 exit 0（reimport 13 步，新增 `.import` 6 个：3 个商人帧 + 3 个 Props）；AC-A1~A15 全 PASS（`art_ver_320= 1`、`total_466= 1`、`png_files= 466`、`missing_import= 0`、`canvas_checked= 466`、`canvas_bad= 0`、`rgba_ok= 466`、`alpha_binary_ok= 466`、`nonempty= 466`、`ui_ver_070= 1`、`ui_refs= 12`、`merchant_frames= 4`、`props_ok= 3`）；亮度复测 `floor_ok= 1` / `wall_ok= 1` / `decor_ok= 1` / `neon_ok= 1` / `brightness_ok= 1`（street wall 24.48、subway wall 24.39；street decor 16.44 / 8.08；subway decor 8.07 / 7.54；地板 7.43 / 4.11 / 15.66 / 20.30）；素材 466 张；证据 `.cache/evidence/IT-003/acceptance-assets-rework.txt`；规格、数值与验收命令语义未改，版本保持 3.2.0。2026-12-30 IT-003 第 9 轮场景重做设计升级至 3.3.0：按用户 2026-12-30 确认的 A 简洁夜城定稿（6 楼 + 6 车 / 6 车型 + S 弯街道 + 2 红绿灯 + 底商立体墙带 + T1 双开滑门）重写 §2.6 门（32 × 64 俯视 T1 双开滑门、`x = exit.x + 28`、`y = exit.y - 32`、透明边 ≤ 1 px 贴 x = 959 外缘）与 §4.3 street 场景（单张 `scene_street_01.png` 960 × 540 整图，`art/scripts/draw_scene_street.py`）；street 旧 5 张 tile 与 Props 3 张废止（历史保留、不再渲染）；subway 仍用 32 × 32 图块；素材总数 466 → 467（+1 `scene_street_01.png`），待落盘验收。2026-12-30 IT-003 场景搭建落盘后同步现状文字：Godot 导入 exit 0（reimport 5 步，新增 `.import` 1 个：`Scenes/scene_street_01.png.import`）；AC-A1~A16 全 PASS（`art_ver_330= 1`、`total_467= 1`、`png_files= 467`、`missing_import= 0`、`canvas_checked= 467`、`canvas_bad= 0`、`rgba_ok= 467`、`alpha_binary_ok= 467`、`nonempty= 467`、`ui_ver_080= 1`、`ui_refs= 12`、`ui_dir_ref= 1`、`boss_bar_rule= 1`、`merchant_frames= 4`、`props_ok= 3`、`scene_ok= 1`、`door_top_ok= 4`）；`check_art_metrics.py` exit 0 五项全 1（floor/wall/decor/neon/brightness）；素材 467 张；证据 `.cache/evidence/IT-003/acceptance-assets-scene.txt`；规格、数值与验收命令语义未改，版本保持 3.3.0。2026-12-30 IT-003 第 2 轮场景搭建设计升级至 3.4.0：按用户 S6 复看反馈（楼 / 车每房间随机位置 + 人物影子调整）将 street 整图拆为基础街景 + 独立楼 / 车道具 18 张（楼 6 + 车 12，`art/scripts/draw_scene_props.py`，每房间按 `RoomId` 确定性伪随机布局，§4.3）；脚底阴影调整为外圈 `#161d2b` / 内芯 `#10151d`、64 帧 `(20,48)-(43,54)`、Boss `(40,96)-(87,110)`（§2.3，408 帧重出）；素材总数 467 → 482（+15：楼 02–06 5 + 车 03–06 4 + 车左向 01–06 6；旧 3 个 Props 同名覆盖不增数），待落盘验收。2026-12-30 IT-003 场景第 2 轮落盘后同步现状文字：Godot 导入 exit 0（reimport 427 步，新增 `.import` 15 个：`Props/` 新增 15 张；既有 `.import` 内容变化 0）；AC-A1~A17 全 PASS（`art_ver_340= 1`、`total_482= 1`、`png_files= 482`、`missing_import= 0`、`canvas_checked= 482`、`canvas_bad= 0`、`rgba_ok= 482`、`alpha_binary_ok= 482`、`nonempty= 482`、`ui_ver_090= 1`、`ui_refs= 12`、`ui_dir_ref= 1`、`boss_bar_rule= 1`、`merchant_frames= 4`、`scene_ok= 1`、`door_top_ok= 4`、`props_ok= 18`）；`check_art_metrics.py` exit 0 五项全 1（floor/wall/decor/neon/brightness）；素材 482 张；证据 `.cache/evidence/IT-003/acceptance-assets-scene2.txt`；规格、数值与验收命令语义未改，版本保持 3.4.0。2026-12-30 IT-004 S2 设计升级至 3.5.0：新增 §3.1 界面素材形态语言、§3.2 界面文字字体口径、§4.1.1 UI 专用 10 色色板；修订 §4.2 界面素材光照口径（退出 SDXL 渐变）与 §6.2 程序化 PIL / 质量断言、§6.1 SDXL 范围、§7 #22、§9 验收；12 张界面素材画布不变、素材总数仍 482，待 S4 落盘验收。
 - 状态同步记录（2026-12-30，IT-004 S4 已落盘）：§3.2 / §4.1.1 / §9 状态文字同步为「已落盘 / 已实现（IT-004 S4，2026-12-30）」并补实测值（Godot 导入 exit 0，reimport 13 步：12 张 `ui_*.png` + `fusion-pixel-12px-proportional-zh_hans.ttf`；12 个 `ui_*.png.import` 未变更，新增 `client/Fonts/fusion-pixel-12px-proportional-zh_hans.ttf.import`；12 张素材按方案 1 重出、画布不变、素材总数仍 482；字体文件与许可文本已落盘 `client/Fonts/`，`client/main.gd` 以 `FontFile` 加载、`antialiasing = NONE`；实测 `ui_ok= 12`、`ui_colors_ok= 12`、`ui_palette_ok= 12`、`ui_mid_ok= 10`、`ui_quality= 1`、`ui_refs= 12`、`ui_dir_ref= 1`、`boss_bar_rule= 1`，AC-A1~A18 全 PASS，证据 `.cache/evidence/IT-004/acceptance-assets.txt`）；实机验证与截图确认归 S6 QA 视觉录帧（待 S6）；规格、数值、版本号（3.5.0）与验收命令语义未改。
 
@@ -565,6 +556,7 @@
 
 | 版本 | 日期 | 变更要点 |
 |---|---|---|
+| 3.7.0 | 2026-12-31 | IT-008 美术遗留与合规收口：§2.3 脚底阴影区间改为闭区间记法（64 帧 x ∈ [20, 43]、y ∈ [48, 54]；Boss x ∈ [40, 87]、y ∈ [96, 110]）；§2.4 旧固定名处置改为 6 张已删除（`player_idle_01.png`、`enemy_a_hit_01.png`、`enemy_b_hit_01.png`、`enemy_c_hit_01.png`、`enemy_boss_c1_hit_01.png`、`enemy_boss_c2_hit_01.png`）与 `client/main.gd` 回退移除，`merchant_idle_01.png` 保留为商人动画第 1 帧（非别名）；§6.1 由 SDXL 管线改为 Qwen-Image 2512 管线（`Qwen/Qwen-Image-2512` + `prithivMLmods/Qwen-Image-2512-Pixel-Art-LoRA`，均 Apache-2.0；工作流 `txt2img-qwen-image-2512-v1.json`；重出 19 张：技能图标 10 + buff 图标 3 + 武器大图 3 + 地铁图块 3），`pixel-art-xl` 停用（授权无法确认，附 HF / Civitai 两条来源）；§2.2 / §2.4.1 / §3 / §5 / §7 / §9 旧口径同步；素材总数 482 → 476；引用同步 `roguelike-assets.md` 1.1.0 与 `roguelike-core.md` 0.4.2 |
 | 3.5.0 | 2026-12-30 | IT-004 S2 设计（方案 1「冷青 · 克制工艺风」，用户 2026-12-30 确认；范围只含 12 张界面素材 + 四页面，不含图标）：§4.1.1 新增 UI 专用 10 色色板（`#0a0e14` `#141b25` `#1d2836` `#24313f` `#4fd6de` `#7d95a8` `#e3c98f` `#e6eef3` `#39ff88` `#ff3b5c`）与四级明度规则（底 / 面 / 描边 / 高光），界面素材退出 SDXL 渐变（§4.1、§4.2）；§3.1 新增界面素材形态语言（1 px 切角、外描边 1 px + 1 px 暗线 + 面 + 内嵌 1 px 细线 inset 4 + L 形角饰 6 px、面板顶 1 px 高光、标题下 2×2 点阵、徽标 16×16 → 2× 最近邻、横幅 1 px 描边 + 8 px 端帽、透明角 1 px 切角统一）；§3.2 新增界面文字字体口径（Fusion Pixel 12px Proportional zh_hans，OFL-1.1 / MIT，`client/Fonts/`，`antialiasing = NONE`，名义字号不变）；§6.2 12 张 UI 素材改程序化 PIL（`art/scripts/draw_ui_*.py`）并新增质量断言（色数 ≤ 10 / 色板命中 / 中段唯一列数 = 1）；§3 画布表 / §6.1 / §7 #22 / §9 同步（12 张画布不变、素材总数仍 482，待 S4 落盘） |
 | 3.6.1 | 2026-12-31 | IT-006 S6 返工：§4.3 street 场景 2 个俯视红绿灯纳入碰撞障碍（北侧绿灯 `(851, 171, 14, 45)`、南侧红灯 `(773, 441, 14, 44)`，可见灯体本体不含右下硬阴影 / 光晕，`kind` = `TrafficLight`、TypeIndex 0 / 1、Facing 0 / 1；障碍固定顺序 4 墙带 → 6 楼 → 6 车 → 2 红绿灯，street 18 项 / subway 4 项；烘焙在整图不重绘）；§7 #21 增补红绿灯碰撞 / 重绘禁止项；§9 同步（`roguelike-assets.md` 1.0.2、`roguelike-core.md` 0.3.8）；素材总数仍 482 不变 |
 | 3.6.0 | 2026-12-31 | IT-006 碰撞层同步：§4.3 street 独立道具层改为「核心逻辑按 `RoomId` 确定性生成、画面与碰撞同源」（表现层只读绘制），碰撞取本体尺寸（不含右 / 下 8 px 阴影），新增玩家入场点 80×80 / Boss 入场点 128×128 避让区，subway 不生成楼 / 车；§4.3 墙体 / 墙带由纯表现改为四边 32 px 墙带参与碰撞（street / subway 全部房间、门位不开洞，可行走内区 `[32, 928] × [32, 512]`），补 `boss` 房铺法（`room.c1_boss` 6 楼 6 车、`room.c2_boss` 仅墙带）；§7 #19 / #21 改写（布局由核心生成、表现层不得重算、碰撞不得用画布尺寸）；§9 同步（`roguelike-assets.md` 1.0.1）；素材总数仍 482 不变 |

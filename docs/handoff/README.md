@@ -13,7 +13,8 @@
 | IT-004 | `docs/handoff/IT-004-ui-polish2.md` | UI 视觉打磨第二批（方案 1 冷青·克制工艺风） | 2026-12-30 | 历史 |
 | IT-005 | `docs/handoff/IT-005-boss-battle.md` | 章末 Boss 战程序实现（boss 房、两阶段 4 种攻击、敌方子弹与召唤） | 2026-12-30 | 历史 |
 | IT-006 | `docs/handoff/IT-006-collision.md` | 障碍碰撞层与预设出生点（同源布局、四边墙带、预设出生点、Boss 冲刺停障、召唤避障、红绿灯碰撞） | 2026-12-31 | 历史 |
-| IT-007 | `docs/handoff/IT-007-nav.md` | 敌人 AI 避障寻路（32px 网格 BFS 距离场、24/48 双档、不可达退化、击退重映射） | 2026-12-31 | 当前 |
+| IT-007 | `docs/handoff/IT-007-nav.md` | 敌人 AI 避障寻路（32px 网格 BFS 距离场、24/48 双档、不可达退化、击退重映射） | 2026-12-31 | 历史 |
+| IT-008 | `docs/handoff/IT-008-art-compliance.md` | 美术遗留与合规（停用 `pixel-art-xl`、Qwen-Image 2512 重出 19 张素材、删 6 张旧固定名别名与回退逻辑、脚本 Nit 8 项 + 色彩检查固化、性能小优化） | 2026-12-31 | 当前 |
 
 ## 维护约定
 

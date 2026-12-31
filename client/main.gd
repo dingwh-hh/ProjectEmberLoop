@@ -1,5 +1,5 @@
 extends Node2D
-## Roguelike scene (docs/design/roguelike-core.md 0.3.7, docs/design/roguelike-assets.md 1.0.1, art/ART.md 3.6.0).
+## Roguelike scene (docs/design/roguelike-core.md 0.4.2, docs/design/roguelike-assets.md 1.1.0, art/ART.md 3.7.0).
 ## Draws the street scene image (Scenes/scene_street_01.png) plus the 6 buildings and 6 cars of Core's per-RoomId
 ## obstacle layout (read-only from CombatBridge, same data as the collision layer) or the subway tiled room
 ## (ground / decor / walls), the chapter theme door (32 x 64
@@ -16,21 +16,23 @@ extends Node2D
 const TICK_SECONDS := 0.02
 const SEED := 20261228
 const ENEMY_DRAW_RADIUS := 18.0
+const ENEMY_BAR_WIDTH := ENEMY_DRAW_RADIUS * 2.0
+const ENEMY_FALLBACK_COLOR := Color(1.0, 0.42, 0.6)
+const ENEMY_BAR_BG_COLOR := Color(0.15, 0.15, 0.15)
+const ENEMY_BAR_FILL_COLOR := Color(0.3, 0.9, 0.4)
+const PLAYER_FALLBACK_COLOR := Color(0.35, 0.8, 1.0)
 const BULLET_RADIUS := 4.0
 const PLAYER_DRAW_RADIUS := 10.0
-const BUFF_POINT_DRAW_SIZE := 64.0  # 32 x 32 icon drawn at 2x nearest (art/ART.md 3.2.0 §3).
+const BUFF_POINT_DRAW_SIZE := 64.0  # 32 x 32 icon drawn at 2x nearest (art/ART.md 3.7.0 §3).
 const MERCHANT_DRAW_SIZE := 96.0
 const CARD_SIZE := Vector2(240.0, 248.0)
 const CARD_GAP := 24.0
 
-# Sprite paths (ART.md 3.0.0): 8-direction actor frames, legacy aliases kept for missing-frame fallback.
+# Sprite paths (art/ART.md 3.7.0): 8-direction actor frames; a missing frame draws a plain circle placeholder.
 const PLAYER_IDLE_PATH := "res://Art/Sprites/Player/player_idle_%s_%02d.png"
 const PLAYER_WALK_PATH := "res://Art/Sprites/Player/player_walk_%s_%02d.png"
-const PLAYER_SPRITE_PATH := "res://Art/Sprites/player_idle_01.png"
 const ENEMY_FRAME_PATH := "res://Art/Sprites/Enemies/enemy_%s_%s_%s_%02d.png"
 const BOSS_FRAME_PATH := "res://Art/Sprites/Boss/enemy_boss_%s_%s_%s_%02d.png"
-const ENEMY_FALLBACK_PATH := "res://Art/Sprites/enemy_%s_hit_01.png"
-const BOSS_FALLBACK_PATH := "res://Art/Sprites/enemy_boss_%s_hit_01.png"
 const WEAPON_HAND_PATH := "res://Art/Sprites/weapon_%s_hand.png"
 const WEAPON_SPRITE_PATH := "res://Art/Sprites/weapon_%s.png"
 const DOOR_OPEN_PATH := "res://Art/Sprites/Doors/door_%s_open.png"
@@ -41,7 +43,7 @@ const TILE_WALL_01_PATH := "res://Art/Sprites/Tiles/tile_%s_wall_01.png"
 const TILE_DECOR_01_PATH := "res://Art/Sprites/Tiles/tile_%s_decor_01.png"
 const TILE_DECOR_02_PATH := "res://Art/Sprites/Tiles/tile_%s_decor_02.png"
 const SCENE_STREET_PATH := "res://Art/Sprites/Scenes/scene_street_01.png"
-# Street prop layer (art/ART.md 3.4.0 §4.3): 6 buildings + 6 cars (right-facing and _left facing); the canvas
+# Street prop layer (art/ART.md 3.7.0 §4.3): 6 buildings + 6 cars (right-facing and _left facing); the canvas
 # includes the right / bottom 8 px shadow extension and the anchor is the top-left corner (0, 0).
 const PROP_BUILDING_PATHS := [
 	"res://Art/Sprites/Props/prop_street_building_01.png",
@@ -68,9 +70,8 @@ const PROP_CAR_LEFT_PATHS := [
 	"res://Art/Sprites/Props/prop_street_car_06_left.png",
 ]
 const MERCHANT_IDLE_PATH := "res://Art/Sprites/merchant_idle_%02d.png"
-const MERCHANT_IDLE_FALLBACK_PATH := "res://Art/Sprites/merchant_idle_01.png"
 
-# UI textures (docs/design/roguelike-assets.md 1.0.0 §9.2): all 12 UI sprites live under res://Art/Sprites/UI/.
+# UI textures (docs/design/roguelike-assets.md 1.1.0 §9.2): all 12 UI sprites live under res://Art/Sprites/UI/.
 const UI_HUD_BAR_FRAME_PATH := "res://Art/Sprites/UI/ui_hud_bar_frame.png"
 const UI_HUD_BAR_FILL_HP_PATH := "res://Art/Sprites/UI/ui_hud_bar_fill_hp.png"
 const UI_HUD_BAR_FILL_XP_PATH := "res://Art/Sprites/UI/ui_hud_bar_fill_xp.png"
@@ -84,11 +85,11 @@ const UI_END_PANEL_PATH := "res://Art/Sprites/UI/ui_end_panel.png"
 const UI_END_BANNER_VICTORY_PATH := "res://Art/Sprites/UI/ui_end_banner_victory.png"
 const UI_END_BANNER_DEFEAT_PATH := "res://Art/Sprites/UI/ui_end_banner_defeat.png"
 
-# UI font (docs/design/roguelike-assets.md 1.0.0 §9.3, art/ART.md 3.5.0 §3.2): Fusion Pixel 12 px Proportional
+# UI font (docs/design/roguelike-assets.md 1.1.0 §9.3, art/ART.md 3.7.0 §3.2): Fusion Pixel 12 px Proportional
 # zh_hans loaded as a FontFile with antialiasing = NONE; nominal font sizes are unchanged.
 const UI_FONT_PATH := "res://Fonts/fusion-pixel-12px-proportional-zh_hans.ttf"
 
-# UI palette (docs/design/roguelike-assets.md 1.0.0 §9.3.1): plan-1 ten-colour palette (hard-edged, no
+# UI palette (docs/design/roguelike-assets.md 1.1.0 §9.3.1): plan-1 ten-colour palette (hard-edged, no
 # gradients / translucency; every text and widget draw call uses these colours, the 12 ui_* textures too).
 const UI_COLOR_BG := Color8(10, 14, 20)        # #0a0e14 deepest background / empty slots / chips
 const UI_COLOR_LINE := Color8(36, 49, 63)      # #24313f hairlines / separators / dots / brackets
@@ -99,7 +100,7 @@ const UI_COLOR_TEXT := Color8(230, 238, 243)   # #e6eef3 primary text
 const UI_COLOR_GREEN := Color8(57, 255, 136)   # #39ff88 victory
 const UI_COLOR_RED := Color8(255, 59, 92)      # #ff3b5c defeat
 
-# UI layout (docs/design/roguelike-assets.md 1.0.0 §9.3): HUD slots (16, 16, 240, 16) / (16, 40, 240, 16),
+# UI layout (docs/design/roguelike-assets.md 1.1.0 §9.3): HUD slots (16, 16, 240, 16) / (16, 40, 240, 16),
 # 3-slice caps 5 / 12, inner cavities (21, 20, 223, 7) / (21, 44, 223, 7); boss frame (400, 16, 160, 16)
 # 1:1, inner (414, 20, 132, 7).
 const HUD_HP_SLOT := Rect2(16.0, 16.0, 240.0, 16.0)
@@ -140,7 +141,7 @@ const ENEMY_WALK_FRAME_MS := 100.0
 const HIT_FRAME_MS := 40.0
 const HIT_FRAME_COUNT := 3
 const HIT_TOTAL_MS := 120.0
-# Merchant idle animation (art/ART.md 3.2.0 §2.4.1): 4 frames x 300 ms = 1.2 s loop, missing frame falls back to 01.
+# Merchant idle animation (art/ART.md 3.7.0 §2.4.1): 4 frames x 300 ms = 1.2 s loop; a missing frame draws a plain circle placeholder.
 const MERCHANT_IDLE_FRAME_MS := 300.0
 const MERCHANT_IDLE_FRAME_COUNT := 4
 
@@ -156,14 +157,14 @@ const BOSS_SPRITE_SIZE := 128.0
 const PLAYER_PIVOT := Vector2(32.0, 52.0)
 const ENEMY_PIVOT := Vector2(32.0, 52.0)
 const BOSS_PIVOT := Vector2(64.0, 104.0)
-# Hand weapon rotation origin = grip-block center (art/ART.md 3.1.0 §2.5): pistol / smg (5, 10), shotgun (5, 9.5).
+# Hand weapon rotation origin = grip-block center (art/ART.md 3.7.0 §2.5): pistol / smg (5, 10), shotgun (5, 9.5).
 const WEAPON_GRIP_PISTOL_SMG := Vector2(5.0, 10.0)
 const WEAPON_GRIP_SHOTGUN := Vector2(5.0, 9.5)
 const WEAPON_GRIP_FALLBACK := Vector2(2.0, 4.0)
 const WEAPON_HAND_SIZE := Vector2(16.0, 16.0)
 const WEAPON_FALLBACK_SIZE := Vector2(16.0, 8.0)
 const HIT_FLASH_OVERLAY_ALPHA := 0.35
-# Boss presentation (docs/design/roguelike-core.md 0.3.5 4.10.7, art/ART.md 4.1 semantic colours):
+# Boss presentation (docs/design/roguelike-core.md 0.4.2 4.10.7, art/ART.md 3.7.0 4.1 semantic colours):
 # phase 2 permanent electric-purple #9d4edd overlay at alpha ~0.25 + 200 ms white flash on phase switch;
 # telegraph warning in neon yellow #ffe14d; enemy bullets in danger neon red #ff3b5c.
 const BOSS_PHASE2_TINT := Color(0.616, 0.306, 0.867, 0.25)
@@ -191,6 +192,7 @@ var _font: Font
 var _player_dir := "s"
 var _player_walking := false
 var _enemy_anim := {}
+var _enemy_sprite_info_cache := {}
 var _pending_flashes: Array = []
 var _boss_phase_changes_seen := 0
 var _boss_phase_flash_start_ms := -1.0
@@ -451,7 +453,7 @@ func _get_flash_texture(path: String) -> Texture2D:
 	_flash_textures[path] = flash
 	return flash
 
-# White flash mask (art/ART.md 3.4.0 §2.7): 近似 body 蒙版（形态学 + 颜色启发式；排除脚底阴影；含误差范围）.
+# White flash mask (art/ART.md 3.7.0 §2.7): 近似 body 蒙版（形态学 + 颜色启发式；排除脚底阴影；含误差范围）.
 # Approximate body mask, not an exact body extraction: erode the opaque silhouette 3 times (e3) with the
 # same depth for 64 px enemies and 128 px Boss frames, strip the foot shadow ellipse pixels (ART §2.3 box:
 # 64 frame (20,48)-(43,54), Boss (40,96)-(87,110); shadow core #10151d, outer ring #161d2b) and glow-ring
@@ -498,7 +500,7 @@ func _build_body_flash_texture(frame: Image) -> Texture2D:
 	var glow_dark := _most_common_key(ring_count)
 	var glow_bright := _most_common_key(inner_count)
 	var has_glow := glow_dark >= 0 and glow_bright >= 0
-	# Foot shadow ellipse box (inclusive pixel bounds, art/ART.md 3.4.0 §2.3): 64 px (20,48)-(43,54), Boss (40,96)-(87,110).
+	# Foot shadow ellipse box (inclusive pixel bounds, art/ART.md 3.7.0 §2.3): 64 px (20,48)-(43,54), Boss (40,96)-(87,110).
 	var sx0 := 20
 	var sy0 := 48
 	var sx1 := 43
@@ -531,7 +533,7 @@ func _build_body_flash_texture(frame: Image) -> Texture2D:
 			if in_body:
 				mask[idx] = 1
 				mask_count += 1
-	# Area envelope guard (art/ART.md 3.4.0 §2.7: mask area 57-77% of opaque): the smaller 3.4.0 foot shadow
+	# Area envelope guard (art/ART.md 3.7.0 §2.7: mask area 57-77% of opaque): the smaller foot shadow
 	# raises the body/opaque ratio, so if the approximate mask still exceeds 77% of opaque, deterministically
 	# trim remaining glow-coloured mask pixels (row-major) until it fits the envelope.
 	if mask_count * 100 > 77 * opaque_count:
@@ -616,7 +618,7 @@ func _weapon_hand_path() -> String:
 			weapon_id = icon.get_file().trim_prefix("weapon_").trim_suffix(".png")
 	return WEAPON_HAND_PATH % weapon_id
 
-# Hand grip anchor offsets relative to player_pos (art/ART.md 3.1.0 §2.5 table B, 8 directions + default).
+# Hand grip anchor offsets relative to player_pos (art/ART.md 3.7.0 §2.5 table B, 8 directions + default).
 func _hand_offset(dir: String) -> Vector2:
 	match dir:
 		"n":
@@ -727,9 +729,8 @@ func _ensure_scene_layout() -> void:
 		var item: Array = candidates[i]
 		_scene_decor.append(Vector3i(int(item[1]), int(item[2]), i % 2))
 
-func _draw_tile(theme: String, kind: String, col: int, row: int) -> void:
+func _draw_tile(tex: Texture2D, kind: String, col: int, row: int) -> void:
 	var rect := Rect2(float(col) * TILE_SIZE, float(row) * TILE_SIZE, TILE_SIZE, TILE_SIZE)
-	var tex := _get_texture(_tile_path(theme, kind))
 	if tex != null:
 		draw_texture_rect(tex, rect, false)
 	else:
@@ -771,7 +772,7 @@ func _ensure_street_props() -> void:
 		_scene_props.append({"path": path, "rect": rect})
 
 func _draw_scene(theme: String, map_size: Vector2) -> void:
-	# Street theme (art/ART.md 3.4.0 §4.3): base 960 x 540 scene image, then 6 buildings and 6 cars above it.
+	# Street theme (art/ART.md 3.7.0 §4.3): base 960 x 540 scene image, then 6 buildings and 6 cars above it.
 	# Legacy tiles only as a missing-scene fallback (no props in the fallback path).
 	if theme == "street":
 		var scene_tex := _get_texture(SCENE_STREET_PATH)
@@ -786,29 +787,35 @@ func _draw_scene(theme: String, map_size: Vector2) -> void:
 			return
 	draw_rect(Rect2(Vector2.ZERO, map_size), Color8(11, 11, 26))
 	_ensure_scene_layout()
+	# Resolve the 5 tile textures once per frame instead of formatting a path and looking up a texture per tile.
+	var floor_01_tex := _get_texture(_tile_path(theme, "floor_01"))
+	var floor_02_tex := _get_texture(_tile_path(theme, "floor_02"))
+	var wall_tex := _get_texture(_tile_path(theme, "wall_01"))
+	var decor_01_tex := _get_texture(_tile_path(theme, "decor_01"))
+	var decor_02_tex := _get_texture(_tile_path(theme, "decor_02"))
 	# z-order 1: ground tiles (floor_01 base + deterministic sparse floor_02 variants).
 	for row in range(1, GRID_ROWS - 1):
 		for col in range(1, GRID_COLS - 1):
 			var kind := "floor_02" if _scene_floor02.has(Vector2i(col, row)) else "floor_01"
-			_draw_tile(theme, kind, col, row)
+			_draw_tile(floor_02_tex if kind == "floor_02" else floor_01_tex, kind, col, row)
 	# z-order 2: decor tiles (4-8 deterministic placements per room).
 	for entry in _scene_decor:
 		var cell: Vector3i = entry
-		_draw_tile(theme, "decor_01" if cell.z == 0 else "decor_02", cell.x, cell.y)
+		_draw_tile(decor_01_tex if cell.z == 0 else decor_02_tex, "decor_01" if cell.z == 0 else "decor_02", cell.x, cell.y)
 	# z-order 3: wall tiles (top row, bottom row, left / right columns).
 	for col in GRID_COLS:
-		_draw_tile(theme, "wall_01", col, 0)
-		_draw_tile(theme, "wall_01", col, GRID_ROWS - 1)
+		_draw_tile(wall_tex, "wall_01", col, 0)
+		_draw_tile(wall_tex, "wall_01", col, GRID_ROWS - 1)
 	for row in range(1, GRID_ROWS - 1):
-		_draw_tile(theme, "wall_01", 0, row)
-		_draw_tile(theme, "wall_01", GRID_COLS - 1, row)
+		_draw_tile(wall_tex, "wall_01", 0, row)
+		_draw_tile(wall_tex, "wall_01", GRID_COLS - 1, row)
 
 func _draw_door(theme: String) -> void:
 	var exit_pos := Vector2(float(_bridge.call("ExitX")), float(_bridge.call("ExitY")))
 	var door_open := bool(_bridge.call("DoorOpen"))
 	var path := (DOOR_OPEN_PATH if door_open else DOOR_CLOSED_PATH) % theme
 	var tex := _get_texture(path)
-	# Top-down 32 x 64 T1 sliding door at x = exit.x + 28, y = exit.y - 32 (art/ART.md 3.3.0 §2.6), on the right wall band.
+	# Top-down 32 x 64 T1 sliding door at x = exit.x + 28, y = exit.y - 32 (art/ART.md 3.7.0 §2.6), on the right wall band.
 	var rect := Rect2(exit_pos.x + 28.0, exit_pos.y - 32.0, 32.0, 64.0)
 	if tex != null:
 		draw_texture_rect(tex, rect, false)
@@ -817,6 +824,13 @@ func _draw_door(theme: String) -> void:
 		draw_rect(Rect2(exit_pos - Vector2(20.0, 32.0), Vector2(40.0, 64.0)), color, false, 2.0)
 
 func _enemy_sprite_info(enemy_id: String) -> Dictionary:
+	if _enemy_sprite_info_cache.has(enemy_id):
+		return _enemy_sprite_info_cache[enemy_id]
+	var info := _enemy_sprite_info_uncached(enemy_id)
+	_enemy_sprite_info_cache[enemy_id] = info
+	return info
+
+func _enemy_sprite_info_uncached(enemy_id: String) -> Dictionary:
 	match enemy_id:
 		"enemy.a":
 			return {"boss": false, "key": "a"}
@@ -837,13 +851,7 @@ func _enemy_frame_path(info: Dictionary, state: String, dir: String, frame: int)
 		return BOSS_FRAME_PATH % [str(info["key"]), state, dir, frame]
 	return ENEMY_FRAME_PATH % [str(info["key"]), state, dir, frame]
 
-func _enemy_fallback_path(info: Dictionary) -> String:
-	if bool(info["boss"]):
-		return BOSS_FALLBACK_PATH % str(info["key"])
-	return ENEMY_FALLBACK_PATH % str(info["key"])
-
-func _draw_enemies(player_pos: Vector2) -> void:
-	var elapsed := float(_bridge.call("ElapsedMs"))
+func _draw_enemies(player_pos: Vector2, elapsed: float) -> void:
 	var count := int(_bridge.call("EnemyCount"))
 	for i in count:
 		var uid := int(_bridge.call("EnemyUid", i))
@@ -868,9 +876,6 @@ func _draw_enemies(player_pos: Vector2) -> void:
 			frame = int(elapsed / ENEMY_IDLE_FRAME_MS) % 2 + 1
 		var tex_path := _enemy_frame_path(info, state, dir, frame)
 		var tex := _get_texture(tex_path)
-		if tex == null:
-			tex_path = _enemy_fallback_path(info)
-			tex = _get_texture(tex_path)
 		var rect := Rect2(pos - pivot, Vector2(size, size))
 		if tex != null:
 			draw_texture_rect(tex, rect, false)
@@ -878,7 +883,7 @@ func _draw_enemies(player_pos: Vector2) -> void:
 				# Phase 2 permanent electric-purple #9d4edd overlay (alpha ~0.25) over the whole frame.
 				draw_texture_rect(tex, rect, false, BOSS_PHASE2_TINT)
 		else:
-			draw_circle(pos, ENEMY_DRAW_RADIUS, Color(1.0, 0.42, 0.6))
+			draw_circle(pos, ENEMY_DRAW_RADIUS, ENEMY_FALLBACK_COLOR)
 
 		# White flash overlay (EH-1): only while the configured hitFlashMs > 0; hit frame timing is independent.
 		var flash_remaining := float(_bridge.call("EnemyHitFlashRemainingMs", i))
@@ -893,13 +898,13 @@ func _draw_enemies(player_pos: Vector2) -> void:
 		if not is_boss:
 			var hp := int(_bridge.call("EnemyHp", i))
 			var max_hp := int(_bridge.call("EnemyMaxHp", i))
-			var bar_w := ENEMY_DRAW_RADIUS * 2.0
+			var bar_w := ENEMY_BAR_WIDTH
 			var bar_y := rect.position.y - 8.0
-			draw_rect(Rect2(pos.x - bar_w * 0.5, bar_y, bar_w, 4.0), Color(0.15, 0.15, 0.15))
+			draw_rect(Rect2(pos.x - bar_w * 0.5, bar_y, bar_w, 4.0), ENEMY_BAR_BG_COLOR)
 			if max_hp > 0:
-				draw_rect(Rect2(pos.x - bar_w * 0.5, bar_y, bar_w * float(hp) / float(max_hp), 4.0), Color(0.3, 0.9, 0.4))
+				draw_rect(Rect2(pos.x - bar_w * 0.5, bar_y, bar_w * float(hp) / float(max_hp), 4.0), ENEMY_BAR_FILL_COLOR)
 
-# ---------- boss telegraphs / enemy bullets (docs/design/roguelike-core.md 0.3.5 4.10.4 / 4.10.7) ----------
+# ---------- boss telegraphs / enemy bullets (docs/design/roguelike-core.md 0.4.2 4.10.4 / 4.10.7) ----------
 # All warnings are geometry primitives (no text, no new textures) read from bridge fields each frame; the
 # Boss index is rescanned every frame and every vertex is recomputed from the current Boss position.
 
@@ -1013,8 +1018,7 @@ func _draw_summon_telegraph(index: int) -> void:
 		draw_circle(marker, BOSS_SUMMON_MARKER_RADIUS, BOSS_TELEGRAPH_FILL)
 		draw_arc(marker, BOSS_SUMMON_MARKER_RADIUS, 0.0, TAU, 16, BOSS_TELEGRAPH_LINE, 2.0)
 
-func _draw_player(player_pos: Vector2) -> void:
-	var elapsed := float(_bridge.call("ElapsedMs"))
+func _draw_player(player_pos: Vector2, elapsed: float) -> void:
 	var frame := 1
 	var path := ""
 	if _player_walking:
@@ -1024,13 +1028,11 @@ func _draw_player(player_pos: Vector2) -> void:
 		frame = int(elapsed / PLAYER_IDLE_FRAME_MS) % 2 + 1
 		path = PLAYER_IDLE_PATH % [_player_dir, frame]
 	var tex := _get_texture(path)
-	if tex == null:
-		tex = _get_texture(PLAYER_SPRITE_PATH)
 	var rect := Rect2(player_pos - PLAYER_PIVOT, Vector2(PLAYER_SPRITE_SIZE, PLAYER_SPRITE_SIZE))
 	if tex != null:
 		draw_texture_rect(tex, rect, false)
 	else:
-		draw_circle(player_pos, PLAYER_DRAW_RADIUS, Color(0.35, 0.8, 1.0))
+		draw_circle(player_pos, PLAYER_DRAW_RADIUS, PLAYER_FALLBACK_COLOR)
 
 func _weapon_id() -> String:
 	var weapon_id := str(_bridge.call("CurrentWeaponId"))
@@ -1042,7 +1044,7 @@ func _weapon_id() -> String:
 			weapon_id = icon.get_file().trim_prefix("weapon_").trim_suffix(".png")
 	return weapon_id
 
-# Rotation origin = grip-block center of the hand sprite (art/ART.md 3.1.0 §2.5): pistol / smg (5, 10), shotgun (5, 9.5).
+# Rotation origin = grip-block center of the hand sprite (art/ART.md 3.7.0 §2.5): pistol / smg (5, 10), shotgun (5, 9.5).
 func _weapon_grip() -> Vector2:
 	if _weapon_id() == "shotgun":
 		return WEAPON_GRIP_SHOTGUN
@@ -1089,7 +1091,7 @@ func _draw_flash_overlays() -> void:
 		var path := str(entry["path"])
 		var flash_tex := _get_flash_texture(path)
 		if flash_tex != null:
-			# Normal blend of the approx. body mask at alpha 0.35 (art/ART.md 3.2.0 §2.7).
+			# Normal blend of the approx. body mask at alpha 0.35 (art/ART.md 3.7.0 §2.7).
 			draw_texture_rect(flash_tex, rect, false, Color(1.0, 1.0, 1.0, HIT_FLASH_OVERLAY_ALPHA))
 		else:
 			var base_tex := _get_texture(path)
@@ -1109,6 +1111,7 @@ func _draw() -> void:
 	_draw_end_overlay(map_size)
 
 func _draw_world(map_size: Vector2, theme: String) -> void:
+	var elapsed := float(_bridge.call("ElapsedMs"))
 	_pending_flashes.clear()
 	_draw_door(theme)
 
@@ -1118,11 +1121,9 @@ func _draw_world(map_size: Vector2, theme: String) -> void:
 		var interact_radius := float(_bridge.call("MerchantInteractRadius"))
 		draw_circle(merchant_pos, interact_radius, Color(1.0, 0.85, 0.4, 0.10))
 		draw_arc(merchant_pos, interact_radius, 0.0, TAU, 32, Color(1.0, 0.85, 0.4, 0.6), 2.0)
-		# 4-frame idle loop (art/ART.md 3.2.0 §2.4.1): (ElapsedMs / 300) % 4 + 1; missing frame falls back to 01.
-		var merchant_frame := int(float(_bridge.call("ElapsedMs")) / MERCHANT_IDLE_FRAME_MS) % MERCHANT_IDLE_FRAME_COUNT + 1
+		# 4-frame idle loop (art/ART.md 3.7.0 §2.4.1): (ElapsedMs / 300) % 4 + 1; a missing frame draws a plain circle placeholder.
+		var merchant_frame := int(elapsed / MERCHANT_IDLE_FRAME_MS) % MERCHANT_IDLE_FRAME_COUNT + 1
 		var merchant_tex := _get_texture(MERCHANT_IDLE_PATH % merchant_frame)
-		if merchant_tex == null:
-			merchant_tex = _get_texture(MERCHANT_IDLE_FALLBACK_PATH)
 		if merchant_tex != null:
 			var half := MERCHANT_DRAW_SIZE * 0.5
 			draw_texture_rect(merchant_tex, Rect2(merchant_pos - Vector2(half, half), Vector2(MERCHANT_DRAW_SIZE, MERCHANT_DRAW_SIZE)), false)
@@ -1147,14 +1148,14 @@ func _draw_world(map_size: Vector2, theme: String) -> void:
 	var contact_radius := float(_bridge.call("ContactRadius"))
 	draw_circle(player_pos, contact_radius, Color(0.25, 0.65, 1.0, 0.10))
 	_draw_boss_telegraphs(map_size)
-	_draw_enemies(player_pos)
-	_draw_player(player_pos)
+	_draw_enemies(player_pos, elapsed)
+	_draw_player(player_pos, elapsed)
 	_draw_hand_weapon(player_pos)
 	_draw_bullets()
 	_draw_enemy_bullets()
 	_draw_flash_overlays()
 
-# 9-slice / 3-slice UI drawing (docs/design/roguelike-assets.md 1.0.0 §9.3): caps stay 1:1, only the middle
+# 9-slice / 3-slice UI drawing (docs/design/roguelike-assets.md 1.1.0 §9.3): caps stay 1:1, only the middle
 # sections stretch. Pass top / bottom margins = 0 for a horizontal 3-slice; a missing texture draws nothing.
 func _draw_nine_slice(tex: Texture2D, rect: Rect2, margin_left: float, margin_top: float, margin_right: float, margin_bottom: float) -> void:
 	if tex == null:
@@ -1180,8 +1181,8 @@ func _draw_nine_slice(tex: Texture2D, rect: Rect2, margin_left: float, margin_to
 
 # HUD bar: 3-slice frame (left / right caps 1:1) then a proportionally cropped fill inside the inner cavity
 # (HP: source (0, 0, 64 * ratio, 7) -> target (21, 20, 223 * ratio, 7); the 8th source row is cropped off).
-func _draw_hud_bar(slot: Rect2, inner: Rect2, frame_path: String, fill_path: String, cap_left: float, cap_right: float, ratio: float) -> void:
-	_draw_nine_slice(_get_texture(frame_path), slot, cap_left, 0.0, cap_right, 0.0)
+func _draw_hud_bar(slot: Rect2, inner: Rect2, frame_tex: Texture2D, fill_path: String, cap_left: float, cap_right: float, ratio: float) -> void:
+	_draw_nine_slice(frame_tex, slot, cap_left, 0.0, cap_right, 0.0)
 	if ratio <= 0.0 or inner.size.x <= 0.0 or inner.size.y <= 0.0:
 		return
 	var fill_tex := _get_texture(fill_path)
@@ -1191,7 +1192,7 @@ func _draw_hud_bar(slot: Rect2, inner: Rect2, frame_path: String, fill_path: Str
 	var src_h := minf(float(fill_tex.get_height()), inner.size.y)
 	draw_texture_rect_region(fill_tex, Rect2(inner.position.x, inner.position.y, inner.size.x * ratio, inner.size.y), Rect2(0.0, 0.0, src_w, src_h))
 
-# XP fill (docs/design/roguelike-assets.md 1.0.0 §9.3.2): 16 px segments tiled 1:1, never scaled:
+# XP fill (docs/design/roguelike-assets.md 1.1.0 §9.3.2): 16 px segments tiled 1:1, never scaled:
 # n = clamp(round(ratio * 223 / 16), 0, 14), fw = min(223, n * 16); each tile copies the source
 # (0, 0, 16, 7) segment to (21 + k * 16, 44, 16, 7); the cut only falls on 16 px boundaries.
 func _draw_xp_fill(inner: Rect2, fill_path: String, ratio: float) -> void:
@@ -1212,7 +1213,7 @@ func _draw_xp_fill(inner: Rect2, fill_path: String, ratio: float) -> void:
 			break
 		draw_texture_rect_region(fill_tex, Rect2(x, inner.position.y, w, inner.size.y), Rect2(0.0, 0.0, w, seg_h))
 
-# Boss bar (docs/design/roguelike-assets.md 1.0.0 §9.3.2.1): first alive enemy whose id starts with
+# Boss bar (docs/design/roguelike-assets.md 1.1.0 §9.3.2.1): first alive enemy whose id starts with
 # "enemy.boss_"; frame 1:1 at (400, 16, 160, 16), inner cavity (414, 20, 132, 7).
 func _draw_boss_bar() -> void:
 	var count := int(_bridge.call("EnemyCount"))
@@ -1369,7 +1370,8 @@ func _draw_hud(map_size: Vector2) -> void:
 	var hp := int(_bridge.call("PlayerHp"))
 	var max_hp := int(_bridge.call("PlayerMaxHp"))
 	var hp_ratio := clampf(float(hp) / float(maxi(1, max_hp)), 0.0, 1.0)
-	_draw_hud_bar(HUD_HP_SLOT, HUD_HP_INNER, UI_HUD_BAR_FRAME_PATH, UI_HUD_BAR_FILL_HP_PATH, HUD_BAR_CAP_LEFT, HUD_BAR_CAP_RIGHT, hp_ratio)
+	var hud_frame_tex := _get_texture(UI_HUD_BAR_FRAME_PATH)
+	_draw_hud_bar(HUD_HP_SLOT, HUD_HP_INNER, hud_frame_tex, UI_HUD_BAR_FILL_HP_PATH, HUD_BAR_CAP_LEFT, HUD_BAR_CAP_RIGHT, hp_ratio)
 	# HP text sits outside the bar on the right: left baseline (264, 29), 14 px, #e6eef3.
 	draw_string(font, Vector2(264.0, 29.0), "HP %d/%d" % [hp, max_hp], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UI_COLOR_TEXT)
 
@@ -1377,7 +1379,7 @@ func _draw_hud(map_size: Vector2) -> void:
 	var xp_need := int(_bridge.call("XpToNextLevel"))
 	var level := int(_bridge.call("Level"))
 	var xp_ratio := 0.0 if xp_need <= 0 else clampf(float(xp) / float(xp_need), 0.0, 1.0)
-	_draw_nine_slice(_get_texture(UI_HUD_BAR_FRAME_PATH), HUD_XP_SLOT, HUD_BAR_CAP_LEFT, 0.0, HUD_BAR_CAP_RIGHT, 0.0)
+	_draw_nine_slice(hud_frame_tex, HUD_XP_SLOT, HUD_BAR_CAP_LEFT, 0.0, HUD_BAR_CAP_RIGHT, 0.0)
 	_draw_xp_fill(HUD_XP_INNER, UI_HUD_BAR_FILL_XP_PATH, xp_ratio)
 	var xp_text := "Lv %d  XP %d/%d" % [level, xp, xp_need] if xp_need > 0 else "Lv %d  XP MAX" % level
 	# XP text: left baseline (264, 53), 12 px, #4fd6de.

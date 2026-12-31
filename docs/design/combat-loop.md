@@ -5,7 +5,7 @@
 范围：1 角色 / 3 敌人 / 1 地图（960×540，`map.width` × `map.height`）/ 1 武器，单局上限 300000 ms（`run.durationMs`）；不含服务端联机与局外成长
 关联配置：shared/data/combat.json
 关联 proto：无
-版本：0.3.8
+版本：0.3.9
 
 ## 1. 需求摘要
 
@@ -82,7 +82,7 @@
 
 ## 4. 素材清单
 
-本需求不新增素材：战斗循环消费的素材以 `docs/design/enemy-hurt.md`（0.5.1）的素材清单为准（敌人受击帧 `enemy_<x>_hit_<dir>_<NN>` 8 向 × 3 帧，旧固定名 `enemy_a_hit_01` 为兼容别名）；角色、地图、武器与界面素材以 `docs/design/roguelike-assets.md`（1.0.2）与 `art/ART.md`（3.6.1 像素霓虹规格）为准（主角 8 向 idle / walk 帧、手部武器小图、章节主题门 32 × 64 俯视 T1 双开滑门、场景图块（subway 现行）、street 基础街景 `scene_street_01.png` + 18 个独立楼 / 车道具（每房间按 `RoomId` 确定性布局；IT-006 起由核心逻辑生成、画面与碰撞同源，见 `docs/design/roguelike-core.md` 4.11）、商人 4 帧 idle、界面素材），命名、视角、帧数与锚点口径统一按 `art/ART.md` 3.6.1；界面素材接入规格（12 张全部接入、九宫格 / 三段拉伸、Boss 血条）见 `docs/design/roguelike-assets.md` §9.3。
+本需求不新增素材：战斗循环消费的素材以 `docs/design/enemy-hurt.md`（0.5.2）的素材清单为准（敌人受击帧 `enemy_<x>_hit_<dir>_<NN>` 8 向 × 3 帧；旧固定名 `enemy_a_hit_01` 兼容别名已删除（IT-008，2026-12-31），`merchant_idle_01.png` 保留为商人 idle 动画第 1 帧）；角色、地图、武器与界面素材以 `docs/design/roguelike-assets.md`（1.1.0）与 `art/ART.md`（3.7.0 像素霓虹规格）为准（主角 8 向 idle / walk 帧、手部武器小图、章节主题门 32 × 64 俯视 T1 双开滑门、场景图块（subway 现行）、street 基础街景 `scene_street_01.png` + 18 个独立楼 / 车道具（每房间按 `RoomId` 确定性布局；IT-006 起由核心逻辑生成、画面与碰撞同源，见 `docs/design/roguelike-core.md` 4.11）、商人 4 帧 idle、界面素材），命名、视角、帧数与锚点口径统一按 `art/ART.md` 3.7.0；界面素材接入规格（12 张全部接入、九宫格 / 三段拉伸、Boss 血条）见 `docs/design/roguelike-assets.md` §9.3。
 
 ## 5. 验收与不做
 
@@ -127,3 +127,4 @@
 | 本人 | 2026-12-31 | 变更记录（IT-006，0.3.5 → 0.3.6）：仅同步引用与范围口径——§2.2 CL-2 / CL-3 / 敌人移动注明 IT-006 碰撞层仅作用于肉鸽房间 `RoguelikeRun`（四边 32 px 墙带与楼 / 车本体、预设出生点，见 `roguelike-core.md` 4.11），M0 `CombatLoop` 规则 / 边界 / 刷怪不变；§4 素材清单楼 / 车布局改「核心生成、画面与碰撞同源」并同步 `roguelike-assets.md` 1.0.1、`art/ART.md` 3.6.0；§5.1 新增 AC-M0-3、§5.2 补不做项；规则、数值、配置键与日志口径未改 |
 
 | 本人 | 2026-12-31 | 变更记录（IT-006 S6 返工，0.3.6 → 0.3.7）：仅同步引用与障碍口径——§2.2 CL-2 / CL-3 与 §5.1 AC-M0-3 / §5.2 的障碍列举补红绿灯（四边 32 px 墙带与楼 / 车 / 红绿灯本体，见 `roguelike-core.md` 0.3.8 4.11）；§4 素材清单引用同步 `roguelike-assets.md` 1.0.2、`art/ART.md` 3.6.1；M0 `CombatLoop` 规则 / 数值 / 配置键 / 日志口径未改 |
+| 本人 | 2026-12-31 | 变更记录（IT-008，0.3.8 → 0.3.9）：仅同步引用口径——§4 素材清单指向 `enemy-hurt.md` 0.5.2、`roguelike-assets.md` 1.1.0 与 `art/ART.md` 3.7.0（旧固定名兼容别名 6 张已删除，`merchant_idle_01.png` 保留为商人 idle 动画第 1 帧，素材总数 482 → 476）；规则、数值、配置键与日志口径未改 |

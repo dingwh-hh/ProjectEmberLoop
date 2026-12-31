@@ -28,7 +28,7 @@ public partial class CombatBridge : RefCounted
     private const float ArriveEpsilon = 0.05f;
 
     private RoguelikeConfig? _rogueConfig;
-    private CombatConfig? _combatConfig;
+    private readonly Dictionary<string, int> _enemyHitFlashMs = new();
     private RoguelikeRun? _run;
     private readonly Dictionary<EnemyState, int> _enemyUids = new();
     private int _nextEnemyUid = 1;
@@ -80,7 +80,12 @@ public partial class CombatBridge : RefCounted
         CombatConfig combat = CombatConfig.Load(Path.Combine(dataDir, "combat.json"));
         RoguelikeConfig rogue = RoguelikeConfig.Load(Path.Combine(dataDir, "roguelike.json"));
         _rogueConfig = rogue;
-        _combatConfig = combat;
+        _enemyHitFlashMs.Clear();
+        foreach (EnemyConfig enemy in combat.Enemies)
+        {
+            _enemyHitFlashMs[enemy.Id] = enemy.HitFlashMs;
+        }
+
         _run = new RoguelikeRun(rogue, combat, seed);
         _mapWidth = combat.Map.Width;
         _mapHeight = combat.Map.Height;
@@ -447,18 +452,7 @@ public partial class CombatBridge : RefCounted
     public int EnemyHitFlashMs(int index)
     {
         string enemyId = RequireRun().Enemies[index].Id;
-        if (_combatConfig is not null)
-        {
-            foreach (EnemyConfig enemy in _combatConfig.Enemies)
-            {
-                if (string.Equals(enemy.Id, enemyId, StringComparison.Ordinal))
-                {
-                    return enemy.HitFlashMs;
-                }
-            }
-        }
-
-        return 0;
+        return _enemyHitFlashMs.TryGetValue(enemyId, out int hitFlashMs) ? hitFlashMs : 0;
     }
 
     /// <summary>Stable per-instance uid assigned by the bridge (survives list index shifts as enemies die).</summary>

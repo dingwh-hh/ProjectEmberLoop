@@ -56,13 +56,12 @@ def rect(d, x0, y0, x1, y1, c):
 
 # 方向 A 简洁夜城（第 2–9 轮配色，色值不变；投影色按 art/ART.md 3.4.0 §4.3 = #10151d）
 PAL = {
-    'name': '简洁夜城',
     'floor': '#1c2433', 'floor_speck': '#242e40',
     'sidewalk': '#252f42', 'curb': '#3a4760',
     'paint': '#6f7a89', 'paint_yellow': '#8a7f4a',
     'wall': '#2a3447', 'wall_dark': '#1f2838', 'wall_hi': '#38455e',
     'accent': '#4fd6de', 'accent_dim': '#2f8f97',
-    'win_warm': '#e3c98f', 'win_dark': '#1f2838',
+    'win_warm': '#e3c98f',
     'manhole': '#161d2b', 'manhole_rim': '#2a3447',
     'metal': '#5a6678', 'metal_dark': '#3a4354', 'metal_hi': '#7a889c',
     'lamp_halo': '#3a4a55', 'lamp_core': '#e3c98f',

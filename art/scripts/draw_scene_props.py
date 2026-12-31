@@ -2,15 +2,17 @@
 """IT-003 scene round 2: street props — 6 rooftop buildings + 12 cars (6 styles, right + left).
 
 Generates 18 PNGs into client/Art/Sprites/Props/ (top-down 90deg, transparent RGBA, binary alpha):
-  buildings (body at canvas top-left (0, 0), canvas = body + 8 px right/bottom shadow extension):
+  buildings (body at canvas top-left (0, 0), canvas = body + 8 px transparent right/bottom safety margin;
+  the hard shadow falls inside the body area at +8/+8, the margin strip is intentionally empty):
     prop_street_building_01.png  72x72   (body 64x64)  rooftop: AC units / skylight / water tank / neon sign
     prop_street_building_02.png  72x104  (body 64x96)  tower: raised core / helipad / water tank / neon sign / antenna
     prop_street_building_03.png  104x72  (body 96x64)  wide slab: 3 AC units / 3-pane skylight / neon sign
     prop_street_building_04.png  72x72   (body 64x64)  square neon frame / twin round water tanks
     prop_street_building_05.png  72x72   (body 64x64)  large round glass dome skylight
     prop_street_building_06.png  104x104 (body 96x96)  super tower: ring walkway / big helipad / 4 AC / 2 tanks / 2 signs
-    shadow: #10151d hard drop shadow +8/+8.
-  cars (body 64x32 at canvas top-left (0, 0), canvas 72x40, right/bottom 8 px holds the shadow):
+    shadow: #10151d hard drop shadow +8/+8 (inside the body area; right/bottom 8 px strip stays transparent).
+  cars (body 64x32 at canvas top-left (0, 0), canvas 72x40; right/bottom strip is a transparent safety margin,
+  the shadow sits inside the body area at +4/+4 = hover +5/+6):
     prop_street_car_01.png .. _06.png        right-facing
     prop_street_car_01_left.png .. _06_left.png  left-facing (body mirrored; shadow stays bottom-right)
     styles: 01 sedan / 02 sports / 03 van / 04 pickup / 05 taxi (roof checker lamp, no text) / 06 hover
@@ -57,24 +59,14 @@ def rect(d, x0, y0, x1, y1, c):
 
 
 PAL = {
-    'name': '简洁夜城',
-    'floor': '#1c2433', 'floor_speck': '#242e40',
-    'sidewalk': '#252f42', 'curb': '#3a4760',
-    'paint': '#6f7a89', 'paint_yellow': '#8a7f4a',
-    'wall': '#2a3447', 'wall_dark': '#1f2838', 'wall_hi': '#38455e',
-    'accent': '#4fd6de', 'accent_dim': '#2f8f97',
-    'win_warm': '#e3c98f', 'win_dark': '#1f2838',
-    'cars': [('#2f3a4f', '#3c4a63'), ('#3a4a5e', '#4a5c73'),
-             ('#443a4a', '#544a5e'), ('#34414d', '#44525f')],
+    'floor': '#1c2433',
+    'wall_dark': '#1f2838', 'wall_hi': '#38455e',
+    'accent': '#4fd6de',
     'head': '#4fd6de', 'tail': '#c96a6a',
-    'manhole': '#161d2b', 'manhole_rim': '#2a3447',
     'roof': '#34405a', 'roof_dark': '#232c3e', 'roof_hi': '#465572',
     'roof2': '#2e3a50', 'roof2_dark': '#1e2738', 'roof2_hi': '#3f4d66',
     'metal': '#5a6678', 'metal_dark': '#3a4354', 'metal_hi': '#7a889c',
-    'panel_l': '#4f5c72', 'panel_r': '#465267', 'status': '#e05555',
-    'lamp_halo': '#3a4a55', 'lamp_core': '#e3c98f',
-    'trace': '#2f8f97', 'trace_node': '#4fd6de',
-    'cone': '#e08a5a',
+    'lamp_core': '#e3c98f',
 }
 
 
@@ -270,21 +262,6 @@ CAR_SPRITES = {
     'taxi': sprite_taxi,
     'hover': sprite_hover,
 }
-CAR_ORDER = ['sedan', 'sports', 'van', 'pickup', 'taxi', 'hover']
-
-
-def draw_car_style(img, d, pal, x, y, style='sedan', facing='right'):
-    # 右下硬投影（统一光源左上；悬浮车投影更大偏移 +5/+6）
-    if style == 'hover':
-        d.rounded_rectangle([x + 5, y + 6, x + 65, y + 35], radius=12, fill=shadow_col(pal))
-    else:
-        d.rounded_rectangle([x + 4, y + 4, x + 67, y + 35], radius=6, fill=shadow_col(pal))
-    spr = CAR_SPRITES[style](pal)
-    if facing == 'left':
-        spr = spr.transpose(Image.FLIP_LEFT_RIGHT)
-    img.paste(spr, (x, y), spr)
-
-
 # ============================================================ buildings (6 座，屋顶俯视)
 def roof_base(d, pal, x, y, w, h):
     """统一屋顶基底：右下 +8/+8 硬投影 + 女儿墙（受光 / 背光棱边）+ 屋面分格 + 颗粒 + 顶部边缘灯带。"""
@@ -605,7 +582,8 @@ def check_prop(name, a, w, h):
     cols = set(map(tuple, opaque))
     assert MIN_COLORS <= len(cols) <= MAX_COLORS, (name, "colors out of 8-24", len(cols))
     assert tuple(rgb(SHADOW)) in cols, (name, "shadow colour #10151d missing")
-    # body occupies the canvas top-left; the right/bottom 8 px strip is shadow extension only
+    # body occupies the canvas top-left; the right/bottom 8 px strip is a transparent safety margin
+    # (the shadow falls inside the body area, so the strip is intentionally allowed to stay empty)
     assert np.any(alpha[:h - 8, :w - 8] == 255), (name, "body missing at top-left")
     return len(cols), int(len(opaque))
 

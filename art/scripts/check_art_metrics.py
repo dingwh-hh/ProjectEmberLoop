@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""IT-003 S4-A / S6 rework A: read-only scene tile brightness acceptance check (art/ART.md 3.2.0 §4.3).
+"""IT-003 S4-A / S6 rework A: read-only scene tile brightness acceptance check (art/ART.md 3.7.0 §4.3).
 
 Run from the repo root:
     python art/scripts/check_art_metrics.py     -> exit 0 = all targets met, exit 1 = failed
@@ -8,7 +8,7 @@ Metric (art/ART.md §4.3, fixed): mean of WCAG relative luminance x255 over opaq
     L = 255 * (0.2126*R_lin + 0.7152*G_lin + 0.0722*B_lin), sRGB linearised (IEC 61966-2-1).
 Neon pixel = opaque pixel with max(R, G, B) >= 200.
 
-Targets (art/ART.md 3.2.0 §4.3; street 5 tiles re-emitted in IT-003 S6 rework A):
+Targets (art/ART.md 3.7.0 §4.3; subway tiles only — the 5 street tiles were deprecated in 3.3.0):
   floor : 32x32 RGBA, binary alpha, 100% opaque, colors 8-24, seamless wrap (col 31 == col 0,
           row 31 == row 0), darkest layer (mean < every wall mean), neon <= 20%;
   wall  : 32x32 RGBA, binary alpha, 100% opaque, colors 8-24, seamless wrap,
@@ -38,20 +38,15 @@ MIN_COLORS = 8
 MAX_COLORS = 24
 
 FLOOR_TILES = (
-    "tile_street_floor_01.png",
-    "tile_street_floor_02.png",
     "tile_subway_floor_01.png",
     "tile_subway_floor_02.png",
 )
 
 WALLS = {
-    "street": "tile_street_wall_01.png",
     "subway": "tile_subway_wall_01.png",
 }
 
 DECORS = {
-    "tile_street_decor_01.png": "street",
-    "tile_street_decor_02.png": "street",
     "tile_subway_decor_01.png": "subway",
     "tile_subway_decor_02.png": "subway",
 }
@@ -103,7 +98,7 @@ def seamless(arr):
 
 
 def main():
-    print("art/scripts/check_art_metrics.py - art/ART.md 3.2.0 sec 4.3 scene brightness check")
+    print("art/scripts/check_art_metrics.py - art/ART.md 3.7.0 sec 4.3 scene brightness check")
     print("metric: WCAG relative luminance x255 mean over opaque pixels; neon = max channel >= %d" % NEON_CHANNEL)
 
     print("-- floor (32x32 RGBA, 100%% opaque, colors 8-24, seamless, mean < every wall mean, neon <= %.1f%%) --"

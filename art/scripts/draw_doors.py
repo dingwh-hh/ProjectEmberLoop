@@ -179,7 +179,7 @@ def check_door(name, a):
     assert 8 <= len(colors) <= 16, (name, "colors out of 8-16", len(colors))
     ys, xs = np.where(alpha == 255)
     margins = (int(xs.min()), int(ys.min()), W - 1 - int(xs.max()), H - 1 - int(ys.max()))
-    assert min(margins) <= 1, (name, "transparent border must be <= 1 px", margins)
+    assert max(margins) <= 1, (name, "transparent border must be <= 1 px on all sides", margins)
     assert np.all(alpha[:, 31] == 255), (name, "outer edge x = 31 must be opaque")
     return len(colors), margins
 

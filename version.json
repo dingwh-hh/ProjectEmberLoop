@@ -2,15 +2,15 @@
   "schema_version": 1,
   "project": "ProjectEmberLoop",
   "branch": "main",
-  "iteration_id": "IT-007",
-  "internal_version": "v0.1.0-dev.7",
-  "next_iteration_id": "IT-008",
+  "iteration_id": "IT-008",
+  "internal_version": "v0.1.0-dev.8",
+  "next_iteration_id": "IT-009",
   "release_version": null,
   "last_released_internal_version": null,
   "rules_version": 4,
   "protocol_version": "0.1.0",
   "stage": "idle",
-  "handoff": "docs/handoff/IT-007-nav.md",
-  "updated_at": "2026-12-31T17:45:00+08:00",
-  "next_action": "IT-007 收口完成（v0.1.0-dev.7，rules_version 4）；新会话读取 docs/handoff/IT-007-nav.md 后开始 IT-008（S0 方向输入与澄清；候选方向见交接 §5）"
+  "handoff": "docs/handoff/IT-008-art-compliance.md",
+  "updated_at": "2026-12-31T22:30:00+08:00",
+  "next_action": "IT-008 收口完成（v0.1.0-dev.8，rules_version 4）；新会话读取 docs/handoff/IT-008-art-compliance.md 后开始 IT-009（S0 方向输入与澄清；候选方向见交接 §5）"
 }
