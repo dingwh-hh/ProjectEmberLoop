@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const TEST_DIR = path.dirname(fileURLToPath(import.meta.url));
 const LOOP_DIR = path.resolve(TEST_DIR, '..');
@@ -28,7 +28,7 @@ function cleanEnv(extra = {}) {
 }
 
 async function runCli(args, opts = {}) {
-  const child = spawn(process.execPath, [LOOPER, ...args], {
+  const child = spawn(process.execPath, [...(opts.nodeArgs || []), LOOPER, ...args], {
     env: cleanEnv(opts.env || {}),
     stdio: ['ignore', 'pipe', 'pipe'],
     cwd: opts.cwd || REPO_ROOT,
@@ -55,6 +55,24 @@ function spawnCli(args, opts = {}) {
   child.stderr.on('data', (d) => { stderr += d.toString('utf8'); });
   const done = new Promise((resolve) => child.on('exit', (code, signal) => resolve({ status: code, signal, stdout, stderr })));
   return { child, done, getStdout: () => stdout, getStderr: () => stderr };
+}
+
+function waitCliDone(proc, ms = 15000) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      try { proc.child.kill(); } catch { /* ignore */ }
+      resolve({ status: 'TIMEOUT', signal: null, stdout: proc.getStdout(), stderr: proc.getStderr() });
+    }, ms);
+    proc.done.then((r) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(r);
+    });
+  });
 }
 
 function mkTempRepo(t) {
@@ -147,6 +165,7 @@ async function createMockServer(t) {
     formReplies: [],
     interrupts: [],
     sseClients: new Set(),
+    sseWaiters: [],
     idleSessions: new Set(),
     waiters: new Map(),
     permissionWaiters: new Map(),
@@ -154,6 +173,7 @@ async function createMockServer(t) {
     sessionSeq: 0,
     onPrompt: null,
     contextFor: null,
+    jobsFor: null,
   };
 
   const authOk = (req) => {
@@ -181,6 +201,10 @@ async function createMockServer(t) {
       }
       mock.emit({ type: 'session.idle', data: { sessionID: sessionId } });
     },
+    waitForSseClients(n = 1) {
+      if (state.sseClients.size >= n) return Promise.resolve();
+      return new Promise((resolve) => state.sseWaiters.push({ n, resolve }));
+    },
     waitForPromptCount(n) {
       if (state.prompts.length >= n) return Promise.resolve();
       return new Promise((resolve) => state.promptWaiters.push({ count: n, resolve }));
@@ -207,6 +231,12 @@ async function createMockServer(t) {
       res.write('data: ' + JSON.stringify({ type: 'server.connected', data: {} }) + '\n\n');
       const client = { res };
       state.sseClients.add(client);
+      for (const w of state.sseWaiters.slice()) {
+        if (state.sseClients.size >= w.n) {
+          state.sseWaiters.splice(state.sseWaiters.indexOf(w), 1);
+          w.resolve();
+        }
+      }
       req.on('close', () => state.sseClients.delete(client));
       return;
     }
@@ -276,6 +306,13 @@ async function createMockServer(t) {
       sendJson(200, { data });
       return;
     }
+    if (pathname === '/api/experimental/job' && method === 'GET') {
+      const sid = u.searchParams.get('sessionID') || '';
+      const status = u.searchParams.get('status') || '';
+      const data = typeof state.jobsFor === 'function' ? state.jobsFor(sid, status) : [];
+      sendJson(200, { data });
+      return;
+    }
     if ((m = pathname.match(/^\/api\/session\/([^/]+)\/permission\/([^/]+)\/reply$/)) && method === 'POST') {
       const sessionId = m[1];
       const requestId = m[2];
@@ -315,6 +352,35 @@ async function createMockServer(t) {
 
 function apiArgs(mock) {
   return ['--api-url', mock.url, '--api-password', 'secret'];
+}
+
+// 用 --import 预加载模拟 Node 全局 fetch（undici）默认 headersTimeout=300s：
+// 非 SSE 请求若在 timeoutMs 内未拿到响应头，即以 UND_ERR_HEADERS_TIMEOUT 失败（与生产日志同形）。
+// 真实值 300s 单测等不起，故缩小到毫秒级；等待请求走 node:http 的实现不受该模拟影响。
+function writeFetchHeadersTimeoutPreload(t, timeoutMs) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'iter-loop-preload-'));
+  t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* ignore */ } });
+  const file = path.join(dir, 'fetch-headers-timeout.mjs');
+  const code = `
+const origFetch = globalThis.fetch;
+const HEADERS_TIMEOUT_MS = ${Number(timeoutMs)};
+globalThis.fetch = (input, init) => {
+  const url = typeof input === 'string' ? input : (input && input.url) || '';
+  if (url.includes('/api/event')) return origFetch(input, init);
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      const cause = Object.assign(new Error('Headers Timeout Error'), { code: 'UND_ERR_HEADERS_TIMEOUT' });
+      reject(Object.assign(new Error('fetch failed'), { cause }));
+    }, HEADERS_TIMEOUT_MS);
+    origFetch(input, init).then(
+      (res) => { clearTimeout(timer); resolve(res); },
+      (err) => { clearTimeout(timer); reject(err); },
+    );
+  });
+};
+`;
+  fs.writeFileSync(file, code, 'utf8');
+  return file;
 }
 
 // --------------------------------------------------------------------------- //
@@ -858,4 +924,439 @@ test('补充：prompt_file 缺省为 .cache/loop/next-prompt.md', async (t) => {
   const r = await runCli(['run', '--repo', repo, ...apiArgs(mock)]);
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.equal(mock.state.prompts[0].text, 'DEFAULT PROMPT\n');
+});
+
+// --------------------------------------------------------------------------- //
+// 补充：等待会话不受全局 fetch 默认 300s 响应头超时（UND_ERR_HEADERS_TIMEOUT）约束
+// --------------------------------------------------------------------------- //
+
+test('补充：等待会话响应头延迟超过 fetch headersTimeout 窗口仍能等空闲并正常完成', async (t) => {
+  const repo = mkTempRepo(t);
+  const mock = await createMockServer(t);
+  writePrompt(repo, 'PROMPT-LONG-WAIT\n');
+  writeNext(repo, makeNext());
+  const nextFile = path.join(repo, '.cache', 'loop', 'next.json');
+  const WAIT_HEADER_DELAY_MS = 900;
+
+  const preload = writeFetchHeadersTimeoutPreload(t, 300);
+  mock.state.onPrompt = async ({ sessionId }) => {
+    // 会话空闲前不写任何响应字节：/wait 端点响应头延迟 900ms（> 模拟的 300ms headersTimeout）
+    await new Promise((resolve) => setTimeout(resolve, WAIT_HEADER_DELAY_MS));
+    fs.writeFileSync(nextFile, JSON.stringify(makeNext({
+      stage_done: 'S1', next_stage: 'none', status: 'stop', prompt_file: null, user_question: null, reason: 'done',
+    }), null, 2) + '\n', 'utf8');
+    mock.markIdle(sessionId);
+  };
+
+  const r = await runCli(['run', '--repo', repo, ...apiArgs(mock)], {
+    nodeArgs: ['--import', pathToFileURL(preload).href],
+  });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(mock.state.prompts.length, 1);
+  assert.equal(mock.state.interrupts.length, 0, '不得因等待失败而中断会话');
+  const logs = fs.readdirSync(path.join(repo, '.cache', 'loop')).filter((n) => /^run-.*\.log$/.test(n));
+  const logText = fs.readFileSync(path.join(repo, '.cache', 'loop', logs[0]), 'utf8');
+  assert.ok(!logText.includes('UND_ERR_HEADERS_TIMEOUT'), logText);
+  assert.ok(logText.includes('提示词完成'), logText);
+});
+
+// --------------------------------------------------------------------------- //
+// 补充：/wait 返回后仍有运行中的后台子代理 → 继续等待，子代理结束且 next.json 更新后才退出 0
+// --------------------------------------------------------------------------- //
+
+test('补充：/wait 返回后 context 仍有 running 的 subagent → 继续等待直到子代理完成、next.json 更新后退出 0', async (t) => {
+  const repo = mkTempRepo(t);
+  const mock = await createMockServer(t);
+  writePrompt(repo, 'PROMPT-BG-SUBAGENT\n');
+  writeNext(repo, makeNext());
+  const nextFile = path.join(repo, '.cache', 'loop', 'next.json');
+  let bgDone = false;
+
+  mock.state.onPrompt = async ({ sessionId }) => {
+    // 派发后台子代理后会话立刻空闲：/wait 第一次立即返回，此时子代理仍在运行
+    mock.markIdle(sessionId);
+    const timer = setTimeout(() => {
+      bgDone = true;
+      fs.writeFileSync(nextFile, JSON.stringify(makeNext({
+        stage_done: 'S1', next_stage: 'none', status: 'stop', prompt_file: null, user_question: null, reason: 'done',
+      }), null, 2) + '\n', 'utf8');
+      mock.markIdle(sessionId);
+    }, 200);
+    t.after(() => clearTimeout(timer));
+  };
+  mock.state.contextFor = () => [{
+    type: 'assistant',
+    tokens: { input: 100, output: 20 },
+    content: [{
+      type: 'tool',
+      name: 'subagent',
+      state: bgDone ? { status: 'completed' } : { status: 'running' },
+    }],
+  }];
+
+  const r = await runCli(['run', '--repo', repo, ...apiArgs(mock)]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(mock.state.prompts.length, 1);
+  assert.equal(mock.state.interrupts.length, 0);
+  assert.equal(readLoopState(repo).prompts_sent, 1);
+  const contextReqs = mock.state.requests.filter((q) => q.path.endsWith('/context')).length;
+  assert.ok(contextReqs >= 3, `应多次读取 context 确认子代理是否结束，实际 ${contextReqs} 次`);
+  const logs = fs.readdirSync(path.join(repo, '.cache', 'loop')).filter((n) => /^run-.*\.log$/.test(n));
+  const logText = fs.readFileSync(path.join(repo, '.cache', 'loop', logs[0]), 'utf8');
+  assert.ok(logText.includes('仍有运行中的后台子代理，继续等待'), logText);
+  assert.ok(logText.includes('提示词完成'), logText);
+});
+
+test('补充：后台子代理（工具已 completed、任务仍在 running）→ 查后台任务列表继续等待，全部结束后退出 0', async (t) => {
+  const repo = mkTempRepo(t);
+  const mock = await createMockServer(t);
+  writePrompt(repo, 'PROMPT-BG-JOB\n');
+  writeNext(repo, makeNext());
+  const nextFile = path.join(repo, '.cache', 'loop', 'next.json');
+  let bgDone = false;
+  const jobQueries = [];
+
+  mock.state.onPrompt = async ({ sessionId }) => {
+    mock.markIdle(sessionId);
+    const timer = setTimeout(() => {
+      bgDone = true;
+      fs.writeFileSync(nextFile, JSON.stringify(makeNext({
+        stage_done: 'S1', next_stage: 'none', status: 'stop', prompt_file: null, user_question: null, reason: 'done',
+      }), null, 2) + '\n', 'utf8');
+      mock.markIdle(sessionId);
+    }, 200);
+    t.after(() => clearTimeout(timer));
+  };
+  // 与真实服务 2.6.7 一致：后台 subagent 工具调用立即 completed，metadata.status 是派发时快照（结束后不回写）
+  mock.state.contextFor = () => [{
+    type: 'assistant',
+    tokens: { input: 100, output: 20 },
+    content: [{
+      type: 'tool',
+      name: 'subagent',
+      state: { status: 'completed', metadata: { sessionID: 'ses_child_bg', status: 'running', truncated: false } },
+    }],
+  }];
+  mock.state.jobsFor = (sid, status) => {
+    jobQueries.push({ sid, status });
+    if (bgDone) return [];
+    return [{ kind: 'subagent', id: 'ses_child_bg', sessionID: sid, status: 'running', childSessionID: 'ses_child_bg' }];
+  };
+
+  const r = await runCli(['run', '--repo', repo, ...apiArgs(mock)]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(mock.state.prompts.length, 1);
+  assert.equal(mock.state.interrupts.length, 0);
+  assert.equal(readLoopState(repo).prompts_sent, 1);
+  assert.ok(jobQueries.length >= 2, `应多次查询后台任务列表，实际 ${jobQueries.length} 次`);
+  assert.ok(jobQueries.every((q) => q.sid === 'ses_mock_1' && q.status === 'running'), JSON.stringify(jobQueries));
+  const logs = fs.readdirSync(path.join(repo, '.cache', 'loop')).filter((n) => /^run-.*\.log$/.test(n));
+  const logText = fs.readFileSync(path.join(repo, '.cache', 'loop', logs[0]), 'utf8');
+  assert.ok(logText.includes('仍有运行中的后台子代理，继续等待'), logText);
+  assert.ok(logText.includes('提示词完成'), logText);
+});
+
+test('补充：多轮后台子代理等待期间「仍有运行中的后台子代理」日志只记 1 次（不刷屏）', async (t) => {
+  const repo = mkTempRepo(t);
+  const mock = await createMockServer(t);
+  writePrompt(repo, 'PROMPT-BG-LOG-ONCE\n');
+  writeNext(repo, makeNext());
+  const nextFile = path.join(repo, '.cache', 'loop', 'next.json');
+  let bgDone = false;
+
+  mock.state.onPrompt = async ({ sessionId }) => {
+    mock.markIdle(sessionId);
+    // 子代理持续运行约 1.3s，跨过多个 500ms 重试周期（≥2 轮后台等待）
+    const timer = setTimeout(() => {
+      bgDone = true;
+      fs.writeFileSync(nextFile, JSON.stringify(makeNext({
+        stage_done: 'S1', next_stage: 'none', status: 'stop', prompt_file: null, user_question: null, reason: 'done',
+      }), null, 2) + '\n', 'utf8');
+      mock.markIdle(sessionId);
+    }, 1300);
+    t.after(() => clearTimeout(timer));
+  };
+  mock.state.contextFor = () => [{
+    type: 'assistant',
+    tokens: { input: 100, output: 20 },
+    content: [{
+      type: 'tool',
+      name: 'subagent',
+      state: bgDone ? { status: 'completed' } : { status: 'running' },
+    }],
+  }];
+
+  const r = await runCli(['run', '--repo', repo, ...apiArgs(mock)]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(mock.state.prompts.length, 1);
+  const contextReqs = mock.state.requests.filter((q) => q.path.endsWith('/context')).length;
+  assert.ok(contextReqs >= 4, `应跨多轮读取 context，实际 ${contextReqs} 次`);
+  const logs = fs.readdirSync(path.join(repo, '.cache', 'loop')).filter((n) => /^run-.*\.log$/.test(n));
+  const logText = fs.readFileSync(path.join(repo, '.cache', 'loop', logs[0]), 'utf8');
+  const waitLogCount = (logText.match(/仍有运行中的后台子代理，继续等待/g) || []).length;
+  assert.equal(waitLogCount, 1, `多轮等待只应记 1 次，实际 ${waitLogCount} 次\n${logText}`);
+  assert.ok(logText.includes('提示词完成'), logText);
+});
+
+// --------------------------------------------------------------------------- //
+// attach：不重发提示词，只等当前会话提问 / next.json 变化 / 超时
+// --------------------------------------------------------------------------- //
+
+test('attach：收到当前会话 form.created → 写待拍板文件并退出码 3（不代答、不发提示词）', async (t) => {
+  const repo = mkTempRepo(t);
+  const mock = await createMockServer(t);
+  writeNext(repo, makeNext());
+  writeLoopState(repo, { schema: 1, repo, session_id: 'ses_attach_1' });
+
+  const proc = spawnCli(['attach', '--repo', repo, ...apiArgs(mock), '--timeout-min', '5']);
+  await mock.waitForSseClients(1);
+  mock.emit({
+    type: 'form.created',
+    data: {
+      form: {
+        id: 'form_attach_1',
+        sessionID: 'ses_attach_1',
+        title: '设计闸门确认',
+        fields: [{ name: 'gate', type: 'select', options: ['确认开工', '修改', '暂缓'] }],
+      },
+    },
+  });
+  const r = await waitCliDone(proc);
+  assert.equal(r.status, 3, r.stdout + r.stderr);
+  const pendingJson = path.join(repo, '.cache', 'loop', 'decisions', 'pending.json');
+  const pendingMd = path.join(repo, '.cache', 'loop', 'decisions', 'pending.md');
+  assert.ok(fs.existsSync(pendingJson), '应写 pending.json');
+  assert.ok(fs.existsSync(pendingMd), '应写 pending.md');
+  const pending = JSON.parse(fs.readFileSync(pendingJson, 'utf8'));
+  assert.equal(pending.status, 'pending');
+  assert.equal(pending.question, '设计闸门确认');
+  assert.equal(pending.chosen, null);
+  assert.ok(r.stdout.includes('ses_attach_1'), r.stdout);
+  assert.equal(mock.state.prompts.length, 0, '不得发送提示词');
+  assert.equal(mock.state.formReplies.length, 0, '不得代答 form');
+  assert.equal(mock.state.requests.filter((q) => q.path.endsWith('/reply')).length, 0);
+});
+
+test('attach：next.json 内容变化 → 退出码 0（不发提示词、不开会话）', async (t) => {
+  const repo = mkTempRepo(t);
+  const mock = await createMockServer(t);
+  writeNext(repo, makeNext());
+  writeLoopState(repo, { schema: 1, repo, session_id: 'ses_attach_2' });
+  const nextFile = path.join(repo, '.cache', 'loop', 'next.json');
+
+  const proc = spawnCli(['attach', '--repo', repo, ...apiArgs(mock), '--timeout-min', '5']);
+  await mock.waitForSseClients(1);
+  fs.writeFileSync(nextFile, JSON.stringify(makeNext({ stage_done: 'S1', next_stage: 'S2', reason: '进入下一阶段' }), null, 2) + '\n', 'utf8');
+  const r = await waitCliDone(proc);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(mock.state.prompts.length, 0);
+  assert.equal(mock.state.sessions.length, 0);
+});
+
+test('attach：等待超时 → 退出码 4（支持小数分钟）', async (t) => {
+  const repo = mkTempRepo(t);
+  const mock = await createMockServer(t);
+  writeNext(repo, makeNext());
+  writeLoopState(repo, { schema: 1, repo, session_id: 'ses_attach_3' });
+
+  const proc = spawnCli(['attach', '--repo', repo, ...apiArgs(mock), '--timeout-min', '0.02']);
+  const r = await waitCliDone(proc);
+  assert.equal(r.status, 4, r.stdout + r.stderr);
+  assert.ok(/超时/.test(r.stdout + r.stderr), r.stdout + r.stderr);
+  assert.equal(mock.state.prompts.length, 0);
+  assert.ok(!fs.existsSync(path.join(repo, '.cache', 'loop', 'decisions', 'pending.json')));
+});
+
+test('attach：state.json 缺 session_id → 退出码 1', async (t) => {
+  const repo = mkTempRepo(t);
+  const mock = await createMockServer(t);
+  writeNext(repo, makeNext());
+  writeLoopState(repo, { schema: 1, repo, session_id: null });
+
+  const r = await runCli(['attach', '--repo', repo, ...apiArgs(mock)]);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.ok(/session_id/.test(r.stderr + r.stdout), r.stderr + r.stdout);
+  assert.equal(mock.state.prompts.length, 0);
+});
+
+test('attach：启动时 next.json 即 await_user → 退出码 2 并写待拍板文件', async (t) => {
+  const repo = mkTempRepo(t);
+  const mock = await createMockServer(t);
+  writeNext(repo, makeNext({
+    status: 'await_user', prompt_file: null, next_stage: 'none',
+    reason: '需要你确认方向', user_question: '方向先做登录还是先做商城？',
+  }));
+  writeLoopState(repo, { schema: 1, repo, session_id: 'ses_attach_4' });
+
+  const proc = spawnCli(['attach', '--repo', repo, ...apiArgs(mock), '--timeout-min', '5']);
+  const r = await waitCliDone(proc);
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  const pendingJson = path.join(repo, '.cache', 'loop', 'decisions', 'pending.json');
+  const pendingMd = path.join(repo, '.cache', 'loop', 'decisions', 'pending.md');
+  assert.ok(fs.existsSync(pendingJson), '应写 pending.json');
+  assert.ok(fs.existsSync(pendingMd), '应写 pending.md');
+  const pending = JSON.parse(fs.readFileSync(pendingJson, 'utf8'));
+  assert.equal(pending.status, 'pending');
+  assert.ok(pending.question.includes('方向先做登录还是先做商城'), pending.question);
+  assert.ok(r.stdout.includes('等待用户拍板'), r.stdout + r.stderr);
+  assert.equal(mock.state.prompts.length, 0, '不得发送提示词');
+});
+
+test('attach：运行中 next.json 变为 await_user → 退出码 2 并写待拍板文件', async (t) => {
+  const repo = mkTempRepo(t);
+  const mock = await createMockServer(t);
+  writeNext(repo, makeNext());
+  writeLoopState(repo, { schema: 1, repo, session_id: 'ses_attach_5' });
+
+  const proc = spawnCli(['attach', '--repo', repo, ...apiArgs(mock), '--timeout-min', '5']);
+  await mock.waitForSseClients(1);
+  writeNext(repo, makeNext({
+    status: 'await_user', prompt_file: null, next_stage: 'none',
+    reason: '需要你选一个', user_question: '要先改配置还是先改代码？',
+  }));
+  const r = await waitCliDone(proc);
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  const pendingJson = path.join(repo, '.cache', 'loop', 'decisions', 'pending.json');
+  const pendingMd = path.join(repo, '.cache', 'loop', 'decisions', 'pending.md');
+  assert.ok(fs.existsSync(pendingJson), '应写 pending.json');
+  assert.ok(fs.existsSync(pendingMd), '应写 pending.md');
+  const pending = JSON.parse(fs.readFileSync(pendingJson, 'utf8'));
+  assert.equal(pending.status, 'pending');
+  assert.ok(pending.question.includes('要先改配置还是先改代码'), pending.question);
+  assert.ok(r.stdout.includes('等待用户拍板'), r.stdout + r.stderr);
+  assert.equal(mock.state.prompts.length, 0, '不得发送提示词');
+});
+
+test('attach：next.json 非法（user_question 为对象）→ 不退出、记一次日志，之后合法变化仍按原逻辑退出', async (t) => {
+  const repo = mkTempRepo(t);
+  const mock = await createMockServer(t);
+  writeNext(repo, makeNext());
+  writeLoopState(repo, { schema: 1, repo, session_id: 'ses_attach_6' });
+
+  const proc = spawnCli(['attach', '--repo', repo, ...apiArgs(mock), '--timeout-min', '5']);
+  await mock.waitForSseClients(1);
+  writeNext(repo, makeNext({
+    status: 'await_user', prompt_file: null, next_stage: 'none',
+    user_question: { type: 'question', prompt: '选哪个？', options: ['甲', '乙'] },
+  }));
+  await new Promise((res) => setTimeout(res, 700));
+  assert.equal(proc.child.exitCode, null, 'next.json 非法时不应退出');
+  const logs = fs.readdirSync(path.join(repo, '.cache', 'loop')).filter((n) => /^attach-.*\.log$/.test(n));
+  assert.ok(logs.length >= 1, '应产生 attach 日志');
+  const logText1 = fs.readFileSync(path.join(repo, '.cache', 'loop', logs[0]), 'utf8');
+  assert.ok(logText1.includes('next.json 无效'), logText1);
+  assert.equal((logText1.match(/next\.json 无效/g) || []).length, 1, `同一错误只应记 1 次\n${logText1}`);
+  const out1 = proc.getStdout() + proc.getStderr();
+  assert.ok(out1.includes('next.json 无效'), `无效 next.json 应向终端打印错误原因\n${out1}`);
+  assert.ok(out1.includes('user_question 必填'), `应含具体字段原因\n${out1}`);
+  assert.equal((proc.getStdout().match(/next\.json 无效/g) || []).length, 1, `同一错误 stdout 只应打 1 次\n${proc.getStdout()}`);
+  assert.ok(!fs.existsSync(path.join(repo, '.cache', 'loop', 'decisions', 'pending.json')), '无效 next.json 不得写待拍板');
+
+  writeNext(repo, makeNext({ stage_done: 'S1', next_stage: 'S2', reason: '进入下一阶段' }));
+  const r = await waitCliDone(proc);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(mock.state.prompts.length, 0);
+});
+
+// --------------------------------------------------------------------------- //
+// next.json 容错归一：非 continue 的 prompt_file / 非 await_user 的 user_question
+// --------------------------------------------------------------------------- //
+
+test('容错：await_user 时 prompt_file 写成路径 → 归一为 null 并警告（status 与 run 一致）', async (t) => {
+  const repo = mkTempRepo(t);
+  writeNext(repo, makeNext({
+    status: 'await_user', prompt_file: '.cache/loop/next-prompt.md', next_stage: 'S2',
+    user_question: '这一轮先做哪个方向？', reason: '需要用户选方向',
+  }));
+
+  const s = await runCli(['status', '--repo', repo]);
+  assert.equal(s.status, 0, s.stdout + s.stderr);
+  assert.ok(s.stdout.includes('prompt_file= null'), s.stdout);
+  assert.ok(s.stdout.includes('prompt_file 应为 null'), s.stdout);
+  assert.ok(s.stdout.includes('已按 null 处理'), s.stdout);
+
+  const r = await runCli(['run', '--repo', repo]);
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  assert.ok((r.stdout + r.stderr).includes('已按 null 处理'), r.stdout + r.stderr);
+  const pendingJson = path.join(repo, '.cache', 'loop', 'decisions', 'pending.json');
+  assert.ok(fs.existsSync(pendingJson), '应写待拍板文件');
+  const pending = JSON.parse(fs.readFileSync(pendingJson, 'utf8'));
+  assert.ok(pending.question.includes('这一轮先做哪个方向'), pending.question);
+});
+
+test('容错：continue 时 prompt_file 非法（空串 / 非字符串）仍报错（不回归）', async (t) => {
+  const repo = mkTempRepo(t);
+  writeNext(repo, makeNext({ status: 'continue', prompt_file: '' }));
+  const r = await runCli(['status', '--repo', repo]);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.ok((r.stdout + r.stderr).includes('prompt_file 不能为空字符串'), r.stdout + r.stderr);
+
+  writeNext(repo, makeNext({ status: 'continue', prompt_file: { path: '.cache/loop/next-prompt.md' } }));
+  const r2 = await runCli(['status', '--repo', repo]);
+  assert.equal(r2.status, 1, r2.stdout + r2.stderr);
+  assert.ok((r2.stdout + r2.stderr).includes('prompt_file 必须为字符串或 null'), r2.stdout + r2.stderr);
+});
+
+test('容错：非 await_user 时 user_question 误写非 null → 归一为 null 并警告', async (t) => {
+  const repo = mkTempRepo(t);
+  writeNext(repo, makeNext({ status: 'continue', user_question: '顺手填了一句' }));
+  const r = await runCli(['status', '--repo', repo]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.ok(r.stdout.includes('user_question= null'), r.stdout);
+  assert.ok(r.stdout.includes('user_question 应为 null'), r.stdout);
+  assert.ok(r.stdout.includes('已按 null 处理'), r.stdout);
+});
+
+test('attach：启动时 next.json 无效 → stdout 打印错误原因并继续等待（超时退出码 4）', async (t) => {
+  const repo = mkTempRepo(t);
+  const mock = await createMockServer(t);
+  writeNext(repo, makeNext({ status: 'bogus' }));
+  writeLoopState(repo, { schema: 1, repo, session_id: 'ses_attach_invalid_start' });
+
+  const r = await runCli(['attach', '--repo', repo, ...apiArgs(mock), '--timeout-min', '0.03']);
+  assert.equal(r.status, 4, r.stdout + r.stderr);
+  assert.ok(r.stdout.includes('next.json 无效'), r.stdout);
+  assert.ok(r.stdout.includes('status 非法'), r.stdout);
+});
+
+test('attach：启动时 await_user 误写 prompt_file 路径 → 归一后退出码 2 并写待拍板', async (t) => {
+  const repo = mkTempRepo(t);
+  const mock = await createMockServer(t);
+  const nextFile = path.join(repo, '.cache', 'loop', 'next.json');
+  writeNext(repo, makeNext({
+    status: 'await_user', prompt_file: '.cache/loop/next-prompt.md', next_stage: 'none',
+    reason: '需要你确认方向', user_question: '方向先做登录还是先做商城？',
+  }));
+  writeLoopState(repo, { schema: 1, repo, session_id: 'ses_attach_7' });
+
+  const proc = spawnCli(['attach', '--repo', repo, ...apiArgs(mock), '--timeout-min', '5']);
+  const r = await waitCliDone(proc);
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  assert.ok(r.stdout.includes('等待用户拍板'), r.stdout + r.stderr);
+  assert.ok(r.stdout.includes('已按 null 处理'), r.stdout + r.stderr);
+  assert.ok(fs.existsSync(nextFile));
+  const pendingJson = path.join(repo, '.cache', 'loop', 'decisions', 'pending.json');
+  assert.ok(fs.existsSync(pendingJson), '应写待拍板文件');
+  assert.equal(mock.state.prompts.length, 0, '不得发送提示词');
+});
+
+test('attach：轮询中旧 next.json（continue）变为 await_user 且 prompt_file 为路径 → 视为已更新并退出码 2', async (t) => {
+  const repo = mkTempRepo(t);
+  const mock = await createMockServer(t);
+  writeNext(repo, makeNext());
+  writeLoopState(repo, { schema: 1, repo, session_id: 'ses_attach_8' });
+
+  const proc = spawnCli(['attach', '--repo', repo, ...apiArgs(mock), '--timeout-min', '5']);
+  await mock.waitForSseClients(1);
+  writeNext(repo, makeNext({
+    status: 'await_user', prompt_file: '.cache/loop/next-prompt.md', next_stage: 'none',
+    reason: '需要你选一个', user_question: '要先改配置还是先改代码？',
+  }));
+  const r = await waitCliDone(proc);
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  assert.ok(r.stdout.includes('等待用户拍板'), r.stdout + r.stderr);
+  assert.ok(r.stdout.includes('已按 null 处理'), r.stdout + r.stderr);
+  const pendingJson = path.join(repo, '.cache', 'loop', 'decisions', 'pending.json');
+  assert.ok(fs.existsSync(pendingJson), '应写待拍板文件');
+  assert.equal(mock.state.prompts.length, 0, '不得发送提示词');
 });

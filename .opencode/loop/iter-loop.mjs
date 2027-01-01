@@ -187,12 +187,13 @@ function createLogger(logFile) {
     fs.mkdirSync(path.dirname(logFile), { recursive: true });
     ready = true;
   };
-  const write = (msg, isErr = false) => {
+  const write = (msg, isErr = false, silent = false) => {
     const line = `[${isoNow()}] [iter-loop] ${msg}`;
     try {
       ensure();
       fs.appendFileSync(logFile, line + '\n', 'utf8');
     } catch { /* 日志写失败不阻塞主流程 */ }
+    if (silent) return;
     if (isErr) console.error(line);
     else console.log(line);
   };
@@ -200,12 +201,30 @@ function createLogger(logFile) {
     file: logFile,
     info: (msg) => write(msg, false),
     error: (msg) => write(msg, true),
+    fileOnly: (msg) => write(msg, false, true),
   };
 }
 
 // --------------------------------------------------------------------------- //
 // 出口文件 next.json：读取与校验（schema 1，9 字段）
 // --------------------------------------------------------------------------- //
+
+// 写侧小错容错归一：非 continue 时 prompt_file、非 await_user 时 user_question 写了非 null 值
+// （如误写路径）不再判整份出口无效，而是按 null 处理后继续，并返回 warning 供各路径提示。
+function normalizeNextState(obj) {
+  const warnings = [];
+  if (!isObj(obj)) return { data: obj, warnings };
+  const data = { ...obj };
+  if (data.status !== 'continue' && data.prompt_file !== null && data.prompt_file !== undefined) {
+    warnings.push(`next.json：status=${data.status} 时 prompt_file 应为 null（实际 ${JSON.stringify(data.prompt_file)}），已按 null 处理`);
+    data.prompt_file = null;
+  }
+  if (data.status !== 'await_user' && data.user_question !== null && data.user_question !== undefined) {
+    warnings.push(`next.json：status=${data.status} 时 user_question 应为 null（实际 ${JSON.stringify(data.user_question)}），已按 null 处理`);
+    data.user_question = null;
+  }
+  return { data, warnings };
+}
 
 function validateNextState(obj) {
   const errors = [];
@@ -254,9 +273,10 @@ function readNextState(file) {
   } catch (e) {
     return { ok: false, error: `next.json 不是合法 JSON: ${e.message}` };
   }
-  const errors = validateNextState(data);
+  const norm = normalizeNextState(data);
+  const errors = validateNextState(norm.data);
   if (errors.length) return { ok: false, invalid: true, data, error: `next.json 字段无效: ${errors.join('; ')}` };
-  return { ok: true, data, raw, canonical: canonicalJson(data) };
+  return { ok: true, data: norm.data, raw, canonical: canonicalJson(norm.data), warnings: norm.warnings };
 }
 
 function resolvePromptFile(repo, promptFile) {
@@ -1534,6 +1554,7 @@ async function cmdRun(flags, resumeCtx = null) {
       persist();
       return EXIT.FAIL;
     }
+    for (const w of st.warnings || []) log.info(w);
     const next = st.data;
     const canon = st.canonical;
 
@@ -1804,6 +1825,7 @@ async function cmdRun(flags, resumeCtx = null) {
       logErr(`提示词完成后 next.json 不可用：${after.error}`);
       return EXIT.FAIL;
     }
+    for (const w of after.warnings || []) log.info(w);
     if (after.canonical === canon) {
       logErr('next.json 未更新：提示词完成后出口内容与发送前完全相同');
       return EXIT.FAIL;
@@ -1831,7 +1853,13 @@ function cmdStatus(flags) {
   console.log(`stage_done= ${n.stage_done}`);
   console.log(`status= ${n.status}`);
   console.log(`next_stage= ${n.next_stage}`);
-  console.log(`prompt_file= ${n.prompt_file === null || n.prompt_file === undefined ? '(default) ' + DEFAULT_PROMPT_FILE : n.prompt_file}`);
+  if (st.warnings && st.warnings.length) {
+    for (const w of st.warnings) console.log(`[iter-loop] 警告：${w}`);
+  }
+  const promptFileShown = n.prompt_file === null || n.prompt_file === undefined
+    ? (n.status === 'continue' ? '(default) ' + DEFAULT_PROMPT_FILE : 'null')
+    : n.prompt_file;
+  console.log(`prompt_file= ${promptFileShown}`);
   console.log(`reason= ${n.reason}`);
   console.log(`user_question= ${n.user_question === null || n.user_question === undefined ? 'null' : n.user_question}`);
   let ls = null;
@@ -1996,6 +2024,24 @@ function cmdCheckpoint(flags, positionals) {
 
 const ATTACH_POLL_MS = 200;
 
+// attach 遇到 await_user 时与 run 同款处理：缺待拍板则写 pending.json/pending.md，打印问题与 reason
+function handleAwaitUserInAttach(repo, next, log) {
+  const safeQ = sanitizeWording(next.user_question);
+  const safeReason = sanitizeWording(next.reason);
+  const prevPending = readPendingDecision(repo);
+  const prevData = prevPending.exists && prevPending.ok ? prevPending.data : null;
+  const alreadyPending = Boolean(prevData && prevData.status === 'pending');
+  if (!alreadyPending) {
+    const dec = makeAwaitUserDecision(next);
+    const p = writePendingDecision(repo, dec, '循环停在需要你拍板的问题上，回答后循环会自动继续。');
+    console.log(`[iter-loop] 已写待拍板文件：${p.json}`);
+    console.log(`[iter-loop] 人类可读版：${p.md}`);
+  }
+  log.info(`status=await_user iteration_id=${next.iteration_id} stage_done=${next.stage_done} next_stage=${next.next_stage} reason=${safeReason} user_question=${safeQ}`);
+  console.log(`[iter-loop] 等待用户拍板：${safeQ}`);
+  console.log(`[iter-loop] reason：${safeReason}`);
+}
+
 async function cmdAttach(flags) {
   const paths = resolvePaths(flags);
   const log = createLogger(uniqueLogFile(paths.loopDir, 'attach'));
@@ -2033,8 +2079,25 @@ async function cmdAttach(flags) {
 
   const initial = readNextState(paths.stateFile);
   let baseline = initial.ok ? initial.canonical : null;
-  if (!initial.ok) log.info(`attach 开始时 next.json 不可用（${initial.error}），等待其出现/更新`);
+  if (!initial.ok) {
+    if (initial.missing) {
+      log.info(`attach 开始时 next.json 不存在（${initial.error}），等待其出现/更新`);
+    } else {
+      log.fileOnly(`attach 开始时 next.json 无效：${initial.error}；等待修正后自动重读`);
+      console.log(`[iter-loop] next.json 无效：${initial.error}；请修正该字段后保存，attach 会继续等待并自动重读`);
+    }
+  }
+  if (initial.ok && initial.warnings && initial.warnings.length) {
+    for (const w of initial.warnings) log.info(w);
+  }
   log.info(`attach 开始 repo=${paths.repo} session=${sessionId} state=${paths.stateFile} timeout_min=${timeoutMin} log=${log.file}`);
+
+  // 启动时 next.json 已是 await_user：与 run 同款处理（写待拍板、打印问题）并返回 2
+  if (initial.ok && initial.data.status === 'await_user') {
+    log.info(`attach：next.json 已是 await_user：${printNextSummary(initial.data)}`);
+    handleAwaitUserInAttach(paths.repo, initial.data, log);
+    return EXIT.AWAIT_USER;
+  }
 
   let resolveDone;
   const donePromise = new Promise((res) => { resolveDone = res; });
@@ -2045,11 +2108,30 @@ async function cmdAttach(flags) {
     resolveDone(v);
   };
 
+  let lastInvalidError = initial.ok ? null : initial.error;
+  let lastWarnKey = initial.ok && initial.warnings && initial.warnings.length ? initial.warnings.join(' | ') : null;
   const checkNext = () => {
     if (settled) return;
     const st = readNextState(paths.stateFile);
-    if (!st.ok) return;
-    if (baseline === null || st.canonical !== baseline) finish({ kind: 'next', data: st.data });
+    if (!st.ok) {
+      if (st.error !== lastInvalidError) {
+        lastInvalidError = st.error;
+        log.fileOnly(`next.json 无效: ${st.error}`);
+        console.log(`[iter-loop] next.json 无效: ${st.error}（修正并保存后会自动继续等待/读取）`);
+      }
+      return;
+    }
+    lastInvalidError = null;
+    const warnKey = (st.warnings || []).join(' | ');
+    if (warnKey && warnKey !== lastWarnKey) {
+      lastWarnKey = warnKey;
+      for (const w of st.warnings) log.info(w);
+    } else if (!warnKey) {
+      lastWarnKey = null;
+    }
+    if (baseline === null || st.canonical !== baseline) {
+      finish({ kind: 'next', data: st.data, awaitUser: st.data.status === 'await_user' });
+    }
   };
 
   const onEvent = (ev) => {
@@ -2083,6 +2165,10 @@ async function cmdAttach(flags) {
   if (winner.kind === 'next') {
     log.info(`attach：next.json 已更新：${printNextSummary(winner.data)}`);
     console.log(`[iter-loop] attach：next.json 已更新：${printNextSummary(winner.data)}`);
+    if (winner.awaitUser) {
+      handleAwaitUserInAttach(paths.repo, winner.data, log);
+      return EXIT.AWAIT_USER;
+    }
     return EXIT.OK;
   }
 

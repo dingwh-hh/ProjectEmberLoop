@@ -18,7 +18,7 @@ node .opencode/loop/iter-loop.mjs run
 | 命令 | 作用 |
 |---|---|
 | `run [选项]` | 按出口文件驱动循环 |
-| `attach [--timeout-min <n>] [--repo <path>] [--api-url <url>] [--api-password <pw>]` | 不重发提示词，只监听当前会话的 `form.created`（写待拍板文件并退出码 3）、`next.json` 变化（退出码 0）或超时（退出码 4） |
+| `attach [--timeout-min <n>] [--repo <path>] [--api-url <url>] [--api-password <pw>]` | 不重发提示词，只监听当前会话的 `form.created`（写待拍板文件并退出码 3）、`next.json` 变化（`continue`/`stop` 退出码 0；`await_user` 写待拍板文件并退出码 2；`next.json` 无效时打印错误原因、记日志并继续等待）或超时（退出码 4） |
 | `status [--repo <path>] [--state <next.json>]` | 查看出口文件与循环状态 |
 | `checkpoint create <IT-###> [--repo <path>]` | 建检查点 `refs/checkpoints/<IT-###>` |
 | `checkpoint restore <IT-###> [--repo <path>]` | 按检查点逐文件恢复 |
@@ -69,9 +69,11 @@ HTTP 使用 Basic auth，用户名固定 `opencode`。
 | `stage_done` | 刚完成阶段：`S0`–`S8` / `R` / `X` |
 | `status` | `continue` / `await_user` / `stop` |
 | `next_stage` | `S0`–`S8` / `R` / `X` / `none` |
-| `prompt_file` | 相对仓库根路径；`continue` 必填（缺省 `.cache/loop/next-prompt.md`），否则 `null` |
+| `prompt_file` | 相对仓库根路径；`continue` 必填（缺省 `.cache/loop/next-prompt.md`），非 `continue` 时应为 `null`；写成路径等非 `null` 值会被自动按 `null` 处理并记警告（不再判整份出口无效） |
 | `reason` | 一句话理由 |
-| `user_question` | `await_user` 时一句话问题，否则 `null` |
+| `user_question` | `await_user` 时必须为非空**字符串**（schema 1，不能写对象），非 `await_user` 时应为 `null`；误写非 `null` 值会被自动按 `null` 处理并记警告 |
+
+`next.json` 无效（如 `status` 非法）时，`attach` 会在启动与轮询中把错误原因打印到终端并记日志，修正文件后自动继续等待/读取。
 
 ## 退出码
 
