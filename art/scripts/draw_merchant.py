@@ -39,6 +39,7 @@ SHADOW_IN = (16, 21, 29)   # #10151d 脚底阴影内芯（与主角 / 常规敌�
 MID = (58, 31, 110)        # #3a1f6e 中间调紫（兜帽 / 长袍）
 MIDL = (88, 52, 150)       # #583496 紫高光（兜帽高光 / 虹膜）
 CYAN = (0, 240, 255)       # #00f0ff 霓虹青（主发光）
+CYANM = (0, 190, 210)      # #00bed2 青中间调（IT-010 饰带霓虹常态）
 CYAND = (0, 120, 140)      # 青暗一档（外晕 / 饰带常态）
 CYANL = (160, 250, 255)    # #a0faff 青亮一档（饰带高亮）
 GOLD = (255, 225, 77)      # #ffe14d 霓虹黄（金币）
@@ -46,7 +47,7 @@ GOLDD = (170, 130, 20)     # 金暗一档
 GOLDL = (255, 245, 180)    # #fff5b4 金亮一档（金币高光）
 WHITE = (232, 246, 255)    # #e8f6ff 冷白高光（眼部反光）
 
-PALETTE = (DEEP, DARK, MID, MIDL, CYAN, CYAND, CYANL, GOLD, GOLDD, GOLDL, WHITE, SHADOW_OUT, SHADOW_IN)
+PALETTE = (DEEP, DARK, MID, MIDL, CYAN, CYANM, CYAND, CYANL, GOLD, GOLDD, GOLDL, WHITE, SHADOW_OUT, SHADOW_IN)
 FRAMES = 4
 OUT_NAMES = [f"merchant_idle_{n:02d}.png" for n in range(1, FRAMES + 1)]
 
@@ -96,39 +97,40 @@ def compose(body, shadow_box, glow_bright, glow_dark):
 def _mods(frame):
     """4 帧 idle 姿态参数（仅 1-2 px 起伏 / 摆动，不整体位移）。
 
-    01 基础姿态 -> 02 吸气：头/肩下压 1px、手部金币堆上提 1px ->
-    03 屏气：衣摆右摆 1px、眼部/饰带霓虹亮起、金币仍上提 ->
-    04 呼气：头肩回正、金币堆下沉 1px 回弹、衣摆左摆 1px、饰带霓虹熄灭。
+    IT-010 3d：两个独立相位交替（a: 头/金币上下 1px；b: 衣摆 2px + 饰带霓虹），
+    帧态 f1=00 -> f2=10 -> f3=11 -> f4=01 -> f1，使 4 段循环帧差均匀。
     """
+    a = frame in (2, 3)
+    b = frame in (3, 4)
     return dict(
-        breath=1 if frame in (2, 3) else 0,          # 头 / 肩下压 1px
-        lift={1: 0, 2: -1, 3: -1, 4: 1}[frame],      # 手部金币堆上提 / 下沉 1px
-        sway={1: 0, 2: 0, 3: 1, 4: -1}[frame],       # 衣摆左右 1px 摆动
-        neon=(frame == 3),                           # 霓虹灯闪烁（第 3 帧亮起）
-        dim=(frame == 4),                            # 第 4 帧饰带霓虹熄灭（吸气前回落）
+        breath=1 if a else 0,      # 头 / 肩下压 1px
+        lift=-1 if a else 0,       # 手部金币堆上提 1px
+        sway=2 if b else 0,        # 衣摆右 2px 摆动（ART.md §2.4.1：仅 1–2 px 起伏）
+        arm=2 if b else 0,         # 双袖右摆 2px
+        neon=b,                    # 饰带 / 眼部霓虹亮起
     )
 
 
 def render_body(frame):
     """绘制第 frame 帧主体（不含发光与阴影）。"""
     M = _mods(frame)
-    breath, lift, sway, neon, dim = M["breath"], M["lift"], M["sway"], M["neon"], M["dim"]
-    scarf_main = CYAN if neon else CYAND
-    scarf_hi = CYANL if neon else (CYAND if dim else CYAN)
+    breath, lift, sway, neon, arm = M["breath"], M["lift"], M["sway"], M["neon"], M["arm"]
+    scarf_main = CYANM if neon else CYAND
+    scarf_hi = CYANL if neon else CYAN
 
     im = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
 
     # ---------------- 手臂 / 袖子（金币堆在袖口下方） ----------------
-    d.ellipse([13, 37, 23, 46], fill=MID)
-    d.ellipse([41, 37, 51, 46], fill=MID)
-    d.rectangle([14, 40, 21, 41], fill=MIDL)
-    d.rectangle([42, 40, 49, 41], fill=MIDL)
+    d.ellipse([13 + arm, 37, 23 + arm, 46], fill=MID)
+    d.ellipse([41 + arm, 37, 51 + arm, 46], fill=MID)
+    d.rectangle([14 + arm, 40, 21 + arm, 41], fill=MIDL)
+    d.rectangle([42 + arm, 40, 49 + arm, 41], fill=MIDL)
 
     # ---------------- 躯干 / 长袍 ----------------
     d.ellipse([20, 30, 44, 47], fill=MID)                 # 肩线 + 袍身
-    d.ellipse([23, 30, 37, 36], fill=MIDL)                # 肩线高光
-    d.ellipse([21 + sway, 40, 43 + sway, 49], fill=DARK)  # 袍摆暗部（sway 1px 摆动）
+    d.ellipse([23 + sway, 30, 37 + sway, 36], fill=MIDL)  # 肩线高光（随 b 相位 2px）
+    d.ellipse([21 + sway, 40, 43 + sway, 49], fill=DARK)  # 袍摆暗部（sway ≤ 2px 摆动）
     d.rectangle([31, 32, 33, 41], fill=scarf_main)        # 中央围巾饰带
     d.rectangle([31, 33, 31, 36], fill=scarf_hi)          # 饰带高光
     d.rectangle([31, 42, 32, 47], fill=scarf_main)        # 饰带下摆
@@ -143,17 +145,17 @@ def render_body(frame):
     cy = lift
     # 左手（画面左）
     d.ellipse([12, 42 + cy, 22, 48 + cy], fill=GOLDD)     # 底层金币暗边
-    d.ellipse([13, 41 + cy, 21, 47 + cy], fill=GOLD)      # 底层金币
-    d.ellipse([15, 42 + cy, 18, 44 + cy], fill=GOLDL)     # 底层高光
-    d.ellipse([16, 37 + cy, 23, 43 + cy], fill=GOLD)      # 顶层金币
-    d.ellipse([17, 38 + cy, 20, 40 + cy], fill=GOLDL)     # 顶层高光
+    d.ellipse([13, 41 + cy, 21, 47 + cy], fill=GOLDD)     # 底层金币
+    d.ellipse([15, 42 + cy, 18, 44 + cy], fill=GOLD)      # 底层高光
+    d.ellipse([16, 37 + cy, 23, 43 + cy], fill=GOLDD)     # 顶层金币
+    d.ellipse([17, 38 + cy, 20, 40 + cy], fill=GOLD)      # 顶层高光
     d.rectangle([17, 42 + cy, 22, 42 + cy], fill=GOLDD)   # 顶层下缘暗部
     # 右手（画面右）
     d.ellipse([41, 42 + cy, 51, 48 + cy], fill=GOLDD)
-    d.ellipse([42, 41 + cy, 50, 47 + cy], fill=GOLD)
-    d.ellipse([45, 42 + cy, 48, 44 + cy], fill=GOLDL)
-    d.ellipse([40, 37 + cy, 47, 43 + cy], fill=GOLD)
-    d.ellipse([43, 38 + cy, 46, 40 + cy], fill=GOLDL)
+    d.ellipse([42, 41 + cy, 50, 47 + cy], fill=GOLDD)
+    d.ellipse([45, 42 + cy, 48, 44 + cy], fill=GOLD)
+    d.ellipse([40, 37 + cy, 47, 43 + cy], fill=GOLDD)
+    d.ellipse([43, 38 + cy, 46, 40 + cy], fill=GOLD)
     d.rectangle([41, 42 + cy, 46, 42 + cy], fill=GOLDD)
 
     # ---------------- 头部 / 兜帽（头顶椭圆 + 面部暗窗发光的眼） ----------------

@@ -393,6 +393,12 @@ def build_floor_wall(raw_path, palette_key, kind, wall_range=(24.1, 24.95), targ
         arr = ensure_min_colors(arr, PALETTES[palette_key], 8)
         arr = nudge_mean(arr, PALETTES[palette_key], wall_range[0], wall_range[1])
         arr = clean_neon_noise(arr, PALETTES[palette_key], [hex_rgb("#0b8ea0"), hex_rgb("#5c2a8f")] + [hex_rgb(c) for c in DARK4[:2]])
+        # IT-010 group 2d: isolated opaque noise <= 5%; denoise lifts the mean, so re-calibrate the
+        # wall mean into the [24.0, 25.1) band before the final seam fix.
+        arr = np.array(ap.remove_isolated_noise(Image.fromarray(arr, "RGBA")))
+        arr = np.array(ap.recalibrate_luminance(Image.fromarray(arr, "RGBA"), target=24.5))
+        arr = seam_safe_fix(arr, PALETTES[palette_key], 8)
+        arr = np.array(ap.remove_isolated_noise(Image.fromarray(arr, "RGBA")))
         arr = seam_safe_fix(arr, PALETTES[palette_key], 8)
         return arr
     # wrap-repair last so seam stays exact after palette/mean pixel remaps
@@ -424,7 +430,34 @@ def build_decor(raw_path):
     arr = ensure_min_colors(arr, PALETTES["decor"], 8)
     arr = adjust_mean(arr, 2.0, 17.5, PALETTES["decor"], try_keep_colors=8)
     arr = ensure_min_colors(arr, PALETTES["decor"], 8)
+    # IT-010 group 2d: isolated opaque noise <= 5% (decor tiles).
+    arr = np.array(ap.remove_isolated_noise(Image.fromarray(arr, "RGBA")))
+    arr = ensure_min_colors(arr, PALETTES["decor"], 8)
+    arr = np.array(ap.remove_isolated_noise(Image.fromarray(arr, "RGBA")))
     return arr
+
+
+def isolated_noise_pct(arr):
+    """IT-010 audit definition: opaque pixels whose 4-neighbours have no same-colour opaque pixel."""
+    op = arr[:, :, 3] > 0
+    rgb = arr[:, :, :3].astype(np.int32)
+    h, w = op.shape
+    iso = 0
+    for y in range(h):
+        for x in range(w):
+            if not op[y, x]:
+                continue
+            nbr = 0
+            same = 0
+            for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                ny, nx = y + dy, x + dx
+                if 0 <= ny < h and 0 <= nx < w and op[ny, nx]:
+                    nbr += 1
+                    if (rgb[ny, nx] == rgb[y, x]).all():
+                        same += 1
+            if nbr > 0 and same == 0:
+                iso += 1
+    return 100.0 * iso / max(1, int(op.sum()))
 
 
 def report(name, arr, kind):
@@ -438,13 +471,14 @@ def report(name, arr, kind):
     dark_set = set(hex_rgb(c) for c in DARK4)
     dark_pct = 100.0 * sum(n for c, n in counts.items() if c in dark_set) / max(1, m["opaque_px"])
     mid_pct = 100.0 * counts.get(hex_rgb(MIDPURPLE), 0) / max(1, m["opaque_px"])
+    noise_pct = isolated_noise_pct(arr)
     print("%-26s kind=%-5s mean=%6.2f colors=%2d neon=%5.1f%% opaque=%4d seam=%d "
-          "clusters=%d isolated=%d p90=%5.2f dark4=%5.1f%% mid=%5.1f%%"
+          "clusters=%d isolated=%d p90=%5.2f dark4=%5.1f%% mid=%5.1f%% iso_noise=%5.1f%%"
           % (name, kind, m["mean"], m["colors"], m["neon_pct"], m["opaque_px"], int(seam),
-             len(clusters), isolated, p90, dark_pct, mid_pct))
+             len(clusters), isolated, p90, dark_pct, mid_pct, noise_pct))
     return {"mean": m["mean"], "colors": m["colors"], "neon_pct": m["neon_pct"], "opaque_px": m["opaque_px"],
             "seamless": seam, "clusters": len(clusters), "isolated": isolated, "p90": p90,
-            "dark4_pct": dark_pct, "mid_purple_pct": mid_pct}
+            "dark4_pct": dark_pct, "mid_purple_pct": mid_pct, "iso_noise_pct": noise_pct}
 
 
 KIND = {

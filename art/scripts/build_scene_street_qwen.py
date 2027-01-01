@@ -10,7 +10,6 @@ render. Hard assertions keep the fixed geometry and the two traffic-light bodies
 
 Usage:
     python art/scripts/build_scene_street_qwen.py --selection .cache/evidence/IT-009/b1/scene_selection.json
-    python art/scripts/build_scene_street_qwen.py --selfcheck
 """
 import argparse
 import json
@@ -30,6 +29,17 @@ OUT_PATH = ROOT / "client" / "Art" / "Sprites" / "Scenes" / "scene_street_01.png
 # fixed collision rectangles (x, y, w, h) from art/ART.md 3.6.1 sec 4.3 / roguelike-core.md 4.11.1
 LIGHT_RECTS = ((851, 171, 14, 45), (773, 441, 14, 44))
 DOOR_SLOT = (928, 238, 32, 64)
+
+# IT-010 group 2a: brighter / more saturated surface shades (road / sidewalk / wall, dark/base/light)
+# + neon accent share on the brightest surface shade. The three-shade texture field is applied
+# only to flat surface-base pixels; the neon promotion matches light_mask (pixels whose colour
+# equals the texture_field bright shade: road_light / walk_light / wall_light), so all other
+# pixels (fixed geometry, lights, cars) stay byte-identical to the base render.
+ROAD_PAL = ("#112136", "#16293f", "#1c3b50")
+WALK_PAL = ("#16293f", "#1c354b", "#23445c")
+WALL_PAL = ("#182b41", "#203850", "#2a5066")
+NEON_ACCENT = "#4fd6de"
+NEON_ACCENT_PCT = 2.6
 
 
 def _lum_arr(rgb):
@@ -64,16 +74,13 @@ def build_scene(selection):
     sidewalk_base = np.array(base.rgb(base.PAL['sidewalk']), dtype=np.uint8)
     wall_base = np.array(base.rgb(base.PAL['wall']), dtype=np.uint8)
 
-    road_dark = np.array(base.rgb(base.mix(base.PAL['floor'], '#000000', 0.14)), dtype=np.uint8)
-    road_light = np.array(base.rgb(base.PAL['floor_speck']), dtype=np.uint8)
-    walk_dark = np.array(base.rgb(base.mix(base.PAL['sidewalk'], '#000000', 0.18)), dtype=np.uint8)
-    walk_light = np.array(base.rgb(base.mix(base.PAL['sidewalk'], '#ffffff', 0.10)), dtype=np.uint8)
-    wall_dark = np.array(base.rgb(base.PAL['wall_dark']), dtype=np.uint8)
-    wall_light = np.array(base.rgb(base.PAL['wall_hi']), dtype=np.uint8)
+    road_dark, road_mid, road_light = [np.array(base.rgb(c), dtype=np.uint8) for c in ROAD_PAL]
+    walk_dark, walk_mid, walk_light = [np.array(base.rgb(c), dtype=np.uint8) for c in WALK_PAL]
+    wall_dark, wall_mid, wall_light = [np.array(base.rgb(c), dtype=np.uint8) for c in WALL_PAL]
 
-    road = texture_field(selection["road"], tuple(road_dark), tuple(floor_base), tuple(road_light))
-    walk = texture_field(selection["sidewalk"], tuple(walk_dark), tuple(sidewalk_base), tuple(walk_light))
-    wall = texture_field(selection["wall"], tuple(wall_dark), tuple(wall_base), tuple(wall_light))
+    road = texture_field(selection["road"], tuple(road_dark), tuple(road_mid), tuple(road_light))
+    walk = texture_field(selection["sidewalk"], tuple(walk_dark), tuple(walk_mid), tuple(walk_light))
+    wall = texture_field(selection["wall"], tuple(wall_dark), tuple(wall_mid), tuple(wall_light))
 
     out = base_arr.copy()
     rgb = out[:, :, :3]
@@ -88,6 +95,21 @@ def build_scene(selection):
     out[is_floor, :3] = road[is_floor]
     out[is_walk, :3] = walk[is_walk]
     out[is_wall, :3] = wall[is_wall]
+
+    # IT-010 group 2a: promote a deterministic subset of the brightest surface-shade pixels to the
+    # neon accent (max channel >= 200) so the neon share reaches the >= 2.0% threshold.
+    surface = is_floor | is_walk | is_wall
+    light_mask = surface & (
+        (out[:, :, :3] == road_light).all(axis=2)
+        | (out[:, :, :3] == walk_light).all(axis=2)
+        | (out[:, :, :3] == wall_light).all(axis=2))
+    idx = np.flatnonzero(light_mask.ravel())
+    need = int(round(NEON_ACCENT_PCT / 100.0 * int(surface.sum())))
+    if idx.size > 0 and need > 0:
+        step = max(1, idx.size // need)
+        pick = idx[::step][:need]
+        flat = out.reshape(-1, 4)
+        flat[pick, 0:3] = np.array(base.rgb(NEON_ACCENT), dtype=np.uint8)
     return base_arr, out
 
 

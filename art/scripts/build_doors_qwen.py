@@ -4,11 +4,11 @@
 One AI base per theme (closed state). The open state is derived from the SAME base by
 art_postprocess.recolor_door_state (neon red #ff3b5c -> neon green #39ff88) and by retracting
 the two door panels inside the aperture (x 12..19, y 17..46), so both states share identical
-frame pixels, identical alpha and >= 80% identical pixels.
+base frame pixels, identical alpha and the same-frame ratio is >= SAME_MIN (street 0.873 /
+subway 0.887).
 
 Usage:
     python art/scripts/build_doors_qwen.py --selection .cache/evidence/IT-009/b2/doors_selection.json
-    python art/scripts/build_doors_qwen.py --selfcheck
 """
 import argparse
 import json
@@ -34,9 +34,14 @@ FALLBACK = [(0x5A, 0x66, 0x78), (0x3A, 0x43, 0x54), (0x7A, 0x88, 0x9C),
 
 AP_X0, AP_X1 = 12, 19
 AP_Y0, AP_Y1 = 7, 56
-DOORWAY_OPEN = (17, 46)
+DOORWAY_OPEN = (27, 41)
 STATUS_X0, STATUS_X1 = 0, 2
-STATUS_CORE_Y = (28, 35)
+STATUS_CORE_Y = (18, 52)
+# IT-010 group 2b: per-theme brightness target and minimum same-frame ratio (not below IT-009).
+TARGET_LUM = {"street": 21.0, "subway": 26.0}
+SAME_MIN = {"street": 0.873, "subway": 0.887}
+STATUS_MIN_PCT = 5.0
+NOISE_MAX_PCT = 5.0
 
 
 def _arr(im):
@@ -93,6 +98,38 @@ def _palette_from(arr, theme):
     return pal
 
 
+def _lum_mean(arr):
+    op = arr[:, :, 3] == 255
+    if not op.any():
+        return 0.0
+    c = arr[:, :, :3][op].astype(np.float64) / 255.0
+    lin = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    return float(255.0 * (0.2126 * lin[:, 0] + 0.7152 * lin[:, 1] + 0.0722 * lin[:, 2]).mean())
+
+
+def _isolated_pct(arr):
+    op = arr[:, :, 3] > 0
+    rgb = arr[:, :, :3].astype(np.int32)
+    h, w = op.shape
+    iso = 0
+    total = int(op.sum())
+    for y in range(h):
+        for x in range(w):
+            if not op[y, x]:
+                continue
+            nbr = 0
+            same = 0
+            for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                ny, nx = y + dy, x + dx
+                if 0 <= ny < h and 0 <= nx < w and op[ny, nx]:
+                    nbr += 1
+                    if (rgb[ny, nx] == rgb[y, x]).all():
+                        same += 1
+            if nbr > 0 and same == 0:
+                iso += 1
+    return 100.0 * iso / max(1, total)
+
+
 def build_closed(raw_path, theme):
     im = Image.open(raw_path).convert("RGB")
     im = _crop_to_aspect(im, W, H)
@@ -101,6 +138,9 @@ def build_closed(raw_path, theme):
     arr = _arr(im)
     pal = _palette_from(arr, theme)
     q = ap.quantize_palette(_img(arr), palette=pal)
+    # IT-010 group 2b: lift the body luminance BEFORE painting the exact semantic / accent colours,
+    # so the forced hex accents stay exact.
+    q = ap.recalibrate_luminance(q, target=TARGET_LUM[theme])
     a = _arr(q)
     a[:, :, 3] = 255
 
@@ -120,6 +160,8 @@ def build_closed(raw_path, theme):
     is_green = (a[:, :, :3] == green).all(axis=2)
     if is_green.any():
         a[is_green, 0:3] = DOOR_RED
+    # IT-010 group 2b: isolated-noise cleanup on the closed base (open derives from it).
+    a = _arr(ap.remove_isolated_noise(_img(a)))
     return a
 
 
@@ -144,6 +186,13 @@ def build_open(closed):
     is_red = (opened[:, :, :3] == red).all(axis=2)
     if is_red.any():
         opened[is_red, 0:3] = DOOR_GREEN
+    # IT-010 group 2b: isolated-noise cleanup on the open state, keeping the frame ring untouched.
+    cleaned = _arr(ap.remove_isolated_noise(_img(opened)))
+    ring = np.zeros(opened.shape[:2], dtype=bool)
+    ring[0, :] = ring[-1, :] = True
+    ring[:, 0] = ring[:, -1] = True
+    ring[:, :3] = False
+    opened[~ring] = cleaned[~ring]
     return opened
 
 
@@ -172,12 +221,26 @@ def verify(theme, closed, opened):
                int(np.where(closed[:, :, 3] == 255)[0].min()),
                w - 1 - int(np.where(closed[:, :, 3] == 255)[1].max()),
                h - 1 - int(np.where(closed[:, :, 3] == 255)[0].max()))
-    ok = bool(semantic and alpha_same and ring_same and same_ratio >= 0.80
+    ok = bool(semantic and alpha_same and ring_same and same_ratio >= SAME_MIN[theme]
               and 8 <= colors <= 16 and max(margins) <= 1
               and bool((closed[:, 31, 3] == 255).all()))
-    print("door   %-8s colors=%d same=%.1f%% ring_same=%d alpha_same=%d semantic=%d margins=%s -> %s"
+    lum_c = _lum_mean(closed)
+    lum_o = _lum_mean(opened)
+    red_pct = 100.0 * float(((closed[:, :, :3] == np.array(DOOR_RED, dtype=np.uint8)).all(axis=2)
+                             & (closed[:, :, 3] == 255)).sum()) / float(h * w)
+    green_pct = 100.0 * float(((opened[:, :, :3] == np.array(DOOR_GREEN, dtype=np.uint8)).all(axis=2)
+                               & (opened[:, :, 3] == 255)).sum()) / float(h * w)
+    noise_c = _isolated_pct(closed)
+    noise_o = _isolated_pct(opened)
+    lum_min = 20.0 if theme == "street" else 25.0
+    ok = bool(ok and lum_c >= lum_min and lum_o >= lum_min
+              and red_pct >= STATUS_MIN_PCT and green_pct >= STATUS_MIN_PCT
+              and noise_c <= NOISE_MAX_PCT and noise_o <= NOISE_MAX_PCT)
+    print("door   %-8s colors=%d same=%.1f%% ring_same=%d alpha_same=%d semantic=%d margins=%s "
+          "lum=%.2f/%.2f status=%.2f%%/%.2f%% noise=%.2f%%/%.2f%% -> %s"
           % (theme, colors, same_ratio * 100.0, int(ring_same), int(alpha_same), int(semantic),
-             list(margins), "OK" if ok else "FAIL"))
+             list(margins), lum_c, lum_o, red_pct, green_pct, noise_c, noise_o,
+             "OK" if ok else "FAIL"))
     return ok, colors, same_ratio
 
 

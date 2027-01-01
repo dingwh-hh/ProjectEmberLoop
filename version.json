@@ -2,15 +2,15 @@
   "schema_version": 1,
   "project": "ProjectEmberLoop",
   "branch": "main",
-  "iteration_id": "IT-009",
-  "internal_version": "v0.1.0-dev.9",
-  "next_iteration_id": "IT-010",
+  "iteration_id": "IT-010",
+  "internal_version": "v0.1.0-dev.10",
+  "next_iteration_id": "IT-011",
   "release_version": null,
   "last_released_internal_version": null,
   "rules_version": 4,
   "protocol_version": "0.1.0",
   "stage": "idle",
-  "handoff": "docs/handoff/IT-009-ai-art.md",
-  "updated_at": "2027-01-01T04:15:00+08:00",
-  "next_action": "IT-009 收口完成（v0.1.0-dev.9，rules_version 4）：全部 452 张现行程序化素材改 Qwen-Image 2512 出图（+3 张填充条字节同）+ 地铁图块重出降噪 + 新增自动检查脚本；新会话读取 docs/handoff/IT-009-ai-art.md 后开始 IT-010（S0 方向输入；候选方向见交接 §5）"
+  "handoff": "docs/handoff/IT-010-tweak.md",
+  "updated_at": "2027-01-01T16:10:00+08:00",
+  "next_action": "IT-010 收口完成（v0.1.0-dev.10，rules_version 4）：画面微调组 1 亮度层次 / 组 2 跨图风格 / 组 3 主角朝向与节奏 / 组 6 车辆俯视 12 张；组 4 界面与图标、组 5 检查脚本与文档欠账按用户拍板拆至 IT-011；新会话读取 docs/handoff/IT-010-tweak.md 后开始 IT-011（S0 方向输入，首推候选：组 4 + 组 5）"
 }

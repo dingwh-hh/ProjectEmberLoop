@@ -2,7 +2,9 @@
 """IT-009 S4-A: deterministic art post-processing library / CLI for the S4-B pipeline.
 
 Every operation is a pure function on a PIL RGBA image and returns a new PIL RGBA image.
-All operations are deterministic; all except mirror_left are idempotent (f(f(x)) == f(x)).
+All operations are deterministic; all except mirror_left are idempotent (f(f(x)) == f(x)) once
+remove_isolated_noise has converged (it converges within <= 8 passes; current assets have 0
+isolated pixels).
 mirror_left is deterministic and self-inverse on the body (mirroring twice restores the body
 orientation; the #10151d shadow is always re-projected bottom-right).
 
@@ -19,6 +21,8 @@ Library API (see function docstrings):
     rebuild_nine_slice(im, left, right, top, bottom)   rebuild 9-slice middle from cap column/row
     chamfer_corners(im, size=1)                  1 px transparent corner chamfer
     recolor_door_state(im, from_color, to_color) door two-state semantic colour swap
+    replace_color(im, src, dst)                  exact opaque RGB swap src -> dst
+    remove_isolated_noise(im, passes=8)          4-neighbour same-colour isolated opaque pixel cleanup
     mirror_left(im, body_size, offset)           horizontal mirror of prop body, shadow stays bottom-right
 
 CLI:
@@ -220,6 +224,60 @@ def recolor_door_state(im, from_color=DOOR_RED, to_color=DOOR_GREEN):
     t = np.array(hex_rgb(to_color), dtype=np.uint8)
     mask = (arr[:, :, :3] == f).all(axis=2) & (arr[:, :, 3] > 0)
     arr[mask, 0:3] = t
+    return _img(arr)
+
+
+def replace_color(im, src, dst):
+    """Replace exact opaque RGB src with dst (all other pixels untouched). Idempotent."""
+    arr = _arr(im)
+    s = np.array(hex_rgb(src), dtype=np.uint8)
+    d = np.array(hex_rgb(dst), dtype=np.uint8)
+    mask = (arr[:, :, :3] == s).all(axis=2) & (arr[:, :, 3] > 0)
+    arr[mask, 0:3] = d
+    return _img(arr)
+
+
+def remove_isolated_noise(im, passes=8):
+    """Replace isolated opaque pixels (4-neighbourhood has no same-colour opaque pixel).
+
+    Isolated pixel = alpha > 0, has at least one opaque 4-neighbour, and none of the opaque
+    4-neighbours shares its RGB (the IT-010 audit definition). Such a pixel is recoloured to the
+    modal opaque 4-neighbour colour (ties broken by RGB tuple). A pixel with no opaque
+    4-neighbour is left unchanged. Deterministic; converges in <= 8 passes (when no isolated
+    pixel remains the result is stable; current assets have 0 isolated pixels).
+    """
+    arr = _arr(im)
+    h, w = arr.shape[:2]
+    for _ in range(int(passes)):
+        rgb = arr[:, :, :3].astype(np.int32)
+        opaque = arr[:, :, 3] > 0
+        changed = False
+        # snapshot so one pass decisions are independent of scan order
+        src_rgb = rgb.copy()
+        src_op = opaque.copy()
+        for y in range(h):
+            for x in range(w):
+                if not src_op[y, x]:
+                    continue
+                c = src_rgb[y, x]
+                nbrs = []
+                for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                    ny, nx = y + dy, x + dx
+                    if 0 <= ny < h and 0 <= nx < w and src_op[ny, nx]:
+                        nbrs.append(tuple(int(v) for v in src_rgb[ny, nx]))
+                if not nbrs:
+                    continue
+                if any(tuple(int(v) for v in c) == n for n in nbrs):
+                    continue
+                # isolated: recolour to the modal opaque 4-neighbour colour
+                counts = {}
+                for n in nbrs:
+                    counts[n] = counts.get(n, 0) + 1
+                best = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[0][0]
+                arr[y, x, 0], arr[y, x, 1], arr[y, x, 2] = best
+                changed = True
+        if not changed:
+            break
     return _img(arr)
 
 
@@ -522,6 +580,31 @@ def selfcheck():
     _check("door recolor idempotent", np.array_equal(_arr(recolor_door_state(rc, DOOR_RED, DOOR_GREEN)), ra))
     checks += 2
 
+    # replace_color
+    arr = np.zeros((4, 4, 4), dtype=np.uint8)
+    arr[:, :, 3] = 255
+    arr[0, 0, :3] = (0x24, 0x31, 0x3F)
+    arr[0, 1, :3] = (0x1D, 0x28, 0x36)
+    im = _img(arr)
+    rp = replace_color(im, "#24313f", "#1d2836")
+    rpa = _arr(rp)
+    _check("replace_color", tuple(rpa[0, 0, :3]) == (0x1D, 0x28, 0x36)
+           and tuple(rpa[0, 1, :3]) == (0x1D, 0x28, 0x36))
+    _check("replace_color idempotent", np.array_equal(_arr(replace_color(rp, "#24313f", "#1d2836")), rpa))
+    checks += 2
+
+    # remove_isolated_noise
+    arr = np.zeros((5, 5, 4), dtype=np.uint8)
+    arr[:, :, :3] = (20, 30, 40)
+    arr[:, :, 3] = 255
+    arr[2, 2, :3] = (250, 10, 10)  # isolated single pixel inside a solid field
+    im = _img(arr)
+    dn = remove_isolated_noise(im)
+    dna = _arr(dn)
+    _check("denoise removes isolated", tuple(dna[2, 2, :3]) == (20, 30, 40))
+    _check("denoise idempotent", np.array_equal(_arr(remove_isolated_noise(dn)), dna))
+    checks += 2
+
     # mirror_left (deterministic involution)
     arr = np.zeros((40, 72, 4), dtype=np.uint8)
     arr[4:28, 4:60] = (200, 100, 50, 255)
@@ -604,6 +687,10 @@ def _apply_op(name, im, args):
         return chamfer_corners(im, args.get("size", 1))
     if name == "door_recolor":
         return recolor_door_state(im, args.get("from", DOOR_RED), args.get("to", DOOR_GREEN))
+    if name == "replace_color":
+        return replace_color(im, args["from"], args["to"])
+    if name == "denoise":
+        return remove_isolated_noise(im, args.get("passes", 8))
     if name == "mirror_left":
         body = args.get("body")
         return mirror_left(im, body_size=body, offset=args.get("offset", (4, 4)))

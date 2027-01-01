@@ -124,12 +124,19 @@ def _dilate3(mask):
     return out
 
 
-def _mods(state, frame):
+def _mods(state, frame, kind=None):
     """64 画布姿态参数：idle 呼吸 1px、walk 迈步/摆臂 ±1px、hit 后仰 2->1->0px。"""
     m = dict(breath=0, bob=0, foot_l=0, foot_r=0, arm_l=0, arm_r=0,
-             lean=0, lift_l=0, lift_r=0)
+             lean=0, lift_l=0, lift_r=0, shrug=0, arm_breath=0)
     if state == "idle":
         m["breath"] = 1 if frame == 2 else 0          # 02 头/肩下压 1px 模拟呼吸起伏
+        # IT-010 3c：enemy_c 待机仅头部起伏（手臂不随呼吸），单对帧差 <= 0.25
+        m["arm_breath"] = 0 if kind == "enemy_c" else m["breath"]
+        if frame == 2 and kind == "enemy_b":
+            # IT-010 3c：重甲壮汉待机幅度补强到 0.15-0.25（手臂 + 肩甲 1px 起伏）
+            m["arm_l"] = 1
+            m["arm_r"] = 1
+            m["shrug"] = 1
     elif state == "walk":
         table = {
             1: dict(foot_l=1, foot_r=-1, arm_l=-1, arm_r=1),      # 迈左脚
@@ -204,15 +211,19 @@ def render_small(kind, dirname, state, frame):
     main, main_d, main_l, main_m = P["main"], P["main_d"], P["main_l"], P["main_m"]
     aux, aux_l, aux_d = P["aux"], P["aux_l"], P["aux_d"]
     dx, dy = DIRV[dirname]
-    M = _mods(state, frame)
+    M = _mods(state, frame, kind)
+    if kind == "enemy_c" and dirname == "n":
+        M["arm_breath"] = M["breath"]
     breath, bob, lean = M["breath"], M["bob"], M["lean"]
     back = dirname == "n"
 
     im = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
 
-    tx = dx * (1 - lean)
-    ty = bob - dy * lean
+    # IT-010 3b：enemy_b 横向位移权重 2（跨方向质心极差 2.46 -> >=3.0）
+    tx = dx * ((2 if kind == "enemy_b" else 1) - lean)
+    # IT-010 3a：主角躯干增加纵向朝向偏移（对角/水平向轮廓差 >=0.10）
+    ty = bob - dy * lean + (2 * dy if kind == "player" else 0)
 
     # ---------------- 躯干（IT-009 B3 按定稿轮廓重调：肩线 + 胸背细节） ----------------
     if kind == "enemy_b":
@@ -238,14 +249,16 @@ def render_small(kind, dirname, state, frame):
             d.rectangle([cx_t - 5, tbox[1] + 2, cx_t - 4, tbox[1] + 4], fill=main_m)  # 肩饰
             d.rectangle([cx_t + 4, tbox[1] + 2, cx_t + 5, tbox[1] + 4], fill=main_m)
         else:
-            d.rectangle([cx_t - 1, tbox[1] + 3, cx_t, tbox[1] + 12], fill=main_d)   # 胸甲竖条
-            d.rectangle([cx_t - 2, tbox[1] + 7, cx_t + 1, tbox[1] + 10], fill=main)  # 胸口核心
-            d.rectangle([cx_t - 2, tbox[1] + 7, cx_t - 2, tbox[1] + 7], fill=main_l)
+            cyo = dx * 2   # IT-010 3a：胸甲随朝向纵向偏移（非镜像对称线索）
+            d.rectangle([cx_t - 1, tbox[1] + 3 + cyo, cx_t, tbox[1] + 12 + cyo], fill=main_d)   # 胸甲竖条
+            d.rectangle([cx_t - 2, tbox[1] + 7 + cyo, cx_t + 1, tbox[1] + 10 + cyo], fill=main)  # 胸口核心
+            d.rectangle([cx_t - 2, tbox[1] + 7 + cyo, cx_t - 2, tbox[1] + 7 + cyo], fill=main_l)
             d.rectangle([cx_t - 5, tbox[1] + 2, cx_t - 4, tbox[1] + 4], fill=main_m)  # 肩饰
             d.rectangle([cx_t + 4, tbox[1] + 2, cx_t + 5, tbox[1] + 4], fill=main_m)
     elif kind == "enemy_a":
         if back:
-            d.rectangle([cx_t - 4, tbox[1] + 4, cx_t + 3, tbox[1] + 13], fill=main_d)
+            # IT-010 1a：N 向背面中间调提亮（main_d -> main_m），逐帧亮度 >= 墙均值 + 0.4
+            d.rectangle([cx_t - 4, tbox[1] + 4, cx_t + 3, tbox[1] + 13], fill=main_m)
             d.rectangle([cx_t - 2, tbox[1] + 6, cx_t + 1, tbox[1] + 11], fill=DARK)
             d.rectangle([cx_t - 1, tbox[1] + 8, cx_t, tbox[1] + 11], fill=main_l)
             d.rectangle([cx_t - 5, tbox[1] + 14, cx_t - 4, tbox[1] + 15], fill=main)
@@ -273,7 +286,8 @@ def render_small(kind, dirname, state, frame):
             d.rectangle([cx_t, tbox[1] + 9, cx_t, tbox[1] + 9], fill=WHITE)
     else:  # enemy_c
         if back:
-            d.rectangle([cx_t - 3, tbox[1] + 5, cx_t + 2, tbox[1] + 14], fill=main_d)
+            # IT-010 1a：N 向背面中间调提亮（main_d -> main_m），逐帧亮度 >= 墙均值 + 0.4
+            d.rectangle([cx_t - 3, tbox[1] + 5, cx_t + 2, tbox[1] + 14], fill=main_m)
             d.rectangle([cx_t - 1, tbox[1] + 7, cx_t, tbox[1] + 12], fill=main)
             d.rectangle([cx_t - 1, tbox[1] + 8, cx_t, tbox[1] + 9], fill=main_l)
             d.rectangle([cx_t - 4, tbox[1] + 11, cx_t - 3, tbox[1] + 12], fill=main_m)
@@ -324,7 +338,7 @@ def render_small(kind, dirname, state, frame):
         lx0, rx0 = 20, 43
     lx = lx0 + tx - (2 if dx < 0 else 0)
     rx = rx0 + tx + (2 if dx > 0 else 0)
-    ay = 37 + ty + dy + breath + bob
+    ay = 37 + ty + dy + M["arm_breath"] + bob
     ly = ay + M["arm_l"]
     ry = ay + M["arm_r"]
     arm_fill2 = REDD if kind == "enemy_b" else MIDL
@@ -335,25 +349,42 @@ def render_small(kind, dirname, state, frame):
         d.rectangle([acx - 1, acy + 1, acx - 1, acy + 1], fill=main_l)
 
     if kind == "enemy_b":
-        # 定稿：巨大红色肩甲 + 短尖刺
+        # 定稿：巨大红色肩甲 + 短尖刺（IT-010 3c：待机 02 帧肩甲 1px 起伏）
+        sh = M["shrug"]
         for scx in (lx0 + tx, rx0 + tx):
-            d.ellipse([scx - 7, 29 + ty, scx + 7, 42 + ty], fill=REDM)
-            d.ellipse([scx - 5, 30 + ty, scx + 5, 39 + ty], fill=main)
-            d.ellipse([scx - 3, 31 + ty, scx + 2, 35 + ty], fill=main_l)
-            d.polygon([(scx - 3, 29 + ty), (scx, 20 + ty), (scx + 2, 29 + ty)], fill=main)
+            d.ellipse([scx - 7, 29 + ty + sh, scx + 7, 42 + ty + sh], fill=REDM)
+            d.ellipse([scx - 5, 30 + ty + sh, scx + 5, 39 + ty + sh], fill=main)
+            d.ellipse([scx - 3, 31 + ty + sh, scx + 2, 35 + ty + sh], fill=main_l)
+            d.polygon([(scx - 3, 29 + ty + sh), (scx, 20 + ty + sh), (scx + 2, 29 + ty + sh)], fill=main)
     elif kind == "enemy_a":
         # 定稿：两片尖锐品红翼状肩鳍
         d.polygon([(lx - 2, ay - 3), (lx - 6, ay - 11), (lx + 2, ay - 6)], fill=main)
         d.polygon([(rx + 2, ay - 3), (rx + 6, ay - 11), (rx - 2, ay - 6)], fill=main)
     elif kind == "enemy_c":
-        d.ellipse([lx - 4, ay - 7, lx + 2, ay + 3], fill=aux_d)
-        d.ellipse([rx - 2, ay - 7, rx + 4, ay + 3], fill=aux_d)
+        # IT-010 1a：N 向背面肩翼用 aux 提亮（aux_d -> aux），逐帧亮度 >= 墙均值 + 0.4
+        sh_fill = aux if back else aux_d
+        d.ellipse([lx - 4, ay - 7, lx + 2, ay + 3], fill=sh_fill)
+        d.ellipse([rx - 2, ay - 7, rx + 4, ay + 3], fill=sh_fill)
         d.ellipse([lx - 2, ay - 5, lx, ay - 2], fill=aux)
         d.ellipse([rx, ay - 5, rx + 2, ay - 2], fill=aux)
 
     # ---------------- 头部（90° 俯视：头顶椭圆 + 朝向侧发光弧 / N 向仅后脑） ----------------
     hx = 32 + dx * (2 - lean)
-    y0 = 8 + (dy + 1) + breath + bob - dy * lean
+    if kind == "player":
+        # IT-010 3a：主角头部纵向朝向偏移加倍（dy=-1/0/1 -> 0/2/4 px），拉开水平向与对角向轮廓
+        y0 = 8 + (dy + 1) * 2 + breath + bob - dy * lean
+    else:
+        y0 = 8 + (dy + 1) + breath + bob - dy * lean
+
+    # ---------------- 右手持械标记（主角，角色右侧 = 屏幕向量 (-dy, dx)） ----------------
+    # IT-010 3a：非镜像对称的朝向线索（角色右手始终在自身右侧，翻转后位置不同）
+    if kind == "player":
+        rvx, rvy = -dy, dx
+        wx = cx_t + rvx * 8 - 3 + dx * 2
+        wy = 38 + rvy * 6 - 3 + dy
+        d.rectangle([wx, wy, wx + 7, wy + 9], fill=aux)
+        d.rectangle([wx + 1, wy + 1, wx + 6, wy + 6], fill=aux_l)
+        d.rectangle([wx + 1, wy + 8, wx + 2, wy + 8], fill=WHITE)
 
     if kind == "player":
         d.ellipse([hx - 11, y0, hx + 10, y0 + 21], fill=DARK)
@@ -381,7 +412,7 @@ def render_small(kind, dirname, state, frame):
         d.ellipse([hx - 11, y0, hx + 11, y0 + 21], fill=DARK)
         d.ellipse([hx - 7, y0 + 2, hx + 2, y0 + 7], fill=MIDL)
         if back:
-            d.rectangle([hx - 1, y0 + 3, hx, y0 + 15], fill=main_d)
+            d.rectangle([hx - 1, y0 + 3, hx, y0 + 15], fill=main_m)
             d.rectangle([hx - 6, y0 + 5, hx - 4, y0 + 8], fill=main_m)
             d.rectangle([hx + 4, y0 + 5, hx + 6, y0 + 8], fill=main_m)
             d.rectangle([hx - 1, y0 + 6, hx, y0 + 7], fill=main_l)
@@ -413,7 +444,7 @@ def render_small(kind, dirname, state, frame):
         d.ellipse([hx - 10, y0 + 2, hx + 10, y0 + 12], fill=MID)
         d.ellipse([hx - 6, y0 + 2, hx + 3, y0 + 6], fill=MIDL)
         if back:
-            d.rectangle([hx - 1, y0 + 3, hx, y0 + 16], fill=main_d)
+            d.rectangle([hx - 1, y0 + 3, hx, y0 + 16], fill=main_m)
             d.rectangle([hx - 5, y0 + 8, hx - 4, y0 + 11], fill=main_m)
             d.rectangle([hx + 3, y0 + 8, hx + 4, y0 + 11], fill=main_m)
             d.rectangle([hx - 1, y0 + 12, hx, y0 + 14], fill=main_l)
