@@ -11,6 +11,10 @@ art-pipeline/ComfyUI/
 test-events.jsonl
 gremlins-*.json
 
+# Python 字节码缓存
+__pycache__/
+*.pyc
+
 # 禁入项
 *.tmp
 *.bak

@@ -48,6 +48,8 @@ def _img(arr):
 
 
 def build_one(name, raw_path):
+    if name == "smg":
+        return _build_smg()
     im = Image.open(raw_path).convert("RGB")
     im = ap.remove_background(im, key="#ffffff", tolerance=48)
     a = _arr(im)
@@ -123,6 +125,39 @@ def build_one(name, raw_path):
     return a
 
 
+def _build_smg():
+    """IT-011 4c: procedural rebuild of the smg hand sprite (dense dark body + cyan barrel accents).
+
+    Dense body block x 2..13, y 3..11 with the two left corners rounded, alternating #0b0b1a /
+    #1b1440, short cyan highlight strip on row 4, then the fixed grip block / muzzle / bridge
+    kept at their exact colours.
+    """
+    a = np.zeros((SIZE, SIZE, 4), dtype=np.uint8)
+
+    def put(x, y, c):
+        a[y, x, 0:3] = c
+        a[y, x, 3] = 255
+
+    for y in range(3, 12):
+        for x in range(2, 14):
+            if (x, y) in ((2, 3), (2, 11)):
+                continue
+            put(x, y, K if (x + y) % 2 == 0 else P)
+    for x, y, c in ((6, 4, L), (7, 4, O), (8, 4, C), (9, 4, h)):
+        put(x, y, c)
+    gy0, gy1 = GRIP_ROWS["smg"]
+    for y in range(gy0, gy1 + 1):
+        put(4, y, P)
+        put(5, y, M if y == gy0 else m)
+    put(MUZZLE[0], MUZZLE[1], O)
+    put(MUZZLE[0], MUZZLE[1] - 1, C)
+    put(MUZZLE[0], MUZZLE[1] + 1, h)
+    put(MUZZLE[0] - 1, MUZZLE[1], O)
+    put(MUZZLE[0] - 1, MUZZLE[1] - 1, C)
+    put(MUZZLE[0] - 1, MUZZLE[1] + 1, h)
+    return a
+
+
 def verify(name, a):
     ok = True
     if a.shape != (SIZE, SIZE, 4):
@@ -137,11 +172,24 @@ def verify(name, a):
     grip = bool((alpha[gy0:gy1 + 1, 4:6] == 255).all())
     muzzle = bool(alpha[MUZZLE[1], MUZZLE[0]] == 255)
     nonempty = bool(len(opaque) > 0)
+    lum = float(_lum_mean(opaque))
     ok = bool(ok and binary and 8 <= colors <= 16 and safe and grip and muzzle and nonempty)
-    print("weapon %-8s colors=%d opaque=%d binary=%d safe=%d grip=%d muzzle=%d -> %s"
-          % (name, colors, len(opaque), int(binary), int(safe), int(grip), int(muzzle),
+    extra = ""
+    if name == "smg":
+        smg_ok = 10.0 <= lum <= 16.0 and 90 <= len(opaque) <= 130
+        ok = bool(ok and smg_ok)
+        extra = " smg_ok=%d" % int(smg_ok)
+    print("weapon %-8s colors=%d opaque=%d lum=%.2f binary=%d safe=%d grip=%d muzzle=%d%s -> %s"
+          % (name, colors, len(opaque), lum, int(binary), int(safe), int(grip), int(muzzle), extra,
              "OK" if ok else "FAIL"))
     return ok
+
+
+def _lum_mean(opaque_rgb):
+    """WCAG relative luminance x 255 averaged over opaque pixels."""
+    v = opaque_rgb.astype(np.float64) / 255.0
+    lin = np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4)
+    return float((255.0 * (0.2126 * lin[:, 0] + 0.7152 * lin[:, 1] + 0.0722 * lin[:, 2])).mean())
 
 
 def main():

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""IT-003 S4-A / S6 rework A: read-only scene tile brightness acceptance check (art/ART.md 3.7.0 §4.3).
+"""IT-003 S4-A / S6 rework A / IT-010 S4-D: read-only scene tile + actor luminance check (art/ART.md 4.1.0 §4.3 / §4.4).
 
 Run from the repo root:
     python art/scripts/check_art_metrics.py     -> exit 0 = all targets met, exit 1 = failed
@@ -8,16 +8,20 @@ Metric (art/ART.md §4.3, fixed): mean of WCAG relative luminance x255 over opaq
     L = 255 * (0.2126*R_lin + 0.7152*G_lin + 0.0722*B_lin), sRGB linearised (IEC 61966-2-1).
 Neon pixel = opaque pixel with max(R, G, B) >= 200.
 
-Targets (art/ART.md 3.7.0 §4.3; subway tiles only — the 5 street tiles were deprecated in 3.3.0):
+Targets (art/ART.md 4.1.0 §4.3 / §4.4; subway tiles only — the 5 street tiles were deprecated in 3.3.0):
   floor : 32x32 RGBA, binary alpha, 100% opaque, colors 8-24, seamless wrap (col 31 == col 0,
           row 31 == row 0), darkest layer (mean < every wall mean), neon <= 20%;
   wall  : 32x32 RGBA, binary alpha, 100% opaque, colors 8-24, seamless wrap,
-          mean >= 24.0 AND > every floor mean AND < 25.1 (lowest actor mean, keeps 地面最暗 < 墙体 < 角色);
+          mean in [24.0, 25.1) AND > every floor mean (keeps 地面最暗 < 墙体 < 角色);
   decor : 32x32 RGBA, binary alpha, non-empty, colors 8-24, mean <= 18 AND <= same-theme wall mean,
-          neon <= 20%.
-No per-file old alpha counts / old neon counts are hardcoded; every value is measured here.
+          neon <= 20%;
+  group 1 (IT-010 §4.4): all 412 actor frames (Player 48 + Enemies 216 + Boss 144 +
+          merchant 4) each >= measured wall mean + 0.4; merchant 4-frame mean <=
+          player 48-frame mean - 2 with player mean in [45, 55].
+No per-file old alpha counts / old neon counts / char_min_ref are hardcoded; every value is measured here.
 
-Judgement lines: floor_ok, wall_ok, decor_ok, neon_ok, brightness_ok (1 = pass, 0 = fail).
+Judgement lines: floor_ok, wall_ok, decor_ok, neon_ok, brightness_ok, noise_ok, dark_base_ok
+(1 = pass, 0 = fail) plus IT-010 char_lum_ok, char_hierarchy_ok, group1_ok.
 Read-only: never writes any file.
 """
 import sys
@@ -28,7 +32,12 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-TILE_DIR = ROOT / "client" / "Art" / "Sprites" / "Tiles"
+SPRITES = ROOT / "client" / "Art" / "Sprites"
+TILE_DIR = SPRITES / "Tiles"
+ACTOR_WALL_TILE = TILE_DIR / "tile_subway_wall_01.png"
+ACTOR_LUM_MARGIN = 0.4
+PLAYER_LUM_RANGE = (45.0, 55.0)
+MERCHANT_GAP = 2.0
 
 WALL_MEAN_MIN = 24.0
 WALL_MEAN_MAX = 25.1       # lowest actor mean in art/ART.md §4.3 target table (enemy_c 25.1)
@@ -80,6 +89,53 @@ def load_tile(name):
         return None, None
     im = Image.open(path)
     return np.array(im.convert("RGBA")), im.mode
+
+
+def rgba_lum_mean(path):
+    """WCAG relative luminance x255 mean over opaque (alpha >= 128) pixels."""
+    arr = np.array(Image.open(path).convert("RGBA"))
+    op = arr[:, :, 3] >= 128
+    if not op.any():
+        return 0.0
+    c = arr[:, :, :3][op].astype(np.float64) / 255.0
+    lin = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    lum = 255.0 * (0.2126 * lin[:, 0] + 0.7152 * lin[:, 1] + 0.0722 * lin[:, 2])
+    return float(lum.mean())
+
+
+def measure_actor_luminance():
+    """IT-010 group 1: measured wall mean + 412-frame actor min / player / merchant means."""
+    wall_mean = rgba_lum_mean(ACTOR_WALL_TILE) if ACTOR_WALL_TILE.exists() else None
+    threshold = (wall_mean + ACTOR_LUM_MARGIN) if wall_mean is not None else None
+    lums = []
+    player_lums = []
+    merchant_lums = []
+    below = []
+    for sub in ("Player", "Enemies", "Boss"):
+        for p in sorted((SPRITES / sub).glob("*.png")):
+            l = rgba_lum_mean(p)
+            lums.append(l)
+            if sub == "Player":
+                player_lums.append(l)
+            if threshold is not None and l < threshold:
+                below.append((p.name, round(l, 2)))
+    for i in range(1, 5):
+        p = SPRITES / ("merchant_idle_%02d.png" % i)
+        if p.exists():
+            l = rgba_lum_mean(p)
+            lums.append(l)
+            merchant_lums.append(l)
+            if threshold is not None and l < threshold:
+                below.append((p.name, round(l, 2)))
+    return {
+        "wall_mean": wall_mean,
+        "threshold": threshold,
+        "frames": len(lums),
+        "min": min(lums) if lums else 0.0,
+        "below": below,
+        "player_mean": float(np.mean(player_lums)) if player_lums else 0.0,
+        "merchant_mean": float(np.mean(merchant_lums)) if merchant_lums else 0.0,
+    }
 
 
 def measure(arr):
@@ -211,7 +267,7 @@ def check_noise_and_dark_base():
 
 
 def main():
-    print("art/scripts/check_art_metrics.py - art/ART.md 3.7.0 sec 4.3 scene brightness check")
+    print("art/scripts/check_art_metrics.py - art/ART.md 4.1.0 sec 4.3/4.4 scene brightness + actor luminance check")
     print("metric: WCAG relative luminance x255 mean over opaque pixels; neon = max channel >= %d" % NEON_CHANNEL)
 
     print("-- floor (32x32 RGBA, 100%% opaque, colors 8-24, seamless, mean < every wall mean, neon <= %.1f%%) --"
@@ -235,8 +291,8 @@ def main():
               % (name, m["mean"], m["colors"], m["neon_pct"], int(seam), m["opaque_px"], int(fmt),
                  "OK" if ok else "FAIL"))
     floor_max = max(floor_means) if floor_means else float("nan")
-    print("floor_max_mean= %.2f  wall_band=[%.1f, %.1f)  char_min_ref= %.1f  decor_max= %.1f  decor_neon_max= %.1f%%"
-          % (floor_max, WALL_MEAN_MIN, WALL_MEAN_MAX, WALL_MEAN_MAX, DECOR_MEAN_MAX, NEON_PCT_MAX))
+    print("floor_max_mean= %.2f  wall_band=[%.1f, %.1f)  decor_max= %.1f  decor_neon_max= %.1f%%"
+          % (floor_max, WALL_MEAN_MIN, WALL_MEAN_MAX, DECOR_MEAN_MAX, NEON_PCT_MAX))
 
     print("-- wall (32x32 RGBA, 100%% opaque, colors 8-24, seamless, mean in [%.1f, %.1f) and > floor_max) --"
           % (WALL_MEAN_MIN, WALL_MEAN_MAX))
@@ -282,15 +338,43 @@ def main():
               % (name, m["mean"], m["neon_pct"], m["colors"], m["opaque_px"],
                  int(fmt), wall_mean, "OK" if (ok and neon_ok) else "FAIL"))
 
+    print("-- IT-010 group 1: measured actor luminance (no hard-coded char_min_ref) --")
+    actor = measure_actor_luminance()
+    wall_mean_measured = actor["wall_mean"]
+    char_min = actor["min"]
+    if wall_mean_measured is None:
+        print("char_wall_mean= MISSING  char_threshold= MISSING")
+    else:
+        print("char_wall_mean= %.2f  char_threshold= %.2f (= wall_mean + %.1f)"
+              % (wall_mean_measured, actor["threshold"], ACTOR_LUM_MARGIN))
+    print("char_frames= %d  char_min= %.2f  actor_below_threshold= %d %s"
+          % (actor["frames"], char_min, len(actor["below"]), actor["below"][:10]))
+    print("player_mean= %.2f  merchant_mean= %.2f"
+          % (actor["player_mean"], actor["merchant_mean"]))
+    char_lum_ok = bool(
+        wall_mean_measured is not None and actor["frames"] == 412
+        and len(actor["below"]) == 0
+    )
+    char_hierarchy_ok = bool(
+        actor["player_mean"] > 0 and actor["merchant_mean"] > 0
+        and actor["merchant_mean"] <= actor["player_mean"] - MERCHANT_GAP
+        and PLAYER_LUM_RANGE[0] <= actor["player_mean"] <= PLAYER_LUM_RANGE[1]
+    )
+    group1_ok = bool(char_lum_ok and char_hierarchy_ok)
+    print("char_lum_ok= %d" % int(char_lum_ok))
+    print("char_hierarchy_ok= %d" % int(char_hierarchy_ok))
+    print("group1_ok= %d" % int(group1_ok))
+
     hierarchy_ok = bool(
         floor_means and len(wall_means) == len(WALLS)
         and max(floor_means) < min(wall_means.values())
-        and max(wall_means.values()) < WALL_MEAN_MAX
+        and wall_mean_measured is not None
+        and max(wall_means.values()) < char_min
     )
     wall_min = min(wall_means.values()) if wall_means else float("nan")
     wall_max = max(wall_means.values()) if wall_means else float("nan")
     print("hierarchy: floor_max %.2f < wall_min %.2f ; wall_max %.2f < char_min %.2f -> %s"
-          % (floor_max, wall_min, wall_max, WALL_MEAN_MAX, "OK" if hierarchy_ok else "FAIL"))
+          % (floor_max, wall_min, wall_max, char_min, "OK" if hierarchy_ok else "FAIL"))
 
     brightness_ok = bool(wall_ok_all and decor_ok_all and neon_ok_all and hierarchy_ok and floor_ok)
     print("floor_ok= %d" % int(floor_ok))
@@ -302,7 +386,7 @@ def main():
     noise_ok, dark_base_ok = check_noise_and_dark_base()
     print("noise_ok= %d" % int(noise_ok))
     print("dark_base_ok= %d" % int(dark_base_ok))
-    return 0 if (brightness_ok and noise_ok and dark_base_ok) else 1
+    return 0 if (brightness_ok and noise_ok and dark_base_ok and group1_ok) else 1
 
 
 if __name__ == "__main__":

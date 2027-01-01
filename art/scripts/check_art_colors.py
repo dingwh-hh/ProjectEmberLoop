@@ -49,7 +49,7 @@ def collect():
 
 
 def main():
-    print("art/scripts/check_art_colors.py - art/ART.md 3.7.0 sec 4.3 sprite colour-count check")
+    print("art/scripts/check_art_colors.py - art/ART.md 4.1.0 sec 4.3 sprite colour-count check")
     print("targets: Player/Enemies/Boss %d-%d colors; Doors + weapon_*_hand %d-%d colors (opaque only)"
           % (FRAME_RANGE[0], FRAME_RANGE[1], DOOR_RANGE[0], DOOR_RANGE[1]))
 

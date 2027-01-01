@@ -50,6 +50,12 @@ SPECS = {
     "ui_end_banner_defeat": (128, 32, "frame9", (8, 8, 0, 0)),
 }
 FILL_BODY = {"ui_hud_bar_fill_hp": HP, "ui_hud_boss_bar_fill": WARM, "ui_hud_bar_fill_xp": XP}
+# IT-011 4a: face colour of the two card/row assets moves from #24313f to #1d2836
+FACE_FIX = {"ui_choice_card", "ui_shop_row"}
+FACE_OLD = (0x24, 0x31, 0x3F)
+FACE_NEW = (0x1D, 0x28, 0x36)
+FACE_MIN_PCT = 70.0
+FACE_OLD_MAX_PCT = 10.0
 
 
 def _arr(im):
@@ -81,6 +87,9 @@ def build_one(name, raw_path):
     q = ap.quantize_palette(im, palette=PALETTE)
     a = _arr(q)
     a[:, :, 3] = 255
+    if name in FACE_FIX:
+        old = np.all(a[:, :, :3] == np.array(FACE_OLD, dtype=np.uint8), axis=2)
+        a[old, :3] = FACE_NEW
 
     if kind == "frame9":
         l, r, t, b = margins
@@ -157,12 +166,24 @@ def verify_all(images):
         corner_ok += int(ok)
     ui_quality = int(all(len(cs[n]) <= 10 for n in images) and all(cs[n] <= pal for n in images)
                      and mo == 9 and seg)
+    # IT-011 4a: face colour share on the two reworked assets (#1d2836 >= 70%, #24313f <= 10%)
+    ui_face_ok = 0
+    for n in sorted(FACE_FIX):
+        a = images[n]
+        op = a[a[:, :, 3] > 0][:, :3]
+        new_pct = 100.0 * int((op == np.array(FACE_NEW, dtype=np.uint8)).all(axis=1).sum()) / len(op)
+        old_pct = 100.0 * int((op == np.array(FACE_OLD, dtype=np.uint8)).all(axis=1).sum()) / len(op)
+        face_ok = new_pct >= FACE_MIN_PCT and old_pct <= FACE_OLD_MAX_PCT
+        ui_face_ok += int(face_ok)
+        print("ui_face %s #1d2836=%.1f%% #24313f=%.1f%% -> %s"
+              % (n, new_pct, old_pct, "OK" if face_ok else "FAIL"))
     print("ui_colors_ok= %d" % colors_ok)
     print("ui_palette_ok= %d" % palette_ok)
     print("ui_mid_ok= %d" % (mo + int(seg)))
     print("corner_ok= %d" % corner_ok)
+    print("ui_face_ok= %d" % ui_face_ok)
     print("ui_quality= %d" % ui_quality)
-    return bool(ui_quality and corner_ok == 12)
+    return bool(ui_quality and corner_ok == 12 and ui_face_ok == len(FACE_FIX))
 
 
 def main():

@@ -1,23 +1,30 @@
 # -*- coding: utf-8 -*-
-"""IT-009 S4-A: read-only art checks for rules that had no automated gate yet.
+"""IT-009/IT-010 read-only art checks for rules that had no automated gate yet.
 
-Covers (art/ART.md 3.7.0 §2.3 / §2.5 / §2.6 / §3.1 / §4.3; docs/design/roguelike-assets.md §8 / §9):
-  1. UI corner chamfer: 9 frame-type UI assets have exactly 1 transparent pixel at each
-     corner (4 transparent pixels total, orthogonal neighbours opaque); 3 fill bars are
-     fully opaque; no asset mixes transparent and opaque corners -> corner_ok= 12.
-  2. Door semantic colours: closed has #ff3b5c (no #39ff88), open has #39ff88 (no #ff3b5c);
-     both states share size 32x64, identical alpha mask, identical outer frame ring
-     (outside the leftmost 3 px status strip) and >= 80% identical pixels -> door_semantic_ok= 4.
-  3. Foot shadow / pivot: 64x64 frames (player 48 + enemies 216 + merchant 4) use outer
-     #161d2b / inner #10151d inside (20,48)-(43,54); Boss 128x128 frames (144) use
-     (40,96)-(87,110); shadow bbox centre == pivot (32,52) / (64,104) within 1 px.
-     Outputs shadow_ok= (anim + merchant), pivot_ok= (frames whose shadow centre matches pivot).
-  4. Scene alpha: Scenes/scene_street_01.png 960x540 RGBA alpha all 255 -> scene_alpha_ok= 1.
-  5. Street props (18): body anchored at canvas top-left (body pixels inside the
-     (w-8)x(h-8) body region, bbox within 8 px of the top-left origin), shadow colour
-     #10151d present and projected to bottom-right (shadow centroid right of and below
-     body centroid, shadow bbox extends past body bbox on right and bottom)
-     -> prop_anchor_ok= 18, shadow_dir_ok= 18.
+Covers (art/ART.md 4.1.0 §2.3 / §2.5 / §2.6 / §3.1 / §4.3 / §4.4;
+docs/design/roguelike-assets.md §8 / §9 / §12.2):
+  IT-009 S4-A gates:
+    1. UI corner chamfer -> corner_ok= 12 (9 frame assets 4 corners 1 px transparent,
+       3 fills fully opaque).
+    2. Door semantic colours -> door_semantic_ok= 4 (#ff3b5c closed / #39ff88 open,
+       32x64, same alpha + frame ring, same-frame ratio per theme).
+    3. Foot shadow / pivot -> shadow_ok= 412 (408 + 4 merchant), pivot_ok= 412.
+    4. Scene alpha -> scene_alpha_ok= 1.
+    5. Street props anchor / shadow -> prop_anchor_ok= 18 (tightened to exact
+       bbox (0,0)-(w-9,h-9)), shadow_dir_ok= 18.
+  IT-010 S4-D gates (art/ART.md 4.1.0 §4.4, group 1-6):
+    1. Group 1: char_lum_ok (412 frames >= measured wall mean + 0.4),
+       lum_hierarchy_ok (merchant <= player - 2, player in [45, 55]).
+    2. Group 2a/2b/2c/2d: scene lum/sat/neon/grid, door lum/status/noise/accent,
+       prop body lum/overlap/bbox/colors, subway tile noise/colors.
+    3. Group 3: player adjacent-direction XOR, mirror diff (all actors),
+       cross-direction centroid range, idle frame diff, merchant 4-frame cycle.
+    4. Group 4: UI 10-colour palette + mid unique column (ui_colors_ok /
+       ui_palette_ok / ui_mid_ok), UI face colour share, icon lum/neon/safe/colors,
+       hand weapon grip/muzzle/cyan + smg lum/opaque.
+    5. Group 5: anim_total fixed at 408 (48/216/144), merchant/prop/tile colours 8-24.
+    6. Group 6: car top-down 6a (sym_tb / row_asym / half_dev) and 6c invariants
+       (canvas/bbox/shadow/mirror IoU/lum/overlap).
 
 Run from the repo root (or anywhere; paths anchor at the repo root):
     python art/scripts/art_checks.py     -> exit 0 = all pass, exit 1 = failures
@@ -52,6 +59,28 @@ UI_FILLS = (
     "ui_hud_bar_fill_xp",
     "ui_hud_boss_bar_fill",
 )
+UI_PALETTE = (
+    (0x0A, 0x0E, 0x14), (0x14, 0x1B, 0x25), (0x1D, 0x28, 0x36), (0x24, 0x31, 0x3F),
+    (0x4F, 0xD6, 0xDE), (0x7D, 0x95, 0xA8), (0xE3, 0xC9, 0x8F), (0xE6, 0xEE, 0xF3),
+    (0x39, 0xFF, 0x88), (0xFF, 0x3B, 0x5C),
+)
+UI_PALETTE_SET = set(UI_PALETTE)
+UI_FACE = (0x1D, 0x28, 0x36)
+UI_OLD_FACE = (0x24, 0x31, 0x3F)
+UI_FACE_MIN_PCT = 70.0
+UI_OLD_FACE_MAX_PCT = 10.0
+UI_MIDS = {
+    "ui_hud_bar_frame": (5, 115, 0, 15, 0),
+    "ui_end_banner_victory": (8, 119, 0, 31, 0),
+    "ui_end_banner_defeat": (8, 119, 0, 31, 0),
+    "ui_choice_card": (12, 83, 12, 115, 1),
+    "ui_shop_panel": (24, 135, 24, 103, 1),
+    "ui_shop_row": (12, 115, 7, 8, 1),
+    "ui_end_panel": (16, 111, 16, 55, 1),
+    "ui_hud_bar_fill_hp": (0, 63, 0, 7, 0),
+    "ui_hud_boss_bar_fill": (0, 63, 0, 7, 0),
+}
+UI_XP_SEGMENTS = 4
 
 # --- doors ------------------------------------------------------------------
 DOOR_DIR = SPRITES / "Doors"
@@ -59,10 +88,19 @@ DOOR_THEMES = ("street", "subway")
 DOOR_RED = np.array([0xFF, 0x3B, 0x5C], dtype=np.uint8)
 DOOR_GREEN = np.array([0x39, 0xFF, 0x88], dtype=np.uint8)
 DOOR_IDENTICAL_MIN = 0.80
+DOOR_SAME_MIN = {"street": 0.873, "subway": 0.887}
+DOOR_LUM_MIN = {"street": 20.0, "subway": 25.0}
+DOOR_STATUS_MIN_PCT = 5.0
+DOOR_NOISE_MAX_PCT = 5.0
+DOOR_ACCENTS = {
+    "street": ((0x4F, 0xD6, 0xDE),),
+    "subway": ((0x00, 0xF0, 0xFF), (0x9D, 0x4E, 0xDD)),
+}
 
 # --- foot shadow ------------------------------------------------------------
 SHADOW_OUTER = np.array([0x16, 0x1D, 0x2B], dtype=np.uint8)
 SHADOW_INNER = np.array([0x10, 0x15, 0x1D], dtype=np.uint8)
+SHADOW_COLOR_SET = {(0x16, 0x1D, 0x2B), (0x10, 0x15, 0x1D)}
 SHADOW_SPECS = {
     "64": {"size": (64, 64), "pivot": (32, 52), "range": (20, 48, 43, 54)},
     "boss": {"size": (128, 128), "pivot": (64, 104), "range": (40, 96, 87, 110)},
@@ -85,11 +123,229 @@ for _i in range(1, 7):
     PROP_SIZES["prop_street_car_%02d.png" % _i] = (72, 40)
     PROP_SIZES["prop_street_car_%02d_left.png" % _i] = (72, 40)
 PROP_MARGIN = 8
+PROP_LUM_RANGE = (6.0, 16.0)
+PROP_OVERLAP_MIN = 5
+PROP_COLOR_RANGE = (8, 24)
+
+# --- tiles ------------------------------------------------------------------
+TILE_DIR = SPRITES / "Tiles"
+TILE_WALL = "tile_subway_wall_01.png"
+TILE_SUBWAY = (
+    "tile_subway_floor_01.png",
+    "tile_subway_floor_02.png",
+    "tile_subway_wall_01.png",
+    "tile_subway_decor_01.png",
+    "tile_subway_decor_02.png",
+)
+TILE_NOISE_MAX_PCT = 5.0
+
+# --- IT-010 group 1 / 3 (art/ART.md 4.1.0 §4.4) -----------------------------
+ACTOR_DIRS = ("n", "ne", "e", "se", "s", "sw", "w", "nw")
+ACTOR_SPECS = (
+    ("player", "Player", (32, 52)),
+    ("enemy_a", "Enemies", (32, 52)),
+    ("enemy_b", "Enemies", (32, 52)),
+    ("enemy_c", "Enemies", (32, 52)),
+    ("enemy_boss_c1", "Boss", (64, 104)),
+    ("enemy_boss_c2", "Boss", (64, 104)),
+)
+ADJACENT_PAIRS = (
+    ("n", "ne"), ("ne", "e"), ("e", "se"), ("se", "s"),
+    ("s", "sw"), ("sw", "w"), ("w", "nw"), ("nw", "n"),
+)
+MIRROR_PAIRS = (("e", "w"), ("ne", "nw"), ("se", "sw"), ("n", "s"))
+# Floors: player >= 0.22 (new threshold); others must not drop below their
+# IT-009 measured minima (S4-A report 2027-01-01: enemy_a 0.2229 / enemy_b
+# 0.4214 / enemy_c 0.2437 / boss_c1 0.2519 / boss_c2 0.2682).
+MIRROR_FLOOR = {
+    "player": 0.22,
+    "enemy_a": 0.222,
+    "enemy_b": 0.421,
+    "enemy_c": 0.243,
+    "enemy_boss_c1": 0.251,
+    "enemy_boss_c2": 0.268,
+}
+LUM_MARGIN = 0.4
+PLAYER_LUM_RANGE = (45.0, 55.0)
+MERCHANT_GAP = 2.0
+XOR_MIN = 0.10
+CENTROID_RANGE_MIN = 3.0
+IDLE_DIFF_RANGE = (0.15, 0.25)
+MERCHANT_SEG_RANGE = (0.10, 0.25)
+MERCHANT_RATIO_MAX = 2.0
+
+# --- IT-010 group 2 / 4 constants -------------------------------------------
+SCENE_LUM_MIN = 12.0
+SCENE_SAT_MIN = 0.50
+SCENE_NEON_MIN_PCT = 2.0
+SCENE_GRID_RATIO_MAX = 1.5
+ICON_LUM_RANGE = (40.0, 90.0)
+ICON_NEON_RANGE = (10.0, 40.0)
+ICON_SAFE_MARGIN = 2
+ICON_COLOR_RANGE = (8, 24)
+HAND_WEAPONS = ("pistol", "smg", "shotgun")
+GRIP_ROWS = {"pistol": (8, 12), "smg": (8, 12), "shotgun": (8, 11)}
+GRIP_COLS = (4, 6)
+MUZZLE_XY = (14, 8)
+WEAPON_COLOR_RANGE = (8, 16)
+SMG_LUM_RANGE = (10.0, 16.0)
+SMG_OPAQUE_RANGE = (90, 130)
+
+# --- IT-010 group 6 (cars top-down) -----------------------------------------
+CAR_NAMES = tuple(
+    ["prop_street_car_%02d.png" % i for i in range(1, 7)]
+    + ["prop_street_car_%02d_left.png" % i for i in range(1, 7)]
+)
+CAR_CANVAS = (72, 40)
+CAR_BODY_BBOX = (0, 0, 63, 31)
+CAR_SYM_TB_MIN = 0.90
+CAR_ROW_ASYM_MAX = 0.05
+CAR_HALF_DEV_MAX = 0.10
+CAR_MIRROR_IOU_MIN = 0.999
+
+ANIM_EXPECTED = {"player": 48, "enemies": 216, "boss": 144, "total": 408}
 
 
 def load_rgba(path):
     im = Image.open(path)
     return np.array(im.convert("RGBA")), im.mode
+
+
+# --- shared IT-010 metric helpers (match pixel_audit.py / S4-A / S4-B) ------
+def wcag_lum(rgb):
+    c = np.asarray(rgb, dtype=np.float64) / 255.0
+    lin = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    return 255.0 * (0.2126 * lin[..., 0] + 0.7152 * lin[..., 1] + 0.0722 * lin[..., 2])
+
+
+def lum_mean(arr):
+    op = arr[:, :, 3] >= 128
+    if not op.any():
+        return 0.0
+    return float(wcag_lum(arr[:, :, :3][op]).mean())
+
+
+def sat_mean(arr):
+    op = arr[:, :, 3] >= 128
+    if not op.any():
+        return 0.0
+    rgb = arr[:, :, :3][op].astype(np.float64)
+    mx = rgb.max(axis=1)
+    mn = rgb.min(axis=1)
+    s = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1), 0.0)
+    return float(s.mean())
+
+
+def neon_pct(arr):
+    op = arr[:, :, 3] >= 128
+    if not op.any():
+        return 0.0
+    rgb = arr[:, :, :3][op]
+    return 100.0 * float((rgb.max(axis=1) >= 200).sum()) / float(op.sum())
+
+
+def iso_noise_pct(arr):
+    """Opaque pixels whose 4-neighbours share no same-colour opaque pixel (percent)."""
+    op = arr[:, :, 3] > 0
+    rgb = arr[:, :, :3].astype(np.int32)
+    h, w = op.shape
+    iso = 0
+    for y in range(h):
+        for x in range(w):
+            if not op[y, x]:
+                continue
+            nbr = 0
+            same = 0
+            for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                ny, nx = y + dy, x + dx
+                if 0 <= ny < h and 0 <= nx < w and op[ny, nx]:
+                    nbr += 1
+                    if (rgb[ny, nx] == rgb[y, x]).all():
+                        same += 1
+            if nbr > 0 and same == 0:
+                iso += 1
+    total = int(op.sum())
+    return 100.0 * iso / max(1, total)
+
+
+def color_set(arr, opaque_only=True):
+    a = arr[:, :, 3] >= 128 if opaque_only else arr[:, :, 3] > 0
+    rgb = arr[:, :, :3][a]
+    if len(rgb) == 0:
+        return set()
+    return {tuple(int(v) for v in c) for c in np.unique(rgb, axis=0)}
+
+
+def exact_color_pct(arr, color):
+    op = arr[:, :, 3] > 0
+    if not op.any():
+        return 0.0
+    m = (arr[:, :, :3] == np.array(color, dtype=np.uint8)).all(axis=2) & op
+    return 100.0 * float(m.sum()) / float(op.sum())
+
+
+def frame_diff(p1, p2):
+    """IT-010 frame diff (matches pixel_audit.py rgb_diff_frac): fraction of the
+    opaque union whose RGBA absolute difference sums to > 30."""
+    a1 = np.array(Image.open(p1).convert("RGBA"))
+    a2 = np.array(Image.open(p2).convert("RGBA"))
+    m1 = a1[:, :, 3] >= 128
+    m2 = a2[:, :, 3] >= 128
+    u = int((m1 | m2).sum())
+    if u == 0:
+        return 0.0
+    d = int(((np.abs(a1.astype(np.int16) - a2.astype(np.int16)).sum(axis=-1) > 30) & (m1 | m2)).sum())
+    return d / float(u)
+
+
+def actor_body_mask(arr):
+    op = arr[:, :, 3] >= 128
+    rgb = arr[:, :, :3].astype(np.int16)
+    sh = np.zeros_like(op)
+    for c in SHADOW_COLOR_SET:
+        sh |= (rgb[:, :, 0] == c[0]) & (rgb[:, :, 1] == c[1]) & (rgb[:, :, 2] == c[2]) & op
+    return op & ~sh
+
+
+def mask_xor(p1, p2):
+    a1 = np.array(Image.open(p1).convert("RGBA"))
+    a2 = np.array(Image.open(p2).convert("RGBA"))
+    m1 = actor_body_mask(a1)
+    m2 = actor_body_mask(a2)
+    u = int((m1 | m2).sum())
+    return float((m1 ^ m2).sum()) / float(u) if u else 0.0
+
+
+def mirror_diff(p1, p2):
+    a1 = np.array(Image.open(p1).convert("RGBA"))
+    a2 = np.array(Image.open(p2).convert("RGBA"))[:, ::-1, :]
+    m1 = a1[:, :, 3] >= 128
+    m2 = a2[:, :, 3] >= 128
+    u = int((m1 | m2).sum())
+    if u == 0:
+        return 1.0
+    d = int(((np.abs(a1.astype(np.int16) - a2.astype(np.int16)).sum(axis=-1) > 30) & (m1 | m2)).sum())
+    return d / float(u)
+
+
+def actor_frames(sub, aid):
+    out = {}
+    for st in ("idle", "walk", "hit"):
+        for d in ACTOR_DIRS:
+            for n in range(1, 5):
+                p = SPRITES / sub / ("%s_%s_%s_%02d.png" % (aid, st, d, n))
+                if p.exists():
+                    out[(st, d, n)] = p
+    return out
+
+
+def centroid_dx(path, pivot):
+    arr, _ = load_rgba(path)
+    body = actor_body_mask(arr)
+    ys, xs = np.where(body)
+    if len(xs) == 0:
+        return 0.0
+    return float(xs.mean()) - pivot[0]
 
 
 # --- UI checks --------------------------------------------------------------
@@ -115,6 +371,60 @@ def check_ui_corner(name, is_fill):
           and all(n == 255 for n in neighbours)
           and transparent == 4)
     return ok, "transparent=%d corners=%s" % (transparent, list(corners))
+
+
+def check_ui_palette_and_mid():
+    files = sorted(UI_DIR.glob("*.png"))
+    colors_ok = 0
+    palette_ok = 0
+    for p in files:
+        arr, _ = load_rgba(p)
+        cols = color_set(arr)
+        if len(cols) <= 10:
+            colors_ok += 1
+        if cols <= UI_PALETTE_SET:
+            palette_ok += 1
+    mid = 0
+
+    def nc(a, x0, x1, y0, y1):
+        return len({a[y0:y1 + 1, x].tobytes() for x in range(x0, x1 + 1)})
+
+    def nr(a, x0, x1, y0, y1):
+        return len({a[y, x0:x1 + 1].tobytes() for y in range(y0, y1 + 1)})
+
+    for name, (x0, x1, y0, y1, r) in UI_MIDS.items():
+        p = UI_DIR / (name + ".png")
+        if not p.exists():
+            continue
+        arr, _ = load_rgba(p)
+        ok = nc(arr, x0, x1, y0, y1) == 1 and (not r or nr(arr, x0, x1, y0, y1) == 1)
+        if ok:
+            mid += 1
+    xp = UI_DIR / "ui_hud_bar_fill_xp.png"
+    seg_ok = False
+    if xp.exists():
+        arr, _ = load_rgba(xp)
+        seg_ok = all(nc(arr, 16 * k, 16 * k + 14, 0, 7) == 1 for k in range(UI_XP_SEGMENTS))
+    if seg_ok:
+        mid += 1
+    # face colour share on the two reworked card/row assets
+    face_ok = 0
+    face_detail = []
+    for name in ("ui_choice_card.png", "ui_shop_row.png"):
+        p = UI_DIR / name
+        if not p.exists():
+            face_detail.append("%s MISSING" % name)
+            continue
+        arr, _ = load_rgba(p)
+        face = exact_color_pct(arr, UI_FACE)
+        old = exact_color_pct(arr, UI_OLD_FACE)
+        ok = face >= UI_FACE_MIN_PCT and old <= UI_OLD_FACE_MAX_PCT
+        if ok:
+            face_ok += 1
+        face_detail.append("%s #1d2836=%.1f%% #24313f=%.1f%%" % (name, face, old))
+    print("ui     palette files=%d colors_ok=%d palette_ok=%d mid_ok=%d face_ok=%d (%s)"
+          % (len(files), colors_ok, palette_ok, mid, face_ok, "; ".join(face_detail)))
+    return colors_ok, palette_ok, mid, face_ok
 
 
 # --- door checks ------------------------------------------------------------
@@ -147,7 +457,9 @@ def check_doors():
         diff = (closed != opened).any(axis=2)
         ring_same = bool(not (diff & ring).any())
         same_ratio = float((~diff).sum()) / float(h * w)
-        frame_ok = alpha_same and ring_same and same_ratio >= DOOR_IDENTICAL_MIN
+        frame_ok = (alpha_same and ring_same
+                    and same_ratio >= DOOR_IDENTICAL_MIN
+                    and same_ratio >= DOOR_SAME_MIN[theme])
         ok = bool(semantic_ok and frame_ok)
         if ok:
             passed += 2  # both files of the theme pair
@@ -155,6 +467,40 @@ def check_doors():
               % (theme, int(c_has_red and not c_has_green), int(o_has_green and not o_has_red),
                  int(alpha_same), int(ring_same), same_ratio * 100.0, "OK" if ok else "FAIL"))
     return passed
+
+
+def check_door_metrics():
+    lum_ok = status_ok = noise_ok = accent_ok = 0
+    for theme in DOOR_THEMES:
+        for state in ("closed", "open"):
+            p = DOOR_DIR / ("door_%s_%s.png" % (theme, state))
+            if not p.exists():
+                print("door_m %-8s %-6s MISSING -> FAIL" % (theme, state))
+                continue
+            arr, _ = load_rgba(p)
+            lum = lum_mean(arr)
+            if state == "closed":
+                status = exact_color_pct(arr, (0xFF, 0x3B, 0x5C))
+            else:
+                status = exact_color_pct(arr, (0x39, 0xFF, 0x88))
+            noise = iso_noise_pct(arr)
+            accents = all(
+                bool(((arr[:, :, :3] == np.array(c, dtype=np.uint8)).all(axis=2)
+                      & (arr[:, :, 3] == 255)).any())
+                for c in DOOR_ACCENTS[theme]
+            )
+            ok_l = lum >= DOOR_LUM_MIN[theme]
+            ok_s = status >= DOOR_STATUS_MIN_PCT
+            ok_n = noise <= DOOR_NOISE_MAX_PCT
+            lum_ok += int(ok_l)
+            status_ok += int(ok_s)
+            noise_ok += int(ok_n)
+            accent_ok += int(accents)
+            print("door_m %-8s %-6s lum=%.2f(min %.1f) status=%.2f%%(>=%.1f) noise=%.2f%%(<=%.1f) accent=%d -> %s"
+                  % (theme, state, lum, DOOR_LUM_MIN[theme], status, DOOR_STATUS_MIN_PCT,
+                     noise, DOOR_NOISE_MAX_PCT, int(accents),
+                     "OK" if (ok_l and ok_s and ok_n and accents) else "FAIL"))
+    return lum_ok, status_ok, noise_ok, accent_ok
 
 
 # --- foot shadow / pivot ----------------------------------------------------
@@ -233,37 +579,84 @@ def check_scene():
     return ok, "shape=%s mode=%s alpha_min=%d" % (arr.shape[:2], mode, int(arr[:, :, 3].min()))
 
 
+def scene_metrics():
+    if not SCENE_FILE.exists():
+        return None
+    arr, _ = load_rgba(SCENE_FILE)
+    rgb = arr[:, :, :3]
+    lum = wcag_lum(rgb)
+    gb, ib = [], []
+    for gx in range(32, 960, 32):
+        if gx in (32, 928):
+            continue
+        gb.append(np.abs(lum[32:512, gx] - lum[32:512, gx - 1]).mean())
+    for gy in range(32, 540, 32):
+        if gy in (32, 512):
+            continue
+        gb.append(np.abs(lum[gy, 32:928] - lum[gy - 1, 32:928]).mean())
+    for x in range(33, 928):
+        if x % 32 == 0:
+            continue
+        ib.append(np.abs(lum[32:512, x] - lum[32:512, x - 1]).mean())
+    for y in range(33, 512):
+        if y % 32 == 0:
+            continue
+        ib.append(np.abs(lum[y, 32:928] - lum[y - 1, 32:928]).mean())
+    return {
+        "lum": lum_mean(arr),
+        "sat": sat_mean(arr),
+        "neon": neon_pct(arr),
+        "grid_ratio": float(np.mean(gb) / np.mean(ib)) if ib else 99.0,
+    }
+
+
 # --- props ------------------------------------------------------------------
+def prop_body_mask(arr):
+    h, w = arr.shape[:2]
+    op = arr[:, :, 3] >= 128
+    rgb = arr[:, :, :3]
+    shadow = op & (rgb == PROP_SHADOW).all(axis=2)
+    body = op & ~shadow
+    clipped = body.copy()
+    clipped[:, max(0, w - PROP_MARGIN):] = False
+    clipped[max(0, h - PROP_MARGIN):, :] = False
+    return clipped, shadow, body
+
+
 def check_props():
+    scene_palette = set()
+    if SCENE_FILE.exists():
+        sarr, _ = load_rgba(SCENE_FILE)
+        scene_palette = color_set(sarr)
     anchor_ok = 0
     dir_ok = 0
+    lum_ok = 0
+    overlap_ok = 0
+    bbox_ok = 0
+    colors_ok = 0
     for name in sorted(PROP_SIZES):
         w_exp, h_exp = PROP_SIZES[name]
         path = PROP_DIR / name
         if not path.exists():
-            print("prop   %-30s MISSING" % name)
+            print("prop   %-30s MISSING -> FAIL" % name)
             continue
         arr, mode = load_rgba(path)
         h, w = arr.shape[:2]
         if mode != "RGBA" or (w, h) != (w_exp, h_exp):
             print("prop   %-30s shape=%dx%d expect=%dx%d -> FAIL" % (name, w, h, w_exp, h_exp))
             continue
-        rgb = arr[:, :, :3]
-        alpha = arr[:, :, 3]
-        opaque = alpha > 0
-        shadow = opaque & (rgb == PROP_SHADOW).all(axis=2)
-        body = opaque & ~shadow
-        by, bx = np.where(body)
+        body, shadow, body_unclipped = prop_body_mask(arr)
+        by, bx = np.where(body_unclipped)
         sy, sx = np.where(shadow)
         if len(bx) == 0:
             print("prop   %-30s no body -> FAIL" % name)
             continue
-        bw, bh = w_exp - PROP_MARGIN, h_exp - PROP_MARGIN
-        anchor = bool(
-            bx.min() >= 0 and bx.max() < bw and by.min() >= 0 and by.max() < bh
-            and bx.min() < PROP_MARGIN and by.min() < PROP_MARGIN
-        )
-        if anchor:
+        # strict anchor: body bbox must be exactly (0,0)-(w-9,h-9)
+        exp_bbox = (0, 0, w_exp - 9, h_exp - 9)
+        actual_bbox = (int(bx.min()), int(by.min()), int(bx.max()), int(by.max()))
+        bbox_exact = actual_bbox == exp_bbox
+        if bbox_exact:
+            bbox_ok += 1
             anchor_ok += 1
         if len(sx) == 0:
             direction = False
@@ -279,12 +672,388 @@ def check_props():
                 float(sx.mean()), float(sy.mean()), float(bx.mean()), float(by.mean()))
         if direction:
             dir_ok += 1
-        print("prop   %-30s anchor=%d dir=%d  %s" % (name, int(anchor), int(direction), detail))
-    return anchor_ok, dir_ok
+        # IT-010 2c: body lum / scene palette overlap / colours 8-24
+        body_lum = float(wcag_lum(arr[:, :, :3][body]).mean()) if body.any() else 0.0
+        overlap = len(color_set(arr) & scene_palette)
+        # recompute overlap restricted to body only (match S4-B/s4-C)
+        if body.any():
+            body_cols = {tuple(int(v) for v in c) for c in np.unique(arr[:, :, :3][body], axis=0)}
+            overlap = len(body_cols & scene_palette)
+        else:
+            overlap = 0
+        colors = len(color_set(arr))
+        lum_pass = PROP_LUM_RANGE[0] <= body_lum <= PROP_LUM_RANGE[1]
+        if lum_pass:
+            lum_ok += 1
+        if overlap >= PROP_OVERLAP_MIN:
+            overlap_ok += 1
+        if PROP_COLOR_RANGE[0] <= colors <= PROP_COLOR_RANGE[1]:
+            colors_ok += 1
+        print("prop   %-30s anchor=%d dir=%d bbox=%s lum=%.2f overlap=%d colors=%d  %s"
+              % (name, int(bbox_exact), int(direction),
+                 "OK" if bbox_exact else "BAD%s!=%s" % (actual_bbox, exp_bbox),
+                 body_lum, overlap, colors, detail))
+    return anchor_ok, dir_ok, lum_ok, overlap_ok, bbox_ok, colors_ok
+
+
+# --- tiles ------------------------------------------------------------------
+def check_tile_metrics():
+    noise_ok = 0
+    colors_ok = 0
+    for name in TILE_SUBWAY:
+        p = TILE_DIR / name
+        if not p.exists():
+            print("tile   %-26s MISSING -> FAIL" % name)
+            continue
+        arr, _ = load_rgba(p)
+        noise = iso_noise_pct(arr)
+        colors = len(color_set(arr))
+        ok_n = noise <= TILE_NOISE_MAX_PCT
+        ok_c = PROP_COLOR_RANGE[0] <= colors <= PROP_COLOR_RANGE[1]
+        noise_ok += int(ok_n)
+        colors_ok += int(ok_c)
+        print("tile   %-26s noise=%.2f%%(<=%.1f) colors=%d(8-24) -> %s"
+              % (name, noise, TILE_NOISE_MAX_PCT, colors,
+                 "OK" if (ok_n and ok_c) else "FAIL"))
+    return noise_ok, colors_ok
+
+
+# --- IT-010 group 1 (actor luminance) --------------------------------------
+def check_group1():
+    if not (TILE_DIR / TILE_WALL).exists():
+        print("group1 wall tile MISSING -> FAIL")
+        wall_mean = 0.0
+    else:
+        warr, _ = load_rgba(TILE_DIR / TILE_WALL)
+        wall_mean = lum_mean(warr)
+    threshold = wall_mean + LUM_MARGIN
+    lums = []
+    player_lums = []
+    merchant_lums = []
+    below = []
+    for sub in ("Player", "Enemies", "Boss"):
+        for p in sorted((SPRITES / sub).glob("*.png")):
+            arr, _ = load_rgba(p)
+            l = lum_mean(arr)
+            lums.append(l)
+            if sub == "Player":
+                player_lums.append(l)
+            if l < threshold:
+                below.append((p.name, round(l, 2)))
+    for i in range(1, 5):
+        p = SPRITES / ("merchant_idle_%02d.png" % i)
+        if p.exists():
+            arr, _ = load_rgba(p)
+            l = lum_mean(arr)
+            lums.append(l)
+            merchant_lums.append(l)
+            if l < threshold:
+                below.append((p.name, round(l, 2)))
+    char_min = min(lums) if lums else 0.0
+    player_mean = float(np.mean(player_lums)) if player_lums else 0.0
+    merchant_mean = float(np.mean(merchant_lums)) if merchant_lums else 0.0
+    char_lum_ok = bool(len(lums) == 412 and not below)
+    hierarchy_ok = bool(
+        player_lums and merchant_lums
+        and merchant_mean <= player_mean - MERCHANT_GAP
+        and PLAYER_LUM_RANGE[0] <= player_mean <= PLAYER_LUM_RANGE[1]
+    )
+    print("group1 wall_mean= %.2f threshold= %.2f frames= %d char_min= %.2f below= %d %s"
+          % (wall_mean, threshold, len(lums), char_min, len(below), below[:10]))
+    print("group1 player_mean= %.2f merchant_mean= %.2f merchant<=player-2=%d player_range=%d"
+          % (player_mean, merchant_mean, int(hierarchy_ok),
+             int(PLAYER_LUM_RANGE[0] <= player_mean <= PLAYER_LUM_RANGE[1])))
+    print("char_lum_min= %.2f" % char_min)
+    print("player_lum_mean= %.2f" % player_mean)
+    print("merchant_lum_mean= %.2f" % merchant_mean)
+    print("char_lum_ok= %d" % int(char_lum_ok))
+    print("lum_hierarchy_ok= %d" % int(hierarchy_ok))
+    return char_lum_ok, hierarchy_ok
+
+
+# --- IT-010 group 3 (orientation & animation) -------------------------------
+def check_group3():
+    xor_ok = True
+    mirror_ok = 0
+    centroid_ok = 0
+    idle_diff_ok = 0
+    for aid, sub, pivot in ACTOR_SPECS:
+        frames = actor_frames(sub, aid)
+        if not frames:
+            print("group3 %-13s NO FRAMES -> FAIL" % aid)
+            xor_ok = mirror_ok = 0
+            continue
+        # 3a adjacent-direction outline XOR on idle_01 (body mask)
+        xors = []
+        for d1, d2 in ADJACENT_PAIRS:
+            p1 = frames.get(("idle", d1, 1))
+            p2 = frames.get(("idle", d2, 1))
+            if p1 and p2:
+                xors.append(mask_xor(p1, p2))
+        xmin = min(xors) if xors else 0.0
+        if aid == "player" and not (xmin >= XOR_MIN):
+            xor_ok = False
+        # 3a mirror diff over all states / frames / mirror pairs
+        mirs = []
+        for d1, d2 in MIRROR_PAIRS:
+            for (st, d, n), p in frames.items():
+                if d == d1 and (st, d2, n) in frames:
+                    mirs.append(mirror_diff(p, frames[(st, d2, n)]))
+        mmin = min(mirs) if mirs else 0.0
+        floor = MIRROR_FLOOR[aid]
+        if mmin >= floor:
+            mirror_ok += 1
+        # 3b cross-direction body centroid range on idle_01
+        dxs = []
+        for d in ACTOR_DIRS:
+            p = frames.get(("idle", d, 1))
+            if p:
+                dxs.append(centroid_dx(p, pivot))
+        crange = (max(dxs) - min(dxs)) if dxs else 0.0
+        if crange >= CENTROID_RANGE_MIN:
+            centroid_ok += 1
+        # 3c idle adjacent frame diff mean over 8 directions (01 -> 02)
+        diffs = []
+        for d in ACTOR_DIRS:
+            p1 = frames.get(("idle", d, 1))
+            p2 = frames.get(("idle", d, 2))
+            if p1 and p2:
+                diffs.append(frame_diff(p1, p2))
+        dmean = float(np.mean(diffs)) if diffs else 0.0
+        if IDLE_DIFF_RANGE[0] <= dmean <= IDLE_DIFF_RANGE[1]:
+            idle_diff_ok += 1
+        print("group3 %-13s xor_min=%.4f(>=%.2f) mirror_min=%.4f(>=%.3f) "
+              "centroid_range=%.2f(>=%.1f) idle_diff=%.3f[%.2f,%.2f]"
+              % (aid, xmin, XOR_MIN, mmin, floor, crange, CENTROID_RANGE_MIN,
+                 dmean, IDLE_DIFF_RANGE[0], IDLE_DIFF_RANGE[1]))
+    mp = [SPRITES / ("merchant_idle_%02d.png" % i) for i in range(1, 5)]
+    segs = []
+    if all(p.exists() for p in mp):
+        segs = [frame_diff(mp[i], mp[(i + 1) % 4]) for i in range(4)]
+    seg_ok = (
+        len(segs) == 4
+        and all(MERCHANT_SEG_RANGE[0] <= s <= MERCHANT_SEG_RANGE[1] for s in segs)
+        and min(segs) > 0
+        and (max(segs) / min(segs)) < MERCHANT_RATIO_MAX
+    )
+    print("group3 merchant_segments= %s max/min=%.2f"
+          % (" ".join("%.3f" % s for s in segs),
+             (max(segs) / min(segs)) if segs and min(segs) > 0 else 99.0))
+    print("orient_xor_ok= %d" % int(xor_ok))
+    print("orient_mirror_ok= %d" % mirror_ok)
+    print("centroid_ok= %d" % centroid_ok)
+    print("idle_diff_ok= %d" % idle_diff_ok)
+    print("merchant_cycle_ok= %d" % int(seg_ok))
+    return xor_ok, mirror_ok, centroid_ok, idle_diff_ok, seg_ok
+
+
+# --- IT-010 group 4b / 4c (icons & hand weapon) ------------------------------
+def check_icons():
+    names = sorted(p.name for p in SPRITES.glob("skill_*.png")) + \
+            sorted(p.name for p in SPRITES.glob("buff_*.png"))
+    lum_ok = neon_ok = safe_ok = colors_ok = 0
+    for name in names:
+        arr, _ = load_rgba(SPRITES / name)
+        h, w = arr.shape[:2]
+        lm = lum_mean(arr)
+        npct = neon_pct(arr)
+        cols = len(color_set(arr))
+        alpha = arr[:, :, 3]
+        safe = bool(
+            alpha.shape == (32, 32)
+            and (alpha[:ICON_SAFE_MARGIN, :] == 0).all()
+            and (alpha[-(ICON_SAFE_MARGIN):, :] == 0).all()
+            and (alpha[:, :ICON_SAFE_MARGIN] == 0).all()
+            and (alpha[:, -(ICON_SAFE_MARGIN):] == 0).all()
+        )
+        binary = set(np.unique(alpha)).issubset({0, 255})
+        ok_l = ICON_LUM_RANGE[0] <= lm <= ICON_LUM_RANGE[1]
+        ok_n = ICON_NEON_RANGE[0] <= npct <= ICON_NEON_RANGE[1]
+        ok_c = ICON_COLOR_RANGE[0] <= cols <= ICON_COLOR_RANGE[1]
+        ok_s = safe and binary
+        lum_ok += int(ok_l)
+        neon_ok += int(ok_n)
+        colors_ok += int(ok_c)
+        safe_ok += int(ok_s)
+        if not (ok_l and ok_n and ok_c and ok_s):
+            print("icon   %-30s lum=%.2f(40-90) neon=%.1f%%(10-40) colors=%d safe=%d binary=%d -> FAIL"
+                  % (name, lm, npct, cols, int(safe), int(binary)))
+    print("icons  total=%d lum_ok=%d neon_ok=%d safe_ok=%d colors_ok=%d"
+          % (len(names), lum_ok, neon_ok, safe_ok, colors_ok))
+    return len(names), lum_ok, neon_ok, safe_ok, colors_ok
+
+
+def check_hand_weapons():
+    smg_lum_ok = False
+    smg_opaque_ok = False
+    anchor_ok = 0
+    smg_opaque = 0
+    smg_lum = 0.0
+    for wid in HAND_WEAPONS:
+        p = SPRITES / ("weapon_%s_hand.png" % wid)
+        if not p.exists():
+            print("hand   %-8s MISSING -> FAIL" % wid)
+            continue
+        arr, _ = load_rgba(p)
+        h, w = arr.shape[:2]
+        alpha = arr[:, :, 3]
+        op = alpha == 255
+        opaque_n = int(op.sum())
+        lm = lum_mean(arr)
+        g0, g1 = GRIP_ROWS[wid]
+        grip = bool((alpha[g0:g1, GRIP_COLS[0]:GRIP_COLS[1]] == 255).all())
+        muzzle = bool(alpha[MUZZLE_XY[1], MUZZLE_XY[0]] == 255)
+        cyan_px = 0
+        for c in np.unique(arr[:, :, :3][op], axis=0):
+            r, g, b = int(c[0]), int(c[1]), int(c[2])
+            if b >= 90 and g >= 90 and b >= r and g > r:
+                cyan_px += int(((arr[:, :, :3] == c).all(axis=2) & op).sum())
+        cols = len(color_set(arr))
+        anchor = bool(
+            (w, h) == (16, 16) and grip and muzzle and cyan_px > 0
+            and WEAPON_COLOR_RANGE[0] <= cols <= WEAPON_COLOR_RANGE[1]
+        )
+        if anchor:
+            anchor_ok += 1
+        if wid == "smg":
+            smg_lum = lm
+            smg_opaque = opaque_n
+            smg_lum_ok = SMG_LUM_RANGE[0] <= lm <= SMG_LUM_RANGE[1]
+            smg_opaque_ok = SMG_OPAQUE_RANGE[0] <= opaque_n <= SMG_OPAQUE_RANGE[1]
+        print("hand   %-8s lum=%.2f opaque=%d colors=%d grip=%d muzzle=%d cyan_px=%d -> %s"
+              % (wid, lm, opaque_n, cols, int(grip), int(muzzle), cyan_px,
+                 "OK" if anchor else "FAIL"))
+    print("weapon_smg_hand lum=%.2f opaque=%d" % (smg_lum, smg_opaque))
+    print("weapon_smg_lum_ok= %d" % int(smg_lum_ok))
+    print("weapon_smg_opaque_ok= %d" % int(smg_opaque_ok))
+    print("hand_anchor_ok= %d" % anchor_ok)
+    return smg_lum_ok, smg_opaque_ok, anchor_ok
+
+
+# --- IT-010 group 6 (cars) ---------------------------------------------------
+def car_body_mask(arr):
+    h, w = arr.shape[:2]
+    op = arr[:, :, 3] == 255
+    shadow = (arr[:, :, :3] == PROP_SHADOW).all(axis=2)
+    body = op & ~shadow
+    body[:, max(0, w - PROP_MARGIN):] = False
+    body[max(0, h - PROP_MARGIN):, :] = False
+    return body
+
+
+def _iou(m1, m2):
+    u = int((m1 | m2).sum())
+    return float((m1 & m2).sum()) / float(u) if u else 0.0
+
+
+def check_cars():
+    scene_palette = set()
+    if SCENE_FILE.exists():
+        sarr, _ = load_rgba(SCENE_FILE)
+        scene_palette = color_set(sarr)
+    topdown_ok = 0
+    invariants_ok = 0
+    mirror_ok = 0
+    for name in CAR_NAMES:
+        p = PROP_DIR / name
+        if not p.exists():
+            print("car    %-30s MISSING -> FAIL" % name)
+            continue
+        arr, mode = load_rgba(p)
+        h, w = arr.shape[:2]
+        body = car_body_mask(arr)
+        ys, xs = np.where(body)
+        if len(xs) == 0:
+            print("car    %-30s no body -> FAIL" % name)
+            continue
+        bbox = (int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max()))
+        m = body[bbox[1]:bbox[3] + 1, bbox[0]:bbox[2] + 1]
+        mh, mw = m.shape
+        rows = m.sum(axis=1) / float(mw)
+        sym_tb = _iou(m, m[::-1, :])
+        row_asym = float(np.abs(rows - rows[::-1]).mean())
+        top_avg = float(rows[:mh // 2].mean())
+        bot_avg = float(rows[mh // 2:].mean())
+        half_dev = abs(top_avg / bot_avg - 1.0) if bot_avg > 0 else 99.0
+        body_lum = float(wcag_lum(arr[:, :, :3][body]).mean()) if body.any() else 0.0
+        body_cols = {tuple(int(v) for v in c) for c in np.unique(arr[:, :, :3][body], axis=0)}
+        overlap = len(body_cols & scene_palette)
+        colors = len(color_set(arr))
+        alpha = arr[:, :, 3]
+        binary = set(np.unique(alpha)).issubset({0, 255})
+        shadow = (arr[:, :, :3] == PROP_SHADOW).all(axis=2) & (alpha == 255)
+        sy, sx = np.where(shadow)
+        dir_ok = bool(len(sx) > 0 and sx.mean() > xs.mean() and sy.mean() > ys.mean()
+                      and sx.max() > xs.max() and sy.max() > ys.max())
+        ok_td = bool(sym_tb >= CAR_SYM_TB_MIN and row_asym <= CAR_ROW_ASYM_MAX
+                     and half_dev <= CAR_HALF_DEV_MAX)
+        ok_inv = bool(
+            mode == "RGBA" and (w, h) == CAR_CANVAS and bbox == CAR_BODY_BBOX
+            and binary and 8 <= colors <= 24 and int(shadow.sum()) > 0 and dir_ok
+            and PROP_LUM_RANGE[0] <= body_lum <= PROP_LUM_RANGE[1]
+            and overlap >= PROP_OVERLAP_MIN
+        )
+        topdown_ok += int(ok_td)
+        invariants_ok += int(ok_inv)
+        print("car    %-30s sym_tb=%.3f row_asym=%.3f half_dev=%.3f lum=%.2f overlap=%d "
+              "size=%dx%d bbox=%s -> %s"
+              % (name, sym_tb, row_asym, half_dev, body_lum, overlap, w, h, list(bbox),
+                 "OK" if (ok_td and ok_inv) else "FAIL"))
+    # 6c mirror IoU: right body vs horizontally mirrored left body
+    for i in range(1, 7):
+        rp = PROP_DIR / ("prop_street_car_%02d.png" % i)
+        lp = PROP_DIR / ("prop_street_car_%02d_left.png" % i)
+        if not (rp.exists() and lp.exists()):
+            continue
+        rarr, _ = load_rgba(rp)
+        larr, _ = load_rgba(lp)
+        rb = car_body_mask(rarr)
+        lb = car_body_mask(larr)
+        rf = np.zeros_like(rb)
+        rf[:, :64] = np.fliplr(rb[:, :64])
+        iou = _iou(rf, lb)
+        if iou >= CAR_MIRROR_IOU_MIN:
+            mirror_ok += 1
+        else:
+            print("car    prop_street_car_%02d mirror_iou=%.4f -> FAIL" % (i, iou))
+    print("car_topdown_ok= %d" % topdown_ok)
+    print("car_mirror_ok= %d" % mirror_ok)
+    print("car_invariants_ok= %d" % invariants_ok)
+    return topdown_ok, mirror_ok, invariants_ok
+
+
+# --- color range helpers (merchant / props / tiles) ---------------------------
+def count_color_range(paths, lo, hi):
+    ok = 0
+    for p in paths:
+        if not p.exists():
+            continue
+        arr, _ = load_rgba(p)
+        c = len(color_set(arr))
+        if lo <= c <= hi:
+            ok += 1
+    return ok
+
+
+def check_anim_counts():
+    player = len(list((SPRITES / "Player").glob("*.png")))
+    enemies = len(list((SPRITES / "Enemies").glob("*.png")))
+    boss = len(list((SPRITES / "Boss").glob("*.png")))
+    total = player + enemies + boss
+    ok = (player == ANIM_EXPECTED["player"] and enemies == ANIM_EXPECTED["enemies"]
+          and boss == ANIM_EXPECTED["boss"] and total == ANIM_EXPECTED["total"])
+    print("anim   player=%d enemies=%d boss=%d anim_total=%d -> %s"
+          % (player, enemies, boss, total, "OK" if ok else "FAIL"))
+    print("player_frames= %d" % player)
+    print("enemy_frames= %d" % enemies)
+    print("boss_frames= %d" % boss)
+    print("anim_total= %d" % total)
+    print("anim_count_ok= %d" % int(ok))
+    return player, enemies, boss, total, ok
 
 
 def main():
-    print("art/scripts/art_checks.py - IT-009 S4-A extra art gates (ART.md 3.7.0)")
+    print("art/scripts/art_checks.py - IT-009/IT-010 extra art gates (ART.md 4.1.0)")
     print("-- UI corner chamfer (9 frames: 4 corners transparent 1 px each, total 4 transparent; 3 fills: all opaque) --")
     corner_ok = 0
     for name in UI_FRAMES:
@@ -297,9 +1066,23 @@ def main():
         print("ui     %-26s %s -> %s" % (name, detail, "OK" if ok else "FAIL"))
     print("corner_ok= %d" % corner_ok)
 
+    print("-- IT-010 group 4a: UI 10-colour palette, mid unique column, face colour share --")
+    ui_colors_ok, ui_palette_ok, ui_mid_ok, ui_face_ok = check_ui_palette_and_mid()
+    print("ui_colors_ok= %d" % ui_colors_ok)
+    print("ui_palette_ok= %d" % ui_palette_ok)
+    print("ui_mid_ok= %d" % ui_mid_ok)
+    print("ui_face_ok= %d" % ui_face_ok)
+
     print("-- door semantic colours & shared frame (closed #ff3b5c / open #39ff88, 32x64, same alpha + frame ring) --")
     door_ok = check_doors()
     print("door_semantic_ok= %d" % door_ok)
+
+    print("-- IT-010 group 2b: door lum / status strip / isolated noise / accents --")
+    door_lum_ok, door_status_ok, door_noise_ok, door_accent_ok = check_door_metrics()
+    print("door_lum_ok= %d" % door_lum_ok)
+    print("door_status_ok= %d" % door_status_ok)
+    print("door_noise_ok= %d" % door_noise_ok)
+    print("door_accent_ok= %d" % door_accent_ok)
 
     print("-- foot shadow & pivot (64 frames (20,48)-(43,54) pivot (32,52); Boss (40,96)-(87,110) pivot (64,104)) --")
     anim_ok, anim_total, merchant_ok, pivot_ok = check_shadows()
@@ -308,20 +1091,108 @@ def main():
     print("shadow_ok= %d" % (anim_ok + merchant_ok))
     print("pivot_ok= %d" % pivot_ok)
 
+    print("-- IT-010 group 5: anim_total fixed at 408 (48/216/144) --")
+    p_n, e_n, b_n, total_n, anim_count_ok = check_anim_counts()
+
     print("-- street scene alpha (960x540 RGBA alpha all 255) --")
     scene_ok, scene_detail = check_scene()
     print("scene   scene_street_01.png %s -> %s" % (scene_detail, "OK" if scene_ok else "FAIL"))
     print("scene_alpha_ok= %d" % int(scene_ok))
+    print("-- IT-010 group 2a: street scene lum / sat / neon / 32px grid ratio --")
+    sm = scene_metrics()
+    if sm is None:
+        scene_lum_ok = scene_sat_ok = scene_neon_ok = scene_grid_ok = False
+        print("scene_m MISSING -> FAIL")
+    else:
+        scene_lum_ok = sm["lum"] >= SCENE_LUM_MIN
+        scene_sat_ok = sm["sat"] >= SCENE_SAT_MIN
+        scene_neon_ok = sm["neon"] >= SCENE_NEON_MIN_PCT
+        scene_grid_ok = sm["grid_ratio"] < SCENE_GRID_RATIO_MAX
+        print("scene_m lum=%.2f(>=%.1f) sat=%.3f(>=%.2f) neon=%.2f%%(>=%.1f) grid_ratio=%.3f(<%.1f) -> %s"
+              % (sm["lum"], SCENE_LUM_MIN, sm["sat"], SCENE_SAT_MIN,
+                 sm["neon"], SCENE_NEON_MIN_PCT, sm["grid_ratio"], SCENE_GRID_RATIO_MAX,
+                 "OK" if (scene_lum_ok and scene_sat_ok and scene_neon_ok and scene_grid_ok) else "FAIL"))
+    print("scene_lum_ok= %d" % int(scene_lum_ok))
+    print("scene_sat_ok= %d" % int(scene_sat_ok))
+    print("scene_neon_ok= %d" % int(scene_neon_ok))
+    print("scene_grid_ok= %d" % int(scene_grid_ok))
 
-    print("-- street props (body top-left, right/bottom 8 px canvas extension, shadow #10151d bottom-right) --")
-    anchor_ok, dir_ok = check_props()
+    print("-- street props (body top-left exact bbox, shadow #10151d bottom-right) + IT-010 2c --")
+    anchor_ok, dir_ok, prop_lum_ok, prop_overlap_ok, prop_bbox_ok, prop_colors_ok = check_props()
     print("prop_anchor_ok= %d" % anchor_ok)
     print("shadow_dir_ok= %d" % dir_ok)
+    print("prop_lum_ok= %d" % prop_lum_ok)
+    print("prop_overlap_ok= %d" % prop_overlap_ok)
+    print("prop_bbox_ok= %d" % prop_bbox_ok)
+    print("prop_colors_ok= %d" % prop_colors_ok)
+
+    print("-- IT-010 group 2d: subway tile isolated noise / colours --")
+    tile_noise_ok, tile_colors_ok = check_tile_metrics()
+    print("tile_noise_ok= %d" % tile_noise_ok)
+    print("tile_colors_ok= %d" % tile_colors_ok)
+
+    print("-- IT-010 group 1: 412 frames vs measured wall mean, luminance hierarchy --")
+    char_lum_ok, lum_hierarchy_ok = check_group1()
+
+    print("-- IT-010 group 3: orientation (XOR / mirror / centroid) & idle/merchant frame diff --")
+    orient_xor_ok, orient_mirror_ok, centroid_ok, idle_diff_ok, merchant_cycle_ok = check_group3()
+
+    print("-- IT-010 group 4b: 13 icons lum / neon / colours / 2px safe margin --")
+    icon_total, icon_lum_ok, icon_neon_ok, icon_safe_ok, icon_colors_ok = check_icons()
+    print("icon_lum_ok= %d" % icon_lum_ok)
+    print("icon_neon_ok= %d" % icon_neon_ok)
+    print("icon_safe_ok= %d" % icon_safe_ok)
+    print("icon_colors_ok= %d" % icon_colors_ok)
+
+    print("-- IT-010 group 4c: hand weapon grip / muzzle / cyan, smg lum / opaque --")
+    smg_lum_ok, smg_opaque_ok, hand_anchor_ok = check_hand_weapons()
+
+    print("-- IT-010 group 6: cars top-down 6a sym_tb/row_asym/half_dev & 6c invariants --")
+    car_topdown_ok, car_mirror_ok, car_invariants_ok = check_cars()
+
+    merchant_colors_ok = count_color_range(
+        [SPRITES / ("merchant_idle_%02d.png" % i) for i in range(1, 5)], 8, 24)
+
+    print("-- IT-010 summary --")
+    ui_metrics_ok = (ui_colors_ok == 12 and ui_palette_ok == 12 and ui_mid_ok == 10
+                     and ui_face_ok == 2 and corner_ok == 12)
+    door_metrics_ok = (door_lum_ok == 4 and door_status_ok == 4 and door_noise_ok == 4
+                       and door_accent_ok == 4)
+    prop_metrics_ok = (prop_lum_ok == 18 and prop_overlap_ok == 18 and prop_bbox_ok == 18
+                       and prop_colors_ok == 18)
+    tile_metrics_ok = (tile_noise_ok == 5 and tile_colors_ok == 5)
+    scene_metrics_ok = (scene_lum_ok and scene_sat_ok and scene_neon_ok and scene_grid_ok
+                        and scene_ok)
+    group1_ok = bool(char_lum_ok and lum_hierarchy_ok)
+    group2_ok = bool(scene_metrics_ok and door_metrics_ok and prop_metrics_ok and tile_metrics_ok)
+    group3_ok = bool(orient_xor_ok and orient_mirror_ok == 6 and centroid_ok == 6
+                     and idle_diff_ok == 6 and merchant_cycle_ok)
+    icon_metrics_ok = (icon_total == 13 and icon_lum_ok == 13 and icon_neon_ok == 13
+                       and icon_safe_ok == 13 and icon_colors_ok == 13)
+    hand_metrics_ok = bool(smg_lum_ok and smg_opaque_ok and hand_anchor_ok == 3)
+    group4_ok = bool(ui_metrics_ok and icon_metrics_ok and hand_metrics_ok)
+    group6_ok = bool(car_topdown_ok == 12 and car_mirror_ok == 6 and car_invariants_ok == 12)
+
+    print("anim_count_ok= %d" % int(anim_count_ok))
+    print("door_metrics_ok= %d" % int(door_metrics_ok))
+    print("prop_metrics_ok= %d" % int(prop_metrics_ok))
+    print("tile_metrics_ok= %d" % int(tile_metrics_ok))
+    print("merchant_colors_ok= %d" % merchant_colors_ok)
+    print("icon_metrics_ok= %d" % int(icon_metrics_ok))
+    print("hand_metrics_ok= %d" % int(hand_metrics_ok))
+    print("ui_metrics_ok= %d" % int(ui_metrics_ok))
+    print("group1_ok= %d" % int(group1_ok))
+    print("group2_ok= %d" % int(group2_ok))
+    print("group3_ok= %d" % int(group3_ok))
+    print("group4_ok= %d" % int(group4_ok))
+    print("group6_ok= %d" % int(group6_ok))
 
     all_ok = bool(
         corner_ok == 12 and door_ok == 4
         and anim_ok == anim_total and merchant_ok == 4 and pivot_ok == anim_total + 4
         and scene_ok and anchor_ok == 18 and dir_ok == 18
+        and group1_ok and group2_ok and group3_ok and group4_ok and group6_ok
+        and anim_count_ok and merchant_colors_ok == 4
     )
     print("all_ok= %d" % int(all_ok))
     return 0 if all_ok else 1
