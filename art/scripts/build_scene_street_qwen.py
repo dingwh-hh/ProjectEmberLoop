@@ -48,14 +48,19 @@ SCENE_NEON_CLUSTER_COUNT_RANGE = (12, 80)
 SCENE_NEON_CLUSTER_PX_RANGE = (4, 400)
 SCENE_NEON_ISOLATED_MAX_PX = 2
 NEON_CLUSTER_MIN_PX = 6
+# L-1 (IT-015): NEON_CLUSTER_MIN_PX = 6 only drops 8-connected sign fragments smaller than 6 px
+# before painting; the subsequent spur-trim loop (neon clusters of <= 2 px under 4-/8-connectivity)
+# can then trim a kept cluster down to as few as 4 px and keep it. The art_checks assertion lower
+# bound is SCENE_NEON_CLUSTER_PX_RANGE[0] = 4 (measured min_px = 4), which is consistent with the
+# trim result; the kept threshold stays 6.
 # IT-014 4.4.0: the 4 bar-shaped signs (horizontal shop signs / vertical blade sign / lit
 # window strip) are removed and replaced by 4 grouped square shop-window lights
 # ("成组方形橱窗灯"): each group is a 20x20 square made of 2x2 10x10 panes in two alternating
 # cyan tones (#4fd6de top-left / bottom-right, #a7eaee top-right / bottom-left), aspect 1.0.
 # They sit on the four-side wall bands (never covered by buildings y >= 44 or cars
 # y in [208, 420]) and avoid the traffic-light collision rects and the door slot.
-# (x, y, w, h) rectangles; deterministic street-sign layout, off the 32 px grid, tiny fragments
-# dropped so every kept sign block stays a solid shape.
+# (x, y, w, h) rectangles; deterministic street-sign layout, off the 32 px grid, tiny sign
+# fragments (< NEON_CLUSTER_MIN_PX px) dropped before painting.
 NEON_SIGNS = (
     # light box (灯箱) -- kept from IT-013 4.3.0
     (353, 60, 25, 16),
@@ -84,17 +89,17 @@ def _lum_arr(rgb):
 
 
 def texture_field(raw_path, dark_rgb, base_rgb, light_rgb, lo_pct=20.0, hi_pct=80.0):
-    """Turn a Qwen texture into a seamless 960x540 three-shade surface field (mirror-tiled)."""
+    """Turn a Qwen texture into a seamless base.W x base.H three-shade surface field (mirror-tiled)."""
     im = Image.open(raw_path).convert("RGB")
     lum = _lum_arr(np.array(im))
     # mirror-tile 2x2 -> seamless when repeated
     t = np.block([[lum, lum[:, ::-1]], [lum[::-1, :], lum[::-1, ::-1]]])
-    h, w = t.shape
-    ys = np.arange(540) % h
-    xs = np.arange(960) % w
+    th, tw = t.shape
+    ys = np.arange(base.H) % th
+    xs = np.arange(base.W) % tw
     field = t[np.ix_(ys, xs)]
     q_lo, q_hi = np.percentile(field, [lo_pct, hi_pct])
-    out = np.empty((540, 960, 3), dtype=np.uint8)
+    out = np.empty((base.H, base.W, 3), dtype=np.uint8)
     out[:, :] = base_rgb
     out[field < q_lo] = dark_rgb
     out[field > q_hi] = light_rgb
@@ -113,8 +118,8 @@ def neon_window_pattern():
     return out
 
 
-def neon_window_mask():
-    mask = np.zeros((540, 960), dtype=bool)
+def neon_window_mask(h=base.H, w=base.W):
+    mask = np.zeros((h, w), dtype=bool)
     for x, y in NEON_WINDOW_GROUPS:
         mask[y:y + NEON_WINDOW_SIZE, x:x + NEON_WINDOW_SIZE] = True
     return mask
@@ -179,7 +184,7 @@ def build_scene(selection):
 
     out = base_arr.copy()
     rgb = out[:, :, :3]
-    ys, xs = np.mgrid[0:540, 0:960]
+    ys, xs = np.mgrid[0:base_arr.shape[0], 0:base_arr.shape[1]]
 
     is_floor = (rgb == floor_base).all(axis=2) & (xs >= 32) & (xs <= 927) & (ys >= 32) & (ys <= 511)
     is_walk = (rgb == sidewalk_base).all(axis=2) & (
@@ -195,7 +200,7 @@ def build_scene(selection):
     # Only flat surface-base pixels are painted; tiny fragments are dropped so no isolated neon
     # cluster (<= 2 px) can be introduced.
     surface = is_floor | is_walk | is_wall
-    paint = np.zeros((540, 960), dtype=bool)
+    paint = np.zeros(base_arr.shape[:2], dtype=bool)
     for x, y, w, h in NEON_SIGNS:
         paint[y:y + h, x:x + w] = True
     paint &= surface
@@ -326,7 +331,7 @@ def neon_cluster_stats(arr):
 
 def verify(base_arr, out_arr):
     ok = True
-    win_mask = neon_window_mask()
+    win_mask = neon_window_mask(*base_arr.shape[:2])
     changed = (base_arr != out_arr).any(axis=2)
     wall_cols = np.array(sorted(wall_band_base_colours()), dtype=np.uint8)
     old_in_wall_cols = (base_arr[:, :, :3][:, :, None, :] == wall_cols[None, None, :, :]).all(axis=3).any(axis=2)
@@ -366,7 +371,8 @@ def verify(base_arr, out_arr):
     print("door_slot_status_px= %d" % bad)
     ok = ok and bad == 0
 
-    alpha_ok = bool(out_arr.shape == (540, 960, 4) and (out_arr[:, :, 3] == 255).all())
+    alpha_ok = bool(out_arr.shape == (base_arr.shape[0], base_arr.shape[1], 4)
+                    and (out_arr[:, :, 3] == 255).all())
     print("scene_alpha_ok= %d" % int(alpha_ok))
     ok = ok and alpha_ok
 

@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """IT-009/IT-010 read-only art checks for rules that had no automated gate yet.
 
-Covers (art/ART.md 4.3.0 §2.3 / §2.5 / §2.6 / §3.1 / §4.3 / §4.4;
-docs/design/roguelike-assets.md 2.3.0 §8 / §9 / §12.2):
+Covers (art/ART.md §2.3 / §2.5 / §2.6 / §3.1 / §4.3 / §4.4;
+docs/design/roguelike-assets.md §8 / §9 / §12.2; the two version numbers printed in the
+header line are read from the `版本：` line at the top of each doc, not hardcoded):
   IT-009 S4-A gates:
     1. UI corner chamfer -> corner_ok= 12 (9 frame assets 4 corners 1 px transparent,
        3 fills fully opaque).
@@ -58,6 +59,8 @@ Read-only: never writes any file.
 """
 import glob
 import hashlib
+import os
+import re
 import sys
 from collections import deque
 from pathlib import Path
@@ -66,7 +69,9 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-SPRITES = ROOT / "client" / "Art" / "Sprites"
+SPRITES = (Path(os.environ["ART_SPRITES_DIR"]).resolve()
+           if os.environ.get("ART_SPRITES_DIR")
+           else ROOT / "client" / "Art" / "Sprites")
 
 # --- UI ---------------------------------------------------------------------
 UI_DIR = SPRITES / "UI"
@@ -167,6 +172,11 @@ PROP_BLDG_BASELINE_BODY_MD5 = {
     "prop_street_building_03.png": "8c0132d92a07b87feb7270b70ed5c05d",
     "prop_street_building_05.png": "065bfb8b3629277cf444251511512921",
     "prop_street_building_06.png": "571e31f3ba4629a5e250a1efe43ef06b",
+}
+# 01 / 04 body md5 baseline (same rule as the 4 buildings above), folded into roof_flag.
+PROP_BLDG_ROOF_BODY_MD5 = {
+    "prop_street_building_01.png": "ef621cd7b2c29381d98886f716cc2456",
+    "prop_street_building_04.png": "d215a20784a9751d225a3af3d331a3de",
 }
 
 # --- tiles ------------------------------------------------------------------
@@ -733,20 +743,26 @@ def scene_neon_layout_metrics():
     lx, ly, lw, lh = SCENE_LIGHT_BOX
     light_box_ok = bool(
         (rgb[ly:ly + lh, lx:lx + lw] == np.array(SCENE_NEON_ACCENT, dtype=np.uint8)).all())
+    sz, pane = SCENE_NEON_WINDOW_SIZE, SCENE_NEON_WINDOW_PANE
+    accent = np.array(SCENE_NEON_ACCENT, dtype=np.uint8)
+    tone2 = np.array(SCENE_NEON_WINDOW_TONE2, dtype=np.uint8)
+    iy, ix = np.indices((sz, sz))
+    tone = np.where(((iy // pane + ix // pane) % 2 == 0)[..., None], accent, tone2)
     windows_ok = 0
+    first_bad = None
     for x, y in SCENE_NEON_WINDOW_GROUPS:
-        ok = True
-        for py in range(SCENE_NEON_WINDOW_SIZE):
-            for px in range(SCENE_NEON_WINDOW_SIZE):
-                block = (py // SCENE_NEON_WINDOW_PANE) + (px // SCENE_NEON_WINDOW_PANE)
-                tone = SCENE_NEON_ACCENT if block % 2 == 0 else SCENE_NEON_WINDOW_TONE2
-                if tuple(int(v) for v in rgb[y + py, x + px]) != tone:
-                    ok = False
-                    break
-            if not ok:
-                break
-        windows_ok += int(ok)
-    return dict(bars_absent=bars_absent, light_box_ok=light_box_ok, windows_ok=windows_ok)
+        sub = rgb[y:y + sz, x:x + sz]
+        if sub.shape[:2] != (sz, sz):
+            bad = np.argwhere(np.ones((sz, sz), dtype=bool))
+        else:
+            bad = np.argwhere((sub != tone).any(axis=2))
+        if bad.size == 0:
+            windows_ok += 1
+        elif first_bad is None:
+            py, px = int(bad[0][0]), int(bad[0][1])
+            first_bad = (x + px, y + py)
+    return dict(bars_absent=bars_absent, light_box_ok=light_box_ok, windows_ok=windows_ok,
+                first_bad_window=first_bad)
 
 
 # --- props ------------------------------------------------------------------
@@ -862,24 +878,27 @@ def check_props():
                 roof_mean = float(el.mean()) if el.size else 0.0
                 roof_dark = float((el < PROP_BLDG_ROOF_EDGE_DARK_LUM).mean()) if el.size else 1.0
                 fill_ok = bool(int(body.sum()) == bw * bh)
+                body_md5 = hashlib.md5(sub.tobytes()).hexdigest()
+                md5_ok = bool(body_md5 == PROP_BLDG_ROOF_BODY_MD5.get(name))
                 roof_flag = bool(roof_mean >= PROP_BLDG_ROOF_EDGE_LUM_MIN
                                  and roof_dark <= PROP_BLDG_ROOF_EDGE_DARK_SHARE_MAX
-                                 and fill_ok)
+                                 and fill_ok and md5_ok)
                 if roof_flag:
                     roof_ok += 1
             else:
                 exp_md5 = PROP_BLDG_BASELINE_BODY_MD5.get(name)
                 body_md5 = hashlib.md5(arr[0:bh, 0:bw].tobytes()).hexdigest()
-                roof_flag = bool(exp_md5 is not None and body_md5 == exp_md5)
+                md5_ok = bool(exp_md5 is not None and body_md5 == exp_md5)
+                roof_flag = md5_ok
                 if roof_flag:
                     baseline_ok += 1
             detail = ("body_bbox=(%d,%d)-(%d,%d) margin_opaque=%d side_px=%d #10151d=%d "
                       "right=%d bottom=%d lefttop=%d max=(%d,%d) outer4=%d body_side=%d "
-                      "shadow_shape=%d shape_diff=%d roof_mean=%.2f roof_dark=%.1f%%"
+                      "shadow_shape=%d shape_diff=%d roof_mean=%.2f roof_dark=%.1f%% md5=%d"
                       % (actual_bbox[0], actual_bbox[1], actual_bbox[2], actual_bbox[3],
                          margin_opaque, side_px, old_px, right_band, bottom_band, lefttop,
                          max_x, max_y, outer4, body_side, int(shadow_shape_ok), shadow_shape_diff,
-                         roof_mean, roof_dark * 100.0))
+                         roof_mean, roof_dark * 100.0, int(md5_ok)))
         else:
             direction = bool(margin_opaque == 0 and old_px == 0)
             if direction:
@@ -1303,9 +1322,22 @@ def check_anim_counts():
     return player, enemies, boss, total, ok
 
 
+def doc_version(rel):
+    """Read the `版本：` value at the top of a doc (first 16 lines); fallback `unknown`."""
+    try:
+        for line in (ROOT / rel).read_text(encoding="utf-8").splitlines()[:16]:
+            m = re.match(r"^\s*版本[：:]\s*([0-9]+(?:\.[0-9]+)*)", line)
+            if m:
+                return m.group(1)
+    except OSError:
+        pass
+    return "unknown"
+
+
 def main():
     print("art/scripts/art_checks.py - IT-009/IT-010/IT-012/IT-013 extra art gates "
-          "(ART.md 4.3.0 / roguelike-assets.md 2.3.0)")
+          "(ART.md %s / roguelike-assets.md %s)"
+          % (doc_version("art/ART.md"), doc_version("docs/design/roguelike-assets.md")))
     print("-- UI corner chamfer (9 frames: 4 corners transparent 1 px each, total 4 transparent; 3 fills: all opaque) --")
     corner_ok = 0
     for name in UI_FRAMES:
@@ -1416,11 +1448,13 @@ def main():
             and snl["light_box_ok"]
             and snl["windows_ok"] == len(SCENE_NEON_WINDOW_GROUPS)
             and scene_gate_consts_ok)
+        fbad = snl.get("first_bad_window")
         print("scene_neon_layout old_bars_absent=%d/%d light_box=%d windows=%d/%d "
-              "gate_consts_not_loosened=%d -> %s"
+              "gate_consts_not_loosened=%d first_bad=%s -> %s"
               % (snl["bars_absent"], len(SCENE_OLD_NEON_BARS), int(snl["light_box_ok"]),
                  snl["windows_ok"], len(SCENE_NEON_WINDOW_GROUPS),
-                 int(scene_gate_consts_ok), "OK" if scene_neon_layout_ok else "FAIL"))
+                 int(scene_gate_consts_ok), "none" if fbad is None else "(%d,%d)" % fbad,
+                 "OK" if scene_neon_layout_ok else "FAIL"))
     print("scene_neon_layout_ok= %d" % int(scene_neon_layout_ok))
 
     print("-- street props (IT-014 4.4.0: building natural shadow #161d2b right/down inner 4 px, "

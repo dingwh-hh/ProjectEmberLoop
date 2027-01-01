@@ -95,6 +95,15 @@
       "expect": "json_files>0, missing_schema= 0"
     },
     {
+      "name": "art-selftest",
+      "title": "art checks + negative selftest (observe, non-blocking)",
+      "stages": ["all", "m0", "m1"],
+      "mode": "observe",
+      "observe_since": "0.2.0",
+      "timeout_sec": 300,
+      "expect": "exit_code= 0, selftest_ok= 1, all_ok= 1"
+    },
+    {
       "name": "go-build-vet",
       "title": "M2: cd server; go build ./...; go vet ./...",
       "stages": ["all", "m2"],

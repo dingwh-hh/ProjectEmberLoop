@@ -373,7 +373,7 @@ def build_body(raw_path, body_size, align_scene=True):
 
 
 def build_prop(asset, raw_path, align_scene=None):
-    body_size, offset = SPECS[asset]
+    body_size = SPECS[asset][0]
     bw, bh = body_size
     if align_scene is None:
         # IT-012 2c: buildings keep their own palette (no 5-colour scene mapping); cars keep it.
@@ -428,11 +428,12 @@ def report(asset, im):
     binary = set(np.unique(alpha)).issubset({0, 255})
     body_lum = float(_wcag_lum(rgb[body_box].astype(np.float64)).mean()) if body_box.any() else 0.0
     overlap = len(set(map(tuple, rgb[body_box].tolist())) & scene_palette())
+    bbox_txt = ("(%d,%d)-(%d,%d)" % (int(bx.min()), int(by.min()), int(bx.max()), int(by.max()))
+                if len(bx) else "(none)")
     print("%-30s size=%dx%d colors=%2d binary=%d anchor=%d dir=%d lum=%.2f overlap=%d "
-          "body_bbox=(%d,%d)-(%d,%d) margin_opaque=%d shadow_px=%d"
+          "body_bbox=%s margin_opaque=%d shadow_px=%d"
           % (asset, w, h, colors, int(binary), int(anchor), int(direction), body_lum, overlap,
-             int(bx.min()), int(by.min()), int(bx.max()), int(by.max()),
-             margin_opaque, shadow_px))
+             bbox_txt, margin_opaque, shadow_px))
     ok = bool(anchor and direction and binary and 8 <= colors <= 24 and w == bw + 8 and h == bh + 8)
     if is_building:
         # IT-012 2c: buildings keep their own palette, scene palette overlap is not required.
