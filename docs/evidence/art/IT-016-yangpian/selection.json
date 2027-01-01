@@ -1,0 +1,265 @@
+{
+ "chapter1_street_concept": {
+  "model": "amr/nano-banana-3",
+  "call_params": {
+   "model": "amr/nano-banana-3",
+   "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, pixel art game background, neon cyberpunk street district at night, dark navy base #1c2433 and slate walls #2a3447, accent cyan #4fd6de, warm windows #e3c98f, four-sided shopfront wall band, sidewalk and curb, S-curved road with crosswalk, stop line and directional arrows, two top-down traffic lights, street lamps, traffic cones, manhole covers, drain grates, neon shop signs, light boxes, window lights, large dark empty areas, a few small pixel art buildings, parked cars, a sliding door, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+   "path": "docs/evidence/art/IT-016-yangpian/chapter1_street_concept.jpg"
+  },
+  "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, pixel art game background, neon cyberpunk street district at night, dark navy base #1c2433 and slate walls #2a3447, accent cyan #4fd6de, warm windows #e3c98f, four-sided shopfront wall band, sidewalk and curb, S-curved road with crosswalk, stop line and directional arrows, two top-down traffic lights, street lamps, traffic cones, manhole covers, drain grates, neon shop signs, light boxes, window lights, large dark empty areas, a few small pixel art buildings, parked cars, a sliding door, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+  "negative": "已并入 prompt（generate_image 无 negative 参数，负向词以 no ... 句尾并入正向提示词，未单独发送）",
+  "call_result": {
+   "ok": true,
+   "attempts": 1,
+   "retry_record": "第1轮上游失败 1 次后重试成功，随后因风格偏插画重出 2 次（共 4 次调用）；第5轮 AI 像素版 1 次成功（用户选定）。",
+   "note": "默认 1024×1024，不传 aspect / resolution"
+  },
+  "evidence_file": "docs/evidence/art/IT-016-yangpian/chapter1_street_concept.jpg",
+  "image_size": [
+   1024,
+   1024
+  ],
+  "file_bytes": 655500,
+  "reason": "第5轮 AI 直接像素版一次成功，用户选定为定稿（与 ai_pixel 目录内同名文件字节一致）；仅作第一章街区造型参考，不进游戏内素材。"
+ },
+ "player_front": {
+  "model": "amr/nano-banana-3",
+  "call_params": {
+   "model": "amr/nano-banana-3",
+   "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, human survivor hero facing toward the bottom of the image, living human with short dark hair, dark navy-purple hooded jacket #1b1440 with glowing cyan #4fd6de chest strip and magenta belt, neon magenta ear pods, cyan gloves, cyan rim outline, cold white #e8f6ff glint, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+   "path": "docs/evidence/art/IT-016-yangpian/player_front.jpg"
+  },
+  "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, human survivor hero facing toward the bottom of the image, living human with short dark hair, dark navy-purple hooded jacket #1b1440 with glowing cyan #4fd6de chest strip and magenta belt, neon magenta ear pods, cyan gloves, cyan rim outline, cold white #e8f6ff glint, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+  "negative": "已并入 prompt（generate_image 无 negative 参数，负向词以 no ... 句尾并入正向提示词，未单独发送）",
+  "call_result": {
+   "ok": true,
+   "attempts": 1,
+   "retry_record": "第1轮 1 次成功（用户反馈与街景不搭）；第2轮平滑插画版 1 次成功；第3轮丧尸风 1 次成功（用户通过）；第5轮 AI 像素版 1 次成功（用户选定）。",
+   "note": "默认 1024×1024，不传 aspect / resolution"
+  },
+  "evidence_file": "docs/evidence/art/IT-016-yangpian/player_front.jpg",
+  "image_size": [
+   1024,
+   1024
+  ],
+  "file_bytes": 311457,
+  "reason": "第5轮 AI 直接像素版一次成功，用户选定为定稿：主角=人类（幸存者），与 3 小怪丧尸设定配套。"
+ },
+ "enemy_a_front": {
+  "model": "amr/nano-banana-3",
+  "call_params": {
+   "model": "amr/nano-banana-3",
+   "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, shambling zombie facing toward the bottom of the image, undead walker with pale green-gray skin, torn dark purple hood #1b1440 and ragged robe #3a1f6e, glowing neon magenta #ff2e97 eyes and diamond chest emblem, bony shoulder fins, glowing neon magenta #ff2e97 rim outline, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+   "path": "docs/evidence/art/IT-016-yangpian/enemy_a_front.jpg"
+  },
+  "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, shambling zombie facing toward the bottom of the image, undead walker with pale green-gray skin, torn dark purple hood #1b1440 and ragged robe #3a1f6e, glowing neon magenta #ff2e97 eyes and diamond chest emblem, bony shoulder fins, glowing neon magenta #ff2e97 rim outline, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+  "negative": "已并入 prompt（generate_image 无 negative 参数，负向词以 no ... 句尾并入正向提示词，未单独发送）",
+  "call_result": {
+   "ok": true,
+   "attempts": 1,
+   "retry_record": "第1轮 1 次成功（用户反馈与街景不搭）；第2轮平滑插画版 1 次成功；第3轮丧尸风 1 次成功（用户通过）；第5轮 AI 像素版 1 次成功（用户选定）。",
+   "note": "默认 1024×1024，不传 aspect / resolution"
+  },
+  "evidence_file": "docs/evidence/art/IT-016-yangpian/enemy_a_front.jpg",
+  "image_size": [
+   1024,
+   1024
+  ],
+  "file_bytes": 310984,
+  "reason": "第5轮 AI 直接像素版一次成功，用户选定为定稿：敌人=僵尸（丧尸），主角与 3 小怪同一画风。"
+ },
+ "enemy_b_front": {
+  "model": "amr/nano-banana-3",
+  "call_params": {
+   "model": "amr/nano-banana-3",
+   "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, massive zombie brute facing toward the bottom of the image, huge undead hulk with rotting pale green-gray shoulders, glowing neon red #ff3b5c X-shaped mark on the head, huge torn red #ff3b5c shoulder pads with spikes, dark red #8c162a torso with glowing magenta #ff2e97 chest core, glowing neon red #ff3b5c rim outline, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+   "path": "docs/evidence/art/IT-016-yangpian/enemy_b_front.jpg"
+  },
+  "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, massive zombie brute facing toward the bottom of the image, huge undead hulk with rotting pale green-gray shoulders, glowing neon red #ff3b5c X-shaped mark on the head, huge torn red #ff3b5c shoulder pads with spikes, dark red #8c162a torso with glowing magenta #ff2e97 chest core, glowing neon red #ff3b5c rim outline, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+  "negative": "已并入 prompt（generate_image 无 negative 参数，负向词以 no ... 句尾并入正向提示词，未单独发送）",
+  "call_result": {
+   "ok": true,
+   "attempts": 1,
+   "retry_record": "第1轮 1 次成功；第2轮上游失败 1 次后重试成功（共 2 次）；第3轮 1 次成功；第5轮 1 次成功。",
+   "note": "默认 1024×1024，不传 aspect / resolution"
+  },
+  "evidence_file": "docs/evidence/art/IT-016-yangpian/enemy_b_front.jpg",
+  "image_size": [
+   1024,
+   1024
+  ],
+  "file_bytes": 505218,
+  "reason": "第5轮 AI 直接像素版一次成功，用户选定为定稿：敌人=僵尸（丧尸），主角与 3 小怪同一画风。"
+ },
+ "enemy_c_front": {
+  "model": "amr/nano-banana-3",
+  "call_params": {
+   "model": "amr/nano-banana-3",
+   "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, hooded zombie monk facing toward the bottom of the image, undead hunched figure with pale green-gray face, glowing neon red #ff3b5c X-shaped cross on the face, two red #ff3b5c horn-like bone spikes, torn purple #3a1f6e robe, glowing magenta #ff2e97 belt, glowing neon magenta #ff2e97 rim outline, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+   "path": "docs/evidence/art/IT-016-yangpian/enemy_c_front.jpg"
+  },
+  "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, hooded zombie monk facing toward the bottom of the image, undead hunched figure with pale green-gray face, glowing neon red #ff3b5c X-shaped cross on the face, two red #ff3b5c horn-like bone spikes, torn purple #3a1f6e robe, glowing magenta #ff2e97 belt, glowing neon magenta #ff2e97 rim outline, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+  "negative": "已并入 prompt（generate_image 无 negative 参数，负向词以 no ... 句尾并入正向提示词，未单独发送）",
+  "call_result": {
+   "ok": true,
+   "attempts": 1,
+   "retry_record": "第1轮上游失败 1 次后重试成功（共 2 次）；第2轮上游失败 1 次后重试成功（共 2 次）；第3轮 1 次成功；第5轮 1 次成功。",
+   "note": "默认 1024×1024，不传 aspect / resolution"
+  },
+  "evidence_file": "docs/evidence/art/IT-016-yangpian/enemy_c_front.jpg",
+  "image_size": [
+   1024,
+   1024
+  ],
+  "file_bytes": 340563,
+  "reason": "第5轮 AI 直接像素版一次成功，用户选定为定稿：敌人=僵尸（丧尸），主角与 3 小怪同一画风。"
+ },
+ "enemy_boss_c1_front": {
+  "model": "amr/nano-banana-3",
+  "call_params": {
+   "model": "amr/nano-banana-3",
+   "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, dark neo-gothic horror zombie boss, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, neon magenta #ff2e97, electric purple #9d4edd, towering zombie boss monster facing toward the bottom of the image, massive hunched undead titan with rotting pale green-gray skin, exposed glowing ribcage with a blazing neon magenta #ff2e97 energy core, asymmetrical cracked bone crown with two huge twisted purple horns, tattered violet #9d4edd armor plates and rags hanging off broad shoulders, one oversized mutated clawed arm and one smaller skeletal arm, glowing neon magenta #ff2e97 eyes and cracked jaw, neon cyan #4fd6de rim light, strong silhouette, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no weapon, no UI",
+   "path": "docs/evidence/art/IT-016-yangpian/enemy_boss_c1_front.jpg"
+  },
+  "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, dark neo-gothic horror zombie boss, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, neon magenta #ff2e97, electric purple #9d4edd, towering zombie boss monster facing toward the bottom of the image, massive hunched undead titan with rotting pale green-gray skin, exposed glowing ribcage with a blazing neon magenta #ff2e97 energy core, asymmetrical cracked bone crown with two huge twisted purple horns, tattered violet #9d4edd armor plates and rags hanging off broad shoulders, one oversized mutated clawed arm and one smaller skeletal arm, glowing neon magenta #ff2e97 eyes and cracked jaw, neon cyan #4fd6de rim light, strong silhouette, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no weapon, no UI",
+  "negative": "已并入 prompt（generate_image 无 negative 参数，负向词以 no ... 句尾并入正向提示词，未单独发送）",
+  "call_result": {
+   "ok": true,
+   "attempts": 1,
+   "retry_record": "第1轮 1 次成功；第2轮上游失败 2 次后第 3 次成功；第3轮 1 次成功（用户未通过）；第4轮暗黑哥特 1 次成功（后退回过程稿）；第6轮像素化 1 次成功（用户确认）。",
+   "note": "默认 1024×1024，不传 aspect / resolution"
+  },
+  "evidence_file": "docs/evidence/art/IT-016-yangpian/enemy_boss_c1_front.jpg",
+  "image_size": [
+   1024,
+   1024
+  ],
+  "file_bytes": 552422,
+  "reason": "第6轮按用户要求 Boss 像素化重出（暗黑哥特非像素版退回过程稿），1 次成功，用户确认通过；定稿 6 张全部为 AI 像素版（与 ai_pixel 其他 5 张同款画风），仅作造型参考、不进游戏内素材。"
+ },
+ "_comparison": {
+  "selection": "用户 2027-01-02 选定 AI 直接像素版（ai_pixel 6 张，含像素化重出的 Boss）全部为定稿，已复制到根目录；postprocess_pixel 版未选用；暗黑哥特非像素 Boss 版为过程稿，仅保留本地缓存 .cache/evidence/IT-016/boss-v4/boss_gothic.jpg（不入库）。",
+  "ai_pixel": {
+   "dir": "docs/evidence/art/IT-016-yangpian/ai_pixel",
+   "count": 6,
+   "items": [
+    {
+     "file": "docs/evidence/art/IT-016-yangpian/ai_pixel/chapter1_street_concept.jpg",
+     "image_size": [
+      1024,
+      1024
+     ],
+     "file_bytes": 655500,
+     "note": "一次成功"
+    },
+    {
+     "file": "docs/evidence/art/IT-016-yangpian/ai_pixel/player_front.jpg",
+     "image_size": [
+      1024,
+      1024
+     ],
+     "file_bytes": 311457,
+     "note": "一次成功"
+    },
+    {
+     "file": "docs/evidence/art/IT-016-yangpian/ai_pixel/enemy_a_front.jpg",
+     "image_size": [
+      1024,
+      1024
+     ],
+     "file_bytes": 310984,
+     "note": "一次成功"
+    },
+    {
+     "file": "docs/evidence/art/IT-016-yangpian/ai_pixel/enemy_b_front.jpg",
+     "image_size": [
+      1024,
+      1024
+     ],
+     "file_bytes": 505218,
+     "note": "一次成功"
+    },
+    {
+     "file": "docs/evidence/art/IT-016-yangpian/ai_pixel/enemy_c_front.jpg",
+     "image_size": [
+      1024,
+      1024
+     ],
+     "file_bytes": 340563,
+     "note": "一次成功"
+    },
+    {
+     "file": "docs/evidence/art/IT-016-yangpian/ai_pixel/enemy_boss_c1_front.jpg",
+     "image_size": [
+      1024,
+      1024
+     ],
+     "file_bytes": 552422,
+     "note": "第6轮 Boss 像素化重出，1 次成功"
+    }
+   ],
+   "metrics": {
+    "style": "AI 直接绘制像素风（16-bit 像素 / 硬边色块 / 24 色板 / 8×8 块）",
+    "first_try_ok": "第5轮 5 张全一次成功；Boss 像素版为第6轮重出（1 次成功，非首轮尝试）",
+    "note": "6 张定稿全部为 AI 像素版；Boss 像素版为第6轮重出（1 次成功）"
+   }
+  },
+  "postprocess_pixel": {
+   "dir": "docs/evidence/art/IT-016-yangpian/postprocess_pixel",
+   "count": 5,
+   "items": [
+    {
+     "file": "docs/evidence/art/IT-016-yangpian/postprocess_pixel/chapter1_street_concept.png",
+     "image_size": [
+      1024,
+      1024
+     ],
+     "file_bytes": 28490
+    },
+    {
+     "file": "docs/evidence/art/IT-016-yangpian/postprocess_pixel/player_front.png",
+     "image_size": [
+      1024,
+      1024
+     ],
+     "file_bytes": 22213
+    },
+    {
+     "file": "docs/evidence/art/IT-016-yangpian/postprocess_pixel/enemy_a_front.png",
+     "image_size": [
+      1024,
+      1024
+     ],
+     "file_bytes": 27254
+    },
+    {
+     "file": "docs/evidence/art/IT-016-yangpian/postprocess_pixel/enemy_b_front.png",
+     "image_size": [
+      1024,
+      1024
+     ],
+     "file_bytes": 27682
+    },
+    {
+     "file": "docs/evidence/art/IT-016-yangpian/postprocess_pixel/enemy_c_front.png",
+     "image_size": [
+      1024,
+      1024
+     ],
+     "file_bytes": 22114
+    }
+   ],
+   "metrics": {
+    "colors": 24,
+    "block": "8x8",
+    "uniform8x8": 1.0,
+    "note": "工具像素化版（24 色 / 8×8 块 / uniform8x8=1.0000），用户未选用"
+   }
+  },
+  "dark_gothic_draft": {
+   "status": "过程稿（不入选、不入库）",
+   "path": ".cache/evidence/IT-016/boss-v4/boss_gothic.jpg",
+   "note": "第4轮暗黑哥特恐怖插画风非像素 Boss 版，用户 2027-01-02 追加要求 Boss 像素化后退回过程稿，仅保留本地缓存"
+  }
+ }
+}

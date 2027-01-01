@@ -2,15 +2,15 @@
   "schema_version": 1,
   "project": "ProjectEmberLoop",
   "branch": "main",
-  "iteration_id": "IT-015",
-  "internal_version": "v0.1.0-dev.15",
-  "next_iteration_id": "IT-016",
+  "iteration_id": "IT-016",
+  "internal_version": "v0.1.0-dev.16",
+  "next_iteration_id": "IT-017",
   "release_version": null,
   "last_released_internal_version": null,
   "rules_version": 4,
   "protocol_version": "0.1.0",
   "stage": "idle",
-  "handoff": "docs/handoff/IT-015-art-checks-cleanup.md",
-  "updated_at": "2027-01-02T20:30:00+08:00",
-  "next_action": "IT-015 收口完成（v0.1.0-dev.15，rules_version 4）：10 条美术检查遗留清理（L-1～L-9、L-12）+ 新增 art/scripts/art_selftest.py 反向验证（T0–T6，6/6）+ 01/04 楼本体 md5 基线锁定 + art-selftest 以 observe 登记门禁；素材与玩法零改动。新会话读取 docs/handoff/IT-015-art-checks-cleanup.md 后开始 IT-016（S0 方向输入，首推候选：新出图路线 amr/nano-banana-3 素材重出试点）"
+  "handoff": "docs/handoff/IT-016-nano-banana-samples.md",
+  "updated_at": "2027-01-03T00:20:00+08:00",
+  "next_action": "IT-016 收口完成（v0.1.0-dev.16，rules_version 4）：amr/nano-banana-3 原画样片 6 张（第一章街景 + 主角/3 小怪/Boss，AI 像素版；主角=人类、敌人=僵尸）+ 对比版与过程稿留档 + art/ART.md 4.7.0 / roguelike-assets.md 2.7.0（Q-46）；游戏内素材与玩法零改动。新会话读取 docs/handoff/IT-016-nano-banana-samples.md 后开始 IT-017（S0 方向输入，首推候选：样片造型落地到游戏内素材）"
 }
