@@ -2,15 +2,15 @@
   "schema_version": 1,
   "project": "ProjectEmberLoop",
   "branch": "main",
-  "iteration_id": "IT-013",
-  "internal_version": "v0.1.0-dev.13",
-  "next_iteration_id": "IT-014",
+  "iteration_id": "IT-014",
+  "internal_version": "v0.1.0-dev.14",
+  "next_iteration_id": "IT-015",
   "release_version": null,
   "last_released_internal_version": null,
   "rules_version": 4,
   "protocol_version": "0.1.0",
   "stage": "idle",
-  "handoff": "docs/handoff/IT-013-street-neon-shadow.md",
-  "updated_at": "2027-01-02T01:00:00+08:00",
-  "next_action": "IT-013 收口完成（v0.1.0-dev.13，rules_version 4）：街景霓虹改真实街边招牌式分布（簇数/单簇/占比区间门禁 + 人工观感待确认）、楼 6 张与车 12 张去右下硬阴影（画布不变、透明留白）、检查脚本与设计文档同步；新会话读取 docs/handoff/IT-013-street-neon-shadow.md 后开始 IT-014（S0 方向输入，首推候选：检查脚本 P3 清理与自动化回归固化）"
+  "handoff": "docs/handoff/IT-014-visual-tweak-r3.md",
+  "updated_at": "2027-01-02T16:00:00+08:00",
+  "next_action": "IT-014 收口完成（v0.1.0-dev.14，rules_version 4）：楼 01/04 去屋顶暗环 + 6 栋统一自然投影、街景删 4 根粗蓝条保留灯箱改 4 组成组方形橱窗灯、7 张技能/buff 图标提亮；新会话读取 docs/handoff/IT-014-visual-tweak-r3.md 后开始 IT-015（S0 方向输入，首推候选：检查脚本 P3 清理与自动化回归固化）"
 }

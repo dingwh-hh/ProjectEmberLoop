@@ -39,12 +39,25 @@ docs/design/roguelike-assets.md 2.3.0 §8 / §9 / §12.2):
        and full-image #10151d px = 0 (shadow_dir_ok = 18); car invariants drop shadow.sum() > 0
        and require margin opaque = 0; prop_anchor_ok (bbox (0,0)-(w-9,h-9)) unchanged.
 
+  IT-014 S4-B gates (art/ART.md 4.4.0 §4.3 「街景霓虹新形式」 / §4.4 2a):
+    1. Street neon new form: the 4 bar-shaped signs are gone (`old_bars_absent= 4/4`), the
+       light box (353,60,25,16) is kept, and 4 grouped square shop-window lights exist
+       exactly (20x20, 2x2 10x10 panes alternating #4fd6de / #a7eaee) on the wall bands;
+       gate constants not loosened; neon interval / cluster / lum / sat / grid gates kept.
+  IT-014 S4-C gates (art/ART.md 4.4.0 §4.4 4b):
+    1. 7 brightened icons (skill_pierce / skill_damage_percent / skill_armor /
+       skill_fire_rate_percent + buff_armor / buff_max_hp / buff_move_speed_percent):
+       luminance mean in [55, 90] and lum < 25 opaque share <= 25%; the existing
+       ICON_LUM_RANGE / ICON_NEON_RANGE / colours / safe-margin / binary-alpha gates
+       are kept and not loosened.
+
 Run from the repo root (or anywhere; paths anchor at the repo root):
     python art/scripts/art_checks.py     -> exit 0 = all pass, exit 1 = failures
 
 Read-only: never writes any file.
 """
 import glob
+import hashlib
 import sys
 from collections import deque
 from pathlib import Path
@@ -141,6 +154,20 @@ PROP_LUM_RANGE = (6.0, 16.0)
 PROP_OVERLAP_MIN = 5  # IT-012 2c: applies to cars only (buildings keep their own palette)
 PROP_OVERLAP_COUNT = 12  # 6 cars right + 6 cars _left
 PROP_COLOR_RANGE = (8, 24)
+# IT-014 4.4.0: building natural shadow colour (not #10151d); body mask = opaque & !=
+# #161d2b. 01 / 04 get a 1 px bright same-hue roof outline; 02 / 03 / 05 / 06 body bytes
+# stay identical to the IT-013 baseline.
+PROP_SIDE_SHADOW = np.array([0x16, 0x1D, 0x2B], dtype=np.uint8)
+PROP_ROOF_OUTLINE_01_04 = ("prop_street_building_01.png", "prop_street_building_04.png")
+PROP_BLDG_ROOF_EDGE_LUM_MIN = 8.0
+PROP_BLDG_ROOF_EDGE_DARK_LUM = 12.0
+PROP_BLDG_ROOF_EDGE_DARK_SHARE_MAX = 0.25
+PROP_BLDG_BASELINE_BODY_MD5 = {
+    "prop_street_building_02.png": "fd46a15564d62132403ddedfaf269dc1",
+    "prop_street_building_03.png": "8c0132d92a07b87feb7270b70ed5c05d",
+    "prop_street_building_05.png": "065bfb8b3629277cf444251511512921",
+    "prop_street_building_06.png": "571e31f3ba4629a5e250a1efe43ef06b",
+}
 
 # --- tiles ------------------------------------------------------------------
 TILE_DIR = SPRITES / "Tiles"
@@ -198,10 +225,28 @@ SCENE_NEON_CLUSTER_COUNT_RANGE = (12, 80)
 SCENE_NEON_CLUSTER_PX_RANGE = (4, 400)
 SCENE_GRID_RATIO_MAX = 1.5
 SCENE_NEON_ISOLATED_MAX_PX = 2  # isolated neon clusters <= 2 px allowed count = 0
+# IT-014 4.4.0 street neon new form (ART.md §4.3 「街景霓虹新形式」 / §4.4 2a)
+SCENE_OLD_NEON_BARS = ((40, 44, 56, 7), (673, 48, 48, 8), (225, 44, 10, 40), (481, 466, 36, 11))
+SCENE_LIGHT_BOX = (353, 60, 25, 16)
+SCENE_NEON_ACCENT = (0x4F, 0xD6, 0xDE)
+SCENE_NEON_WINDOW_TONE2 = (0xA7, 0xEA, 0xEE)
+SCENE_NEON_WINDOW_GROUPS = ((68, 4), (616, 4), (224, 513), (584, 513))
+SCENE_NEON_WINDOW_SIZE = 20
+SCENE_NEON_WINDOW_PANE = 10
 ICON_LUM_RANGE = (40.0, 90.0)
 ICON_NEON_RANGE = (10.0, 40.0)
 ICON_SAFE_MARGIN = 2
 ICON_COLOR_RANGE = (8, 24)
+# IT-014 4.4.0 §4.4 4b: 7 icons redrawn / brightened (target assertions)
+ICON_BRIGHT_TARGETS = (
+    "skill_pierce.png", "skill_damage_percent.png", "skill_armor.png",
+    "skill_fire_rate_percent.png", "buff_armor.png", "buff_max_hp.png",
+    "buff_move_speed_percent.png",
+)
+ICON_BRIGHT_LUM_MIN = 55.0
+ICON_BRIGHT_LUM_MAX = 90.0
+ICON_BRIGHT_DARK_LUM = 25.0
+ICON_BRIGHT_DARK_SHARE_MAX = 25.0
 HAND_WEAPONS = ("pistol", "smg", "shotgun")
 GRIP_ROWS = {"pistol": (8, 12), "smg": (8, 12), "shotgun": (8, 11)}
 GRIP_COLS = (4, 6)
@@ -673,17 +718,50 @@ def scene_neon_cluster_metrics():
     }
 
 
+def scene_neon_layout_metrics():
+    """IT-014 4.4.0: old 4 bar signs absent, light box kept, 4 grouped 20x20 square
+    shop-window lights (2x2 10x10 panes alternating #4fd6de / #a7eaee)."""
+    if not SCENE_FILE.exists():
+        return None
+    arr, _ = load_rgba(SCENE_FILE)
+    rgb = arr[:, :, :3]
+    neon = (rgb.max(axis=2) >= 200) & (arr[:, :, 3] >= 128)
+    bars_absent = 0
+    for x, y, w, h in SCENE_OLD_NEON_BARS:
+        if not neon[y:y + h, x:x + w].any():
+            bars_absent += 1
+    lx, ly, lw, lh = SCENE_LIGHT_BOX
+    light_box_ok = bool(
+        (rgb[ly:ly + lh, lx:lx + lw] == np.array(SCENE_NEON_ACCENT, dtype=np.uint8)).all())
+    windows_ok = 0
+    for x, y in SCENE_NEON_WINDOW_GROUPS:
+        ok = True
+        for py in range(SCENE_NEON_WINDOW_SIZE):
+            for px in range(SCENE_NEON_WINDOW_SIZE):
+                block = (py // SCENE_NEON_WINDOW_PANE) + (px // SCENE_NEON_WINDOW_PANE)
+                tone = SCENE_NEON_ACCENT if block % 2 == 0 else SCENE_NEON_WINDOW_TONE2
+                if tuple(int(v) for v in rgb[y + py, x + px]) != tone:
+                    ok = False
+                    break
+            if not ok:
+                break
+        windows_ok += int(ok)
+    return dict(bars_absent=bars_absent, light_box_ok=light_box_ok, windows_ok=windows_ok)
+
+
 # --- props ------------------------------------------------------------------
-def prop_body_mask(arr):
+def prop_body_mask(arr, bw, bh):
+    """IT-014 4.4.0: body = opaque & colour != #161d2b (and != #10151d); margin clipped out."""
     h, w = arr.shape[:2]
     op = arr[:, :, 3] >= 128
     rgb = arr[:, :, :3]
-    shadow = op & (rgb == PROP_SHADOW).all(axis=2)
-    body = op & ~shadow
+    side = op & (rgb == PROP_SIDE_SHADOW).all(axis=2)
+    old = op & (rgb == PROP_SHADOW).all(axis=2)
+    body = op & ~side & ~old
     clipped = body.copy()
     clipped[:, max(0, w - PROP_MARGIN):] = False
     clipped[max(0, h - PROP_MARGIN):, :] = False
-    return clipped, shadow, body
+    return clipped, side, old
 
 
 def check_props():
@@ -693,12 +771,19 @@ def check_props():
         scene_palette = color_set(sarr)
     anchor_ok = 0
     dir_ok = 0
+    shadow_ok = 0
+    roof_ok = 0
+    baseline_ok = 0
+    no10151d_ok = 0
+    car_margin_ok = 0
     lum_ok = 0
     overlap_ok = 0
     bbox_ok = 0
     colors_ok = 0
     for name in sorted(PROP_SIZES):
         w_exp, h_exp = PROP_SIZES[name]
+        bw, bh = w_exp - PROP_MARGIN, h_exp - PROP_MARGIN
+        is_building = name.startswith("prop_street_building_")
         path = PROP_DIR / name
         if not path.exists():
             print("prop   %-30s MISSING -> FAIL" % name)
@@ -708,41 +793,108 @@ def check_props():
         if mode != "RGBA" or (w, h) != (w_exp, h_exp):
             print("prop   %-30s shape=%dx%d expect=%dx%d -> FAIL" % (name, w, h, w_exp, h_exp))
             continue
-        body, shadow, body_unclipped = prop_body_mask(arr)
-        by, bx = np.where(body_unclipped)
+        op = arr[:, :, 3] >= 128
+        rgb = arr[:, :, :3]
+        xx, yy = np.meshgrid(np.arange(w), np.arange(h))
+        body, side_mask, old_mask = prop_body_mask(arr, bw, bh)
+        by, bx = np.where(body)
         if len(bx) == 0:
             print("prop   %-30s no body -> FAIL" % name)
             continue
         # strict anchor: body bbox must be exactly (0,0)-(w-9,h-9)
-        exp_bbox = (0, 0, w_exp - 9, h_exp - 9)
+        exp_bbox = (0, 0, bw - 1, bh - 1)
         actual_bbox = (int(bx.min()), int(by.min()), int(bx.max()), int(by.max()))
         bbox_exact = actual_bbox == exp_bbox
         if bbox_exact:
             bbox_ok += 1
             anchor_ok += 1
-        # IT-013 4.3.0 no-shadow gate: right / bottom 8 px margin opaque = 0 and #10151d px = 0
-        margin_mask = (arr[:, :, 3] > 0).copy()
-        margin_mask[:h_exp - PROP_MARGIN, :w_exp - PROP_MARGIN] = False
-        margin_opaque = int(margin_mask.sum())
-        shadow_px = int(shadow.sum())
-        direction = bool(margin_opaque == 0 and shadow_px == 0)
-        detail = "body_bbox=(%d,%d)-(%d,%d) margin_opaque=%d shadow_px=%d" % (
-            int(bx.min()), int(by.min()), int(bx.max()), int(by.max()),
-            margin_opaque, shadow_px)
-        if direction:
-            dir_ok += 1
-        # IT-010 2c: body lum / scene palette overlap / colours 8-24
-        body_lum = float(wcag_lum(arr[:, :, :3][body]).mean()) if body.any() else 0.0
-        overlap = len(color_set(arr) & scene_palette)
-        # recompute overlap restricted to body only (match S4-B/s4-C)
-        if body.any():
-            body_cols = {tuple(int(v) for v in c) for c in np.unique(arr[:, :, :3][body], axis=0)}
-            overlap = len(body_cols & scene_palette)
+        old_px = int(old_mask.sum())
+        if old_px == 0:
+            no10151d_ok += 1
+        margin_region = op & ((xx >= bw) | (yy >= bh))
+        margin_opaque = int(margin_region.sum())
+        side_px = int(side_mask.sum())
+        roof_flag = False
+        if is_building:
+            right_band = int((side_mask & (xx >= bw) & (yy < bh)).sum())
+            bottom_band = int((side_mask & (yy >= bh) & (xx < bw)).sum())
+            lefttop = int((side_mask & ((xx < 4) | (yy < 4))).sum())
+            max_x = int(xx[side_mask].max()) if side_px else -1
+            max_y = int(yy[side_mask].max()) if side_px else -1
+            outer4 = int((op & ((xx >= bw + 4) | (yy >= bh + 4))).sum())
+            body_side = int((side_mask & (xx < bw) & (yy < bh)).sum())
+            # IT-014 S5-FIX (Review F2): independent expected shadow = body mask (opaque,
+            # colour != #161d2b) shifted (4,4) px, intersected with the right/bottom margin.
+            body_full = np.zeros((h, w), dtype=bool)
+            body_full[0:bh, 0:bw] = (
+                (arr[0:bh, 0:bw, 3] == 255)
+                & ~((arr[0:bh, 0:bw, :3] == PROP_SIDE_SHADOW).all(axis=2)))
+            bys, bxs = np.nonzero(body_full)
+            nx, ny = bxs + 4, bys + 4
+            keep = ((nx >= bw) | (ny >= bh)) & (nx >= 0) & (nx < w) & (ny >= 0) & (ny < h)
+            expected_shadow = np.zeros((h, w), dtype=bool)
+            expected_shadow[ny[keep], nx[keep]] = True
+            shadow_shape_ok = bool(np.array_equal(side_mask, expected_shadow))
+            shadow_shape_diff = int((side_mask ^ expected_shadow).sum())
+            shadow_valid = bool(
+                margin_opaque > 0 and int((margin_region & ~side_mask).sum()) == 0
+                and right_band > 0 and bottom_band > 0 and lefttop == 0
+                and max_x == bw + 3 and max_y == bh + 3
+                and outer4 == 0 and body_side == 0
+                and shadow_shape_ok
+            )
+            direction = bool(right_band > 0 and bottom_band > 0 and lefttop == 0)
+            if shadow_valid:
+                shadow_ok += 1
+            if direction:
+                dir_ok += 1
+            roof_mean = 0.0
+            roof_dark = 0.0
+            if name in PROP_ROOF_OUTLINE_01_04:
+                ring = np.zeros((bh, bw), dtype=bool)
+                ring[0, :] = True
+                ring[bh - 1, :] = True
+                ring[:, 0] = True
+                ring[:, bw - 1] = True
+                sub = arr[0:bh, 0:bw]
+                em = ring & (sub[:, :, 3] >= 128) & ~((sub[:, :, :3] == PROP_SIDE_SHADOW).all(axis=2))
+                el = wcag_lum(sub[:, :, :3][em].astype(np.float64))
+                roof_mean = float(el.mean()) if el.size else 0.0
+                roof_dark = float((el < PROP_BLDG_ROOF_EDGE_DARK_LUM).mean()) if el.size else 1.0
+                fill_ok = bool(int(body.sum()) == bw * bh)
+                roof_flag = bool(roof_mean >= PROP_BLDG_ROOF_EDGE_LUM_MIN
+                                 and roof_dark <= PROP_BLDG_ROOF_EDGE_DARK_SHARE_MAX
+                                 and fill_ok)
+                if roof_flag:
+                    roof_ok += 1
+            else:
+                exp_md5 = PROP_BLDG_BASELINE_BODY_MD5.get(name)
+                body_md5 = hashlib.md5(arr[0:bh, 0:bw].tobytes()).hexdigest()
+                roof_flag = bool(exp_md5 is not None and body_md5 == exp_md5)
+                if roof_flag:
+                    baseline_ok += 1
+            detail = ("body_bbox=(%d,%d)-(%d,%d) margin_opaque=%d side_px=%d #10151d=%d "
+                      "right=%d bottom=%d lefttop=%d max=(%d,%d) outer4=%d body_side=%d "
+                      "shadow_shape=%d shape_diff=%d roof_mean=%.2f roof_dark=%.1f%%"
+                      % (actual_bbox[0], actual_bbox[1], actual_bbox[2], actual_bbox[3],
+                         margin_opaque, side_px, old_px, right_band, bottom_band, lefttop,
+                         max_x, max_y, outer4, body_side, int(shadow_shape_ok), shadow_shape_diff,
+                         roof_mean, roof_dark * 100.0))
         else:
-            overlap = 0
+            direction = bool(margin_opaque == 0 and old_px == 0)
+            if direction:
+                dir_ok += 1
+            if margin_opaque == 0:
+                car_margin_ok += 1
+            detail = ("body_bbox=(%d,%d)-(%d,%d) margin_opaque=%d side_px=%d #10151d=%d"
+                      % (actual_bbox[0], actual_bbox[1], actual_bbox[2], actual_bbox[3],
+                         margin_opaque, side_px, old_px))
+        # IT-010 2c: body lum / scene palette overlap / colours 8-24
+        body_lum = float(wcag_lum(rgb[body]).mean()) if body.any() else 0.0
+        body_cols = {tuple(int(v) for v in c) for c in np.unique(rgb[body], axis=0)}
+        overlap = len(body_cols & scene_palette)
         colors = len(color_set(arr))
         lum_pass = PROP_LUM_RANGE[0] <= body_lum <= PROP_LUM_RANGE[1]
-        is_building = name.startswith("prop_street_building_")
         if lum_pass:
             lum_ok += 1
         if (not is_building) and overlap >= PROP_OVERLAP_MIN:
@@ -753,7 +905,9 @@ def check_props():
               % (name, int(bbox_exact), int(direction),
                  "OK" if bbox_exact else "BAD%s!=%s" % (actual_bbox, exp_bbox),
                  body_lum, overlap, "(n/a)" if is_building else "", colors, detail))
-    return anchor_ok, dir_ok, lum_ok, overlap_ok, bbox_ok, colors_ok
+    return dict(anchor_ok=anchor_ok, dir_ok=dir_ok, shadow_ok=shadow_ok, roof_ok=roof_ok,
+                baseline_ok=baseline_ok, no10151d_ok=no10151d_ok, car_margin_ok=car_margin_ok,
+                lum_ok=lum_ok, overlap_ok=overlap_ok, bbox_ok=bbox_ok, colors_ok=colors_ok)
 
 
 # --- tiles ------------------------------------------------------------------
@@ -908,6 +1062,41 @@ def check_group3():
 
 
 # --- IT-010 group 4b / 4c (icons & hand weapon) ------------------------------
+def icon_dark_pct(arr):
+    """IT-014 4b: share of opaque pixels with luminance < 25 (percent)."""
+    op = arr[:, :, 3] >= 128
+    if not op.any():
+        return 0.0
+    l = wcag_lum(arr[:, :, :3][op])
+    return 100.0 * float((l < ICON_BRIGHT_DARK_LUM).sum()) / float(op.sum())
+
+
+def check_icon_bright():
+    lum_ok = dark_ok = 0
+    for name in ICON_BRIGHT_TARGETS:
+        p = SPRITES / name
+        if not p.exists():
+            print("icon_b %-30s MISSING -> FAIL" % name)
+            continue
+        arr, _ = load_rgba(p)
+        lm = lum_mean(arr)
+        dk = icon_dark_pct(arr)
+        ok_l = ICON_BRIGHT_LUM_MIN <= lm <= ICON_BRIGHT_LUM_MAX
+        ok_d = dk <= ICON_BRIGHT_DARK_SHARE_MAX
+        lum_ok += int(ok_l)
+        dark_ok += int(ok_d)
+        print("icon_b %-30s lum=%.2f(%.0f-%.0f) dark25=%.1f%%(<=%.0f) -> %s"
+              % (name, lm, ICON_BRIGHT_LUM_MIN, ICON_BRIGHT_LUM_MAX, dk,
+                 ICON_BRIGHT_DARK_SHARE_MAX, "OK" if (ok_l and ok_d) else "FAIL"))
+    ok = (lum_ok == len(ICON_BRIGHT_TARGETS)
+          and dark_ok == len(ICON_BRIGHT_TARGETS))
+    print("icon_bright_total= %d" % len(ICON_BRIGHT_TARGETS))
+    print("icon_bright_lum_ok= %d" % lum_ok)
+    print("icon_bright_dark_ok= %d" % dark_ok)
+    print("icon_bright_ok= %d" % int(ok))
+    return ok
+
+
 def check_icons():
     names = sorted(p.name for p in SPRITES.glob("skill_*.png")) + \
             sorted(p.name for p in SPRITES.glob("buff_*.png"))
@@ -995,7 +1184,8 @@ def car_body_mask(arr):
     h, w = arr.shape[:2]
     op = arr[:, :, 3] == 255
     shadow = (arr[:, :, :3] == PROP_SHADOW).all(axis=2)
-    body = op & ~shadow
+    side = (arr[:, :, :3] == PROP_SIDE_SHADOW).all(axis=2)
+    body = op & ~shadow & ~side
     body[:, max(0, w - PROP_MARGIN):] = False
     body[max(0, h - PROP_MARGIN):, :] = False
     return body
@@ -1208,11 +1398,53 @@ def main():
                  "OK" if scene_neon_cluster_ok else "FAIL"))
     print("scene_neon_cluster_ok= %d" % int(scene_neon_cluster_ok))
 
-    print("-- street props (body top-left exact bbox, IT-013 4.3.0 transparent 8 px right/bottom "
-          "margin + no-shadow #10151d = 0) + IT-010 2c --")
-    anchor_ok, dir_ok, prop_lum_ok, prop_overlap_ok, prop_bbox_ok, prop_colors_ok = check_props()
+    print("-- IT-014 4.4.0 2a: street neon new form (4 bar signs absent, light box kept, "
+          "4 grouped 20x20 square shop-window lights, gate constants not loosened) --")
+    scene_gate_consts_ok = bool(
+        SCENE_NEON_PCT_RANGE[0] >= 0.8 and SCENE_NEON_PCT_RANGE[1] <= 6.0
+        and SCENE_NEON_CLUSTER_COUNT_RANGE[0] >= 12 and SCENE_NEON_CLUSTER_COUNT_RANGE[1] <= 80
+        and SCENE_NEON_CLUSTER_PX_RANGE[0] >= 4 and SCENE_NEON_CLUSTER_PX_RANGE[1] <= 400
+        and SCENE_NEON_ISOLATED_MAX_PX <= 2
+        and SCENE_LUM_MIN >= 12.0 and SCENE_SAT_MIN >= 0.50 and SCENE_GRID_RATIO_MAX <= 1.5)
+    snl = scene_neon_layout_metrics()
+    if snl is None:
+        scene_neon_layout_ok = False
+        print("scene_neon_layout MISSING -> FAIL")
+    else:
+        scene_neon_layout_ok = bool(
+            snl["bars_absent"] == len(SCENE_OLD_NEON_BARS)
+            and snl["light_box_ok"]
+            and snl["windows_ok"] == len(SCENE_NEON_WINDOW_GROUPS)
+            and scene_gate_consts_ok)
+        print("scene_neon_layout old_bars_absent=%d/%d light_box=%d windows=%d/%d "
+              "gate_consts_not_loosened=%d -> %s"
+              % (snl["bars_absent"], len(SCENE_OLD_NEON_BARS), int(snl["light_box_ok"]),
+                 snl["windows_ok"], len(SCENE_NEON_WINDOW_GROUPS),
+                 int(scene_gate_consts_ok), "OK" if scene_neon_layout_ok else "FAIL"))
+    print("scene_neon_layout_ok= %d" % int(scene_neon_layout_ok))
+
+    print("-- street props (IT-014 4.4.0: building natural shadow #161d2b right/down inner 4 px, "
+          "roof outline 01/04, body mask = opaque != #161d2b, all 18 #10151d = 0, cars margin = 0; "
+          "body top-left exact bbox) + IT-010 2c --")
+    props = check_props()
+    anchor_ok = props["anchor_ok"]
+    dir_ok = props["dir_ok"]
+    prop_lum_ok = props["lum_ok"]
+    prop_overlap_ok = props["overlap_ok"]
+    prop_bbox_ok = props["bbox_ok"]
+    prop_colors_ok = props["colors_ok"]
+    prop_shadow_ok = props["shadow_ok"]
+    prop_roof_ok = props["roof_ok"]
+    prop_body_baseline_ok = props["baseline_ok"]
+    prop_no10151d_ok = props["no10151d_ok"]
+    prop_car_margin_ok = props["car_margin_ok"]
     print("prop_anchor_ok= %d" % anchor_ok)
     print("shadow_dir_ok= %d" % dir_ok)
+    print("prop_shadow_ok= %d" % prop_shadow_ok)
+    print("prop_roof_ok= %d" % prop_roof_ok)
+    print("prop_body_baseline_ok= %d" % prop_body_baseline_ok)
+    print("prop_no10151d_ok= %d" % prop_no10151d_ok)
+    print("prop_car_margin_ok= %d" % prop_car_margin_ok)
     print("prop_lum_ok= %d" % prop_lum_ok)
     print("prop_overlap_ok= %d" % prop_overlap_ok)
     print("prop_bbox_ok= %d" % prop_bbox_ok)
@@ -1236,6 +1468,9 @@ def main():
     print("icon_safe_ok= %d" % icon_safe_ok)
     print("icon_colors_ok= %d" % icon_colors_ok)
 
+    print("-- IT-014 4.4.0 4b: 7 brightened icons lum in [55, 90], lum<25 share <= 25%% --")
+    icon_bright_ok = check_icon_bright()
+
     print("-- IT-010 group 4c: hand weapon grip / muzzle / cyan, smg lum / opaque --")
     smg_lum_ok, smg_opaque_ok, hand_anchor_ok = check_hand_weapons()
 
@@ -1251,16 +1486,19 @@ def main():
     door_metrics_ok = (door_lum_ok == 4 and door_status_ok == 4 and door_noise_ok == 4
                        and door_accent_ok == 4)
     prop_metrics_ok = (prop_lum_ok == 18 and prop_overlap_ok == PROP_OVERLAP_COUNT and prop_bbox_ok == 18
-                       and prop_colors_ok == 18)
+                       and prop_colors_ok == 18 and prop_shadow_ok == 6 and prop_roof_ok == 2
+                       and prop_body_baseline_ok == 4 and prop_no10151d_ok == 18
+                       and prop_car_margin_ok == 12 and dir_ok == 18)
     tile_metrics_ok = (tile_noise_ok == 5 and tile_colors_ok == 5)
     scene_metrics_ok = (scene_lum_ok and scene_sat_ok and scene_neon_ok and scene_neon_cluster_ok
-                        and scene_grid_ok and scene_ok)
+                        and scene_neon_layout_ok and scene_grid_ok and scene_ok)
     group1_ok = bool(char_lum_ok and lum_hierarchy_ok)
     group2_ok = bool(scene_metrics_ok and door_metrics_ok and prop_metrics_ok and tile_metrics_ok)
     group3_ok = bool(orient_xor_ok and orient_mirror_ok == 6 and centroid_ok == 6
                      and idle_diff_ok == 6 and merchant_cycle_ok)
     icon_metrics_ok = (icon_total == 13 and icon_lum_ok == 13 and icon_neon_ok == 13
-                       and icon_safe_ok == 13 and icon_colors_ok == 13)
+                       and icon_safe_ok == 13 and icon_colors_ok == 13
+                       and icon_bright_ok)
     hand_metrics_ok = bool(smg_lum_ok and smg_opaque_ok and hand_anchor_ok == 3)
     group4_ok = bool(ui_metrics_ok and icon_metrics_ok and hand_metrics_ok)
     group6_ok = bool(car_topdown_ok == 12 and car_mirror_ok == 6 and car_invariants_ok == 12)
@@ -1282,7 +1520,7 @@ def main():
     all_ok = bool(
         corner_ok == 12 and door_ok == 4
         and anim_ok == anim_total and merchant_ok == 4 and pivot_ok == anim_total + 4
-        and scene_ok and scene_neon_cluster_ok and anchor_ok == 18 and dir_ok == 18
+        and scene_ok and scene_neon_cluster_ok and scene_neon_layout_ok and anchor_ok == 18 and dir_ok == 18
         and group1_ok and group2_ok and group3_ok and group4_ok and group6_ok
         and anim_count_ok and merchant_colors_ok == 4
     )

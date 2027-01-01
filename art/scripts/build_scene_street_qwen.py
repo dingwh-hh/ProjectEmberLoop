@@ -48,17 +48,32 @@ SCENE_NEON_CLUSTER_COUNT_RANGE = (12, 80)
 SCENE_NEON_CLUSTER_PX_RANGE = (4, 400)
 SCENE_NEON_ISOLATED_MAX_PX = 2
 NEON_CLUSTER_MIN_PX = 6
+# IT-014 4.4.0: the 4 bar-shaped signs (horizontal shop signs / vertical blade sign / lit
+# window strip) are removed and replaced by 4 grouped square shop-window lights
+# ("成组方形橱窗灯"): each group is a 20x20 square made of 2x2 10x10 panes in two alternating
+# cyan tones (#4fd6de top-left / bottom-right, #a7eaee top-right / bottom-left), aspect 1.0.
+# They sit on the four-side wall bands (never covered by buildings y >= 44 or cars
+# y in [208, 420]) and avoid the traffic-light collision rects and the door slot.
 # (x, y, w, h) rectangles; deterministic street-sign layout, off the 32 px grid, tiny fragments
 # dropped so every kept sign block stays a solid shape.
 NEON_SIGNS = (
-    # horizontal shop signs (店招)
-    (40, 44, 56, 7), (673, 48, 48, 8),
-    # vertical blade sign (竖向招牌)
-    (225, 44, 10, 40),
-    # light box (灯箱)
+    # light box (灯箱) -- kept from IT-013 4.3.0
     (353, 60, 25, 16),
-    # lit window strip (窗灯)
-    (481, 466, 36, 11),
+)
+# the 4 removed bar-shaped signs (must be gone from the scene)
+OLD_NEON_BAR_RECTS = (
+    (40, 44, 56, 7), (673, 48, 48, 8), (225, 44, 10, 40), (481, 466, 36, 11),
+)
+NEON_WINDOW_PANES = ("#4fd6de", "#a7eaee")
+NEON_WINDOW_SIZE = 20
+NEON_WINDOW_PANE = 10
+# (x, y) top-left of each 20x20 group: 2 on the top wall band + 2 on the bottom wall band.
+# Top wall band y in [4, 28], bottom wall band y in [512, 536]; same-wall horizontal gap >= 24 px.
+# IT-014 S5-FIX (Review F1): bottom two groups moved down 1 px (y=513) so they no longer cover
+# the fixed bottom-wall inner stroke line at y=512; 513 + 20 = 533 <= 536 stays in the band.
+NEON_WINDOW_GROUPS = (
+    (68, 4), (616, 4),
+    (224, 513), (584, 513),
 )
 
 
@@ -84,6 +99,66 @@ def texture_field(raw_path, dark_rgb, base_rgb, light_rgb, lo_pct=20.0, hi_pct=8
     out[field < q_lo] = dark_rgb
     out[field > q_hi] = light_rgb
     return out
+
+
+def neon_window_pattern():
+    """IT-014 4.4.0: 20x20 group of 2x2 10x10 panes in two alternating cyan tones (RGB array)."""
+    c0 = np.array(base.rgb(NEON_WINDOW_PANES[0]), dtype=np.uint8)
+    c1 = np.array(base.rgb(NEON_WINDOW_PANES[1]), dtype=np.uint8)
+    out = np.empty((NEON_WINDOW_SIZE, NEON_WINDOW_SIZE, 3), dtype=np.uint8)
+    for py in range(NEON_WINDOW_SIZE):
+        for px in range(NEON_WINDOW_SIZE):
+            block = (py // NEON_WINDOW_PANE) + (px // NEON_WINDOW_PANE)
+            out[py, px] = c0 if block % 2 == 0 else c1
+    return out
+
+
+def neon_window_mask():
+    mask = np.zeros((540, 960), dtype=bool)
+    for x, y in NEON_WINDOW_GROUPS:
+        mask[y:y + NEON_WINDOW_SIZE, x:x + NEON_WINDOW_SIZE] = True
+    return mask
+
+
+def wall_band_base_colours():
+    """IT-014 S5-FIX (Review F1): wall-band base colour set = draw_wall_tile materials/shades
+    (draw_scene_street.py) + the inner 1 px highlight line (mix(wall_hi, #fff, 0.35));
+    fixed accent stroke lines (mix(accent, wall, 0.35), e.g. y=512 / x=31) are NOT in the set,
+    so a window group covering them still fails geometry_untouched."""
+    p = base.PAL
+    m = base.mix
+    win_base = m(p['wall_dark'], p['wall_hi'], 0.34)
+    return {
+        base.rgb(p['wall']), base.rgb(p['wall_dark']), base.rgb(p['wall_hi']),
+        base.rgb(p['metal']), base.rgb(p['metal_dark']), base.rgb(p['metal_hi']),
+        base.rgb(p['win_warm']),
+        m(p['wall'], p['wall_dark'], 0.55), m(p['wall'], p['wall_hi'], 0.32),
+        m(p['wall_hi'], '#ffffff', 0.32), m(p['wall_hi'], '#ffffff', 0.38),
+        m(p['wall_hi'], '#ffffff', 0.35),
+        m(p['wall_dark'], '#000000', 0.2), m(p['wall_dark'], '#000000', 0.25),
+        m(p['wall'], p['wall_hi'], 0.5), m(p['wall'], p['wall_dark'], 0.45),
+        m(p['metal_hi'], p['wall'], 0.25), m(p['metal_hi'], p['wall'], 0.2),
+        win_base, m(win_base, '#000000', 0.35), m(win_base, '#000000', 0.28),
+        m(win_base, p['accent'], 0.28), m(win_base, p['accent'], 0.14),
+        m(p['win_warm'], p['wall_dark'], 0.45), m(p['win_warm'], p['wall_dark'], 0.35),
+        m(p['win_warm'], '#ffffff', 0.45),
+    }
+
+
+def in_wall_band(x, y, w, h):
+    """IT-014 4.4.0: allowed wall-band placement rectangles."""
+    return (
+        (y >= 4 and y + h <= 28 and x >= 32 and x + w <= 928)
+        or (y >= 512 and y + h <= 536 and x >= 32 and x + w <= 928)
+        or (x >= 2 and x + w <= 30 and y >= 32 and y + h <= 512)
+        or (x >= 930 and x + w <= 958 and y >= 32 and y + h <= 512)
+    )
+
+
+def _rects_overlap(a, b):
+    ax, ay, aw, ah = a
+    bx, by, bw, bh = b
+    return not (ax + aw <= bx or bx + bw <= ax or ay + ah <= by or by + bh <= ay)
 
 
 def build_scene(selection):
@@ -136,6 +211,10 @@ def build_scene(selection):
             break
         paint &= ~bad
     out[paint, 0:3] = np.array(base.rgb(NEON_ACCENT), dtype=np.uint8)
+    # IT-014 4.4.0: 4 grouped square shop-window lights on the wall bands.
+    pattern = neon_window_pattern()
+    for x, y in NEON_WINDOW_GROUPS:
+        out[y:y + NEON_WINDOW_SIZE, x:x + NEON_WINDOW_SIZE, 0:3] = pattern
     return base_arr, out
 
 
@@ -247,14 +326,20 @@ def neon_cluster_stats(arr):
 
 def verify(base_arr, out_arr):
     ok = True
+    win_mask = neon_window_mask()
     changed = (base_arr != out_arr).any(axis=2)
+    wall_cols = np.array(sorted(wall_band_base_colours()), dtype=np.uint8)
+    old_in_wall_cols = (base_arr[:, :, :3][:, :, None, :] == wall_cols[None, None, :, :]).all(axis=3).any(axis=2)
+    window_allowed = win_mask & old_in_wall_cols
     allowed = (
         (base_arr[:, :, :3] == np.array(base.rgb(base.PAL['floor']), dtype=np.uint8)).all(axis=2)
         | (base_arr[:, :, :3] == np.array(base.rgb(base.PAL['sidewalk']), dtype=np.uint8)).all(axis=2)
         | (base_arr[:, :, :3] == np.array(base.rgb(base.PAL['wall']), dtype=np.uint8)).all(axis=2)
+        | window_allowed
     )
     geometry_untouched = bool(not (changed & ~allowed).any())
-    print("geometry_untouched= %d changed_px= %d" % (int(geometry_untouched), int(changed.sum())))
+    print("geometry_untouched= %d changed_px= %d window_rect_oldbase_px=%d"
+          % (int(geometry_untouched), int(changed.sum()), int((changed & win_mask).sum() - (changed & window_allowed).sum())))
     ok = ok and geometry_untouched
     print("fixed_geometry_ok= %d" % int(geometry_untouched))
 
@@ -308,6 +393,44 @@ def verify(base_arr, out_arr):
           % (min_px, max_px, SCENE_NEON_CLUSTER_PX_RANGE[0], SCENE_NEON_CLUSTER_PX_RANGE[1],
              SCENE_NEON_ISOLATED_MAX_PX, isolated))
     ok = ok and pct_ok and count_ok and size_ok and isolated_ok
+
+    # IT-014 4.4.0: the 4 bar-shaped signs are gone, light box stays, 4 grouped window lights
+    # exist exactly (20x20, 2x2 panes alternating #4fd6de / #a7eaee) inside the wall bands.
+    base_neon = _neon_mask(base_arr)
+    out_neon = _neon_mask(out_arr)
+    pattern = neon_window_pattern()
+    bars_absent = 0
+    for x, y, w, h in OLD_NEON_BAR_RECTS:
+        bars_absent += int(not out_neon[y:y + h, x:x + w].any())
+    print("old_neon_bars_absent= %d/4" % bars_absent)
+    lx, ly, lw, lh = NEON_SIGNS[0]
+    light_box_ok = bool(
+        (out_arr[ly:ly + lh, lx:lx + lw, 0:3]
+         == np.array(base.rgb(NEON_ACCENT), dtype=np.uint8)).all())
+    print("light_box_present= %d" % int(light_box_ok))
+    windows_ok = 0
+    for i, (x, y) in enumerate(NEON_WINDOW_GROUPS):
+        inside = out_arr[y:y + NEON_WINDOW_SIZE, x:x + NEON_WINDOW_SIZE, 0:3]
+        shape_ok = bool(np.array_equal(inside, pattern))
+        band_ok = in_wall_band(x, y, NEON_WINDOW_SIZE, NEON_WINDOW_SIZE)
+        clear_fixed = all(
+            not _rects_overlap((x, y, NEON_WINDOW_SIZE, NEON_WINDOW_SIZE), r)
+            for r in list(LIGHT_RECTS) + [DOOR_SLOT])
+        ring = np.zeros_like(base_neon)
+        ring[max(0, y - 1):y + NEON_WINDOW_SIZE + 1, max(0, x - 1):x + NEON_WINDOW_SIZE + 1] = True
+        ring[y:y + NEON_WINDOW_SIZE, x:x + NEON_WINDOW_SIZE] = False
+        no_old_neon = not (base_neon & (ring | win_mask)).any()
+        good = bool(shape_ok and band_ok and clear_fixed and no_old_neon)
+        windows_ok += int(good)
+        print("neon_window_%d rect=(%d,%d,%d,%d) shape=%d band=%d clear_fixed=%d "
+              "no_old_neon=%d -> %s"
+              % (i, x, y, NEON_WINDOW_SIZE, NEON_WINDOW_SIZE, int(shape_ok), int(band_ok),
+                 int(clear_fixed), int(no_old_neon), "OK" if good else "FAIL"))
+    print("neon_windows_ok= %d/%d" % (windows_ok, len(NEON_WINDOW_GROUPS)))
+    layout_ok = bool(bars_absent == len(OLD_NEON_BAR_RECTS) and light_box_ok
+                     and windows_ok == len(NEON_WINDOW_GROUPS))
+    print("scene_neon_layout_ok= %d" % int(layout_ok))
+    ok = ok and layout_ok
     return ok
 
 

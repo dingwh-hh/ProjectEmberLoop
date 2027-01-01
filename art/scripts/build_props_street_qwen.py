@@ -54,6 +54,15 @@ CAR_ASSETS = tuple("prop_street_car_%02d" % i for i in range(1, 7))
 CAR_BODY = (64, 32)
 CAR_CANVAS = (72, 40)
 BUILDING_ASSETS = tuple("prop_street_building_%02d" % i for i in range(1, 7))
+# IT-014 4.4.0: natural shadow on the 6 buildings (light top-left -> shadow bottom-right).
+BLD_SHADOW = (0x16, 0x1D, 0x2B)
+BLD_SHADOW_OFFSET = (4, 4)
+ROOF_OUTLINE_ASSETS = ("prop_street_building_01", "prop_street_building_04")
+ROOF_EDGE_LUM_MIN = 8.0
+ROOF_EDGE_DARK_LUM = 12.0
+ROOF_EDGE_DARK_SHARE_MAX = 0.25
+ROOF_HUE_MAX_DIFF = 10.0
+ROOF_LUM_GAIN_MIN = 2.0
 
 
 def _wcag_lum(rgb):
@@ -225,6 +234,103 @@ def strip_body_shadow_color(arr):
     return arr
 
 
+def _rgb_hue(rgb):
+    r, g, b = (float(v) / 255.0 for v in rgb[:3])
+    mx, mn = max(r, g, b), min(r, g, b)
+    d = mx - mn
+    if d == 0:
+        return 0.0
+    if mx == r:
+        h = ((g - b) / d) % 6.0
+    elif mx == g:
+        h = (b - r) / d + 2.0
+    else:
+        h = (r - g) / d + 4.0
+    return h * 60.0
+
+
+def _hue_diff(a, b):
+    d = abs(a - b) % 360.0
+    return min(d, 360.0 - d)
+
+
+def body_main_colour(arr, bw, bh):
+    """Most frequent opaque colour of the body region (top-left bw x bh); deterministic tie-break."""
+    region = arr[0:bh, 0:bw]
+    op = region[:, :, 3] == 255
+    cols, cnt = np.unique(region[:, :, :3][op], axis=0, return_counts=True)
+    best = None
+    for c, n in zip(cols, cnt):
+        key = (-int(n), tuple(int(v) for v in c))
+        if best is None or key < best[0]:
+            best = (key, tuple(int(v) for v in c))
+    return best[1]
+
+
+def roof_outline_colour(arr, bw, bh):
+    """IT-014 4.4.0 roof bright outline: same hue (<=10 deg), lum >= main + 2.0 and >= 12.0."""
+    main = body_main_colour(arr, bw, bh)
+    mh = _rgb_hue(main)
+    ml = float(_wcag_lum(np.array(main, dtype=np.float64)))
+    need = max(ml + ROOF_LUM_GAIN_MIN, ROOF_EDGE_DARK_LUM)
+    region = arr[0:bh, 0:bw]
+    op = region[:, :, 3] == 255
+    cols = np.unique(region[:, :, :3][op], axis=0)
+    cands = []
+    for c in cols:
+        t = tuple(int(v) for v in c)
+        if t == BLD_SHADOW:
+            continue
+        if _hue_diff(_rgb_hue(t), mh) <= ROOF_HUE_MAX_DIFF:
+            l = float(_wcag_lum(np.array(t, dtype=np.float64)))
+            if l >= need:
+                cands.append((l, t))
+    if cands:
+        cands.sort()
+        return cands[0][1]
+    for step in range(1, 400):
+        k = 1.0 + step * 0.05
+        t = tuple(max(0, min(255, int(round(v * k)))) for v in main)
+        if t == BLD_SHADOW:
+            continue
+        if _hue_diff(_rgb_hue(t), mh) <= ROOF_HUE_MAX_DIFF:
+            l = float(_wcag_lum(np.array(t, dtype=np.float64)))
+            if l >= need:
+                return t
+    raise RuntimeError("no roof outline colour for main=%r (need lum>=%.2f)" % (main, need))
+
+
+def apply_roof_outline(arr, bw, bh):
+    """Replace the outermost 1 px ring of the body with the bright same-hue outline colour."""
+    out = arr.copy()
+    col = roof_outline_colour(out, bw, bh)
+    sub = out[0:bh, 0:bw]
+    body = (sub[:, :, 3] == 255) & ~((sub[:, :, :3] == np.array(BLD_SHADOW, dtype=np.uint8)).all(axis=2))
+    ring = np.zeros((bh, bw), dtype=bool)
+    ring[0, :] = True
+    ring[bh - 1, :] = True
+    ring[:, 0] = True
+    ring[:, bw - 1] = True
+    sub[body & ring, 0:3] = col
+    return out
+
+
+def add_building_shadow(canvas, bw, bh):
+    """IT-014 4.4.0 natural shadow: body opaque mask shifted (4,4) px, intersected with margin."""
+    h, w = canvas.shape[:2]
+    body = np.zeros((h, w), dtype=bool)
+    sub = canvas[0:bh, 0:bw]
+    body[0:bh, 0:bw] = (sub[:, :, 3] == 255) & ~((sub[:, :, :3] == np.array(BLD_SHADOW, dtype=np.uint8)).all(axis=2))
+    ys, xs = np.where(body)
+    nx = xs + BLD_SHADOW_OFFSET[0]
+    ny = ys + BLD_SHADOW_OFFSET[1]
+    keep = ((nx >= bw) | (ny >= bh)) & (nx >= 0) & (nx < w) & (ny >= 0) & (ny < h)
+    out = canvas.copy()
+    out[ny[keep], nx[keep], 0:3] = BLD_SHADOW
+    out[ny[keep], nx[keep], 3] = 255
+    return out
+
+
 def build_body(raw_path, body_size, align_scene=True):
     bw, bh = body_size
     arr = np.array(Image.open(raw_path).convert("RGBA"))
@@ -273,9 +379,15 @@ def build_prop(asset, raw_path, align_scene=None):
         # IT-012 2c: buildings keep their own palette (no 5-colour scene mapping); cars keep it.
         align_scene = not asset.startswith("prop_street_building_")
     body = build_body(raw_path, body_size, align_scene=align_scene)
-    # IT-013 4.3.0: canvas stays (bh+8, bw+8); body top-left; right / bottom 8 px transparent.
+    # IT-013 4.3.0: canvas stays (bh+8, bw+8); body top-left.
+    # IT-014 4.4.0: buildings get roof bright outline (01/04) + natural shadow (#161d2b on the
+    # inner 4 px of the right / bottom 8 px margin, outer 4 px stays transparent); cars unchanged.
     canvas = np.zeros((bh + 8, bw + 8, 4), dtype=np.uint8)
     canvas[0:bh, 0:bw] = body
+    if asset.startswith("prop_street_building_"):
+        if asset in ROOF_OUTLINE_ASSETS:
+            canvas = apply_roof_outline(canvas, bw, bh)
+        canvas = add_building_shadow(canvas, bw, bh)
     return Image.fromarray(canvas, "RGBA")
 
 
@@ -294,24 +406,35 @@ def report(asset, im):
     rgb = arr[:, :, :3]
     alpha = arr[:, :, 3]
     op = alpha > 0
+    is_building = asset.startswith("prop_street_building_")
     shadow = op & (rgb == np.array(PROP_SHADOW, dtype=np.uint8)).all(axis=2)
-    body = op & ~shadow
-    by, bx = np.where(body)
+    side = op & (rgb == np.array(BLD_SHADOW, dtype=np.uint8)).all(axis=2)
+    body = op & ~shadow & ~side
     bw, bh = SPECS[asset][0] if asset in SPECS else (w - 8, h - 8)
-    anchor = bool(bx.min() == 0 and by.min() == 0 and bx.max() == bw - 1 and by.max() == bh - 1)
-    margin_opaque, shadow_px = margin_and_shadow_px(arr, bw, bh)
-    direction = bool(margin_opaque == 0 and shadow_px == 0)
+    body_box = body.copy()
+    body_box[:, max(0, w - 8):] = False
+    body_box[max(0, h - 8):, :] = False
+    by, bx = np.where(body_box)
+    anchor = bool(len(bx) and bx.min() == 0 and by.min() == 0 and bx.max() == bw - 1 and by.max() == bh - 1)
+    if is_building:
+        sh = building_shadow_stats(arr, bw, bh)
+        margin_opaque = sh["margin_opaque"]
+        shadow_px = sh["old_shadow"]
+        direction = bool(sh["ok"])
+    else:
+        margin_opaque, shadow_px = margin_and_shadow_px(arr, bw, bh)
+        direction = bool(margin_opaque == 0 and shadow_px == 0)
     colors = len(set(map(tuple, arr[alpha == 255][:, :3].tolist())))
     binary = set(np.unique(alpha)).issubset({0, 255})
-    body_lum = float(_wcag_lum(rgb[body].astype(np.float64)).mean()) if body.any() else 0.0
-    overlap = len(set(map(tuple, rgb[body].tolist())) & scene_palette())
+    body_lum = float(_wcag_lum(rgb[body_box].astype(np.float64)).mean()) if body_box.any() else 0.0
+    overlap = len(set(map(tuple, rgb[body_box].tolist())) & scene_palette())
     print("%-30s size=%dx%d colors=%2d binary=%d anchor=%d dir=%d lum=%.2f overlap=%d "
           "body_bbox=(%d,%d)-(%d,%d) margin_opaque=%d shadow_px=%d"
           % (asset, w, h, colors, int(binary), int(anchor), int(direction), body_lum, overlap,
              int(bx.min()), int(by.min()), int(bx.max()), int(by.max()),
              margin_opaque, shadow_px))
     ok = bool(anchor and direction and binary and 8 <= colors <= 24 and w == bw + 8 and h == bh + 8)
-    if asset.startswith("prop_street_building_"):
+    if is_building:
         # IT-012 2c: buildings keep their own palette, scene palette overlap is not required.
         ok = bool(ok and 6.0 <= body_lum <= 16.0)
     return ok
@@ -321,7 +444,8 @@ def _body_mask(arr):
     h, w = arr.shape[:2]
     op = arr[:, :, 3] == 255
     shadow = (arr[:, :, :3] == np.array(PROP_SHADOW, dtype=np.uint8)).all(axis=2)
-    body = op & ~shadow
+    side = (arr[:, :, :3] == np.array(BLD_SHADOW, dtype=np.uint8)).all(axis=2)
+    body = op & ~shadow & ~side
     body[:, max(0, w - 8):] = False
     body[max(0, h - 8):, :] = False
     return body
@@ -429,8 +553,35 @@ def build_cars(args):
     return 0
 
 
+def building_shadow_stats(arr, bw, bh):
+    """IT-014 4.4.0 building natural shadow gate helpers (#161d2b, right/down inner 4 px)."""
+    h, w = arr.shape[:2]
+    alpha = arr[:, :, 3]
+    op = alpha > 0
+    xx, yy = np.meshgrid(np.arange(w), np.arange(h))
+    side = ((arr[:, :, :3] == np.array(BLD_SHADOW, dtype=np.uint8)).all(axis=2)) & (alpha == 255)
+    margin = op & ((xx >= bw) | (yy >= bh))
+    margin_opaque = int(margin.sum())
+    side_px = int(side.sum())
+    right_band = int((side & (xx >= bw) & (yy < bh)).sum())
+    bottom_band = int((side & (yy >= bh) & (xx < bw)).sum())
+    lefttop = int((side & ((xx < 4) | (yy < 4))).sum())
+    max_x = int(xx[side].max()) if side_px else -1
+    max_y = int(yy[side].max()) if side_px else -1
+    outer4_opaque = int((op & ((xx >= bw + 4) | (yy >= bh + 4))).sum())
+    body_side = int((side & (xx < bw) & (yy < bh)).sum())
+    old_shadow = int((((arr[:, :, :3] == np.array(PROP_SHADOW, dtype=np.uint8)).all(axis=2)) & (alpha == 255)).sum())
+    ok = bool(margin_opaque > 0 and int((margin & ~side).sum()) == 0
+              and right_band > 0 and bottom_band > 0 and lefttop == 0
+              and max_x == bw + 3 and max_y == bh + 3
+              and outer4_opaque == 0 and body_side == 0 and old_shadow == 0)
+    return dict(ok=ok, margin_opaque=margin_opaque, side_px=side_px, right_band=right_band,
+                bottom_band=bottom_band, lefttop=lefttop, max_x=max_x, max_y=max_y,
+                outer4_opaque=outer4_opaque, body_side=body_side, old_shadow=old_shadow)
+
+
 def building_topdown_stats(asset, im):
-    """IT-012 2c: building top-down symmetry, row width asymmetry, half ratio, lum, invariants."""
+    """IT-012 2c + IT-014 4.4.0: building top-down symmetry, lum, natural shadow, roof outline."""
     arr = np.array(im.convert("RGBA"))
     h, w = arr.shape[:2]
     bw, bh = SPECS[asset][0]
@@ -452,23 +603,45 @@ def building_topdown_stats(asset, im):
     colors = len(set(map(tuple, arr[arr[:, :, 3] == 255][:, :3].tolist())))
     alpha = arr[:, :, 3]
     binary = set(np.unique(alpha)).issubset({0, 255})
-    shadow = (arr[:, :, :3] == np.array(PROP_SHADOW, dtype=np.uint8)).all(axis=2) & (alpha == 255)
-    margin_opaque, shadow_px = margin_and_shadow_px(arr, bw, bh)
-    dir_ok = bool(margin_opaque == 0 and shadow_px == 0)
+    sh = building_shadow_stats(arr, bw, bh)
+    roof_ok = True
+    roof_mean = 0.0
+    roof_dark = 0.0
+    if asset in ROOF_OUTLINE_ASSETS:
+        sub = arr[0:bh, 0:bw]
+        ring = np.zeros((bh, bw), dtype=bool)
+        ring[0, :] = True
+        ring[-1, :] = True
+        ring[:, 0] = True
+        ring[:, -1] = True
+        em = ring & (sub[:, :, 3] == 255) & ~((sub[:, :, :3] == np.array(BLD_SHADOW, dtype=np.uint8)).all(axis=2))
+        el = _wcag_lum(sub[:, :, :3][em].astype(np.float64))
+        roof_mean = float(el.mean()) if el.size else 0.0
+        roof_dark = float((el < ROOF_EDGE_DARK_LUM).mean()) if el.size else 1.0
+        ring_cols, ring_cnt = np.unique(sub[:, :, :3][em], axis=0, return_counts=True)
+        out_col = tuple(int(v) for v in ring_cols[ring_cnt.argmax()]) if len(ring_cols) else None
+        main = body_main_colour(arr, bw, bh)
+        out_lum = float(_wcag_lum(np.array(out_col, dtype=np.float64))) if out_col else 0.0
+        main_lum = float(_wcag_lum(np.array(main, dtype=np.float64)))
+        hue_ok = bool(out_col is not None and _hue_diff(_rgb_hue(out_col), _rgb_hue(main)) <= ROOF_HUE_MAX_DIFF)
+        gain_ok = bool(out_lum >= main_lum + ROOF_LUM_GAIN_MIN)
+        roof_ok = bool(roof_mean >= ROOF_EDGE_LUM_MIN and roof_dark <= ROOF_EDGE_DARK_SHARE_MAX
+                       and hue_ok and gain_ok)
     diag = dict(asset=asset, size=(w, h), bbox=bbox, sym_tb=sym_tb, row_asym=row_asym,
                 top_avg=top_avg, bot_avg=bot_avg, half_dev=half_dev, lum=body_lum,
-                overlap=overlap, colors=colors, binary=binary, dir_ok=dir_ok,
-                margin_opaque=margin_opaque, shadow_px=int(shadow.sum()))
+                overlap=overlap, colors=colors, binary=binary, shadow_ok=sh["ok"],
+                roof_ok=roof_ok, margin_opaque=sh["margin_opaque"], side_px=sh["side_px"],
+                roof_mean=roof_mean, roof_dark=roof_dark)
     ok = bool(w == bw + 8 and h == bh + 8 and bbox == (0, 0, bw - 1, bh - 1)
-              and binary and 8 <= colors <= 24 and margin_opaque == 0 and int(shadow.sum()) == 0
-              and dir_ok
+              and binary and 8 <= colors <= 24 and sh["ok"] and roof_ok
               and sym_tb >= 0.90 and row_asym <= 0.05 and half_dev <= 0.10
               and 6.0 <= body_lum <= 16.0)
     diag["ok"] = ok
     print("bldg   %-30s sym_tb=%.3f row_asym=%.3f half_dev=%.3f lum=%.2f overlap=%d(n/a) "
-          "colors=%d size=%dx%d bbox=%s margin_opaque=%d shadow_px=%d -> %s"
+          "colors=%d size=%dx%d bbox=%s margin_opaque=%d side_px=%d roof_mean=%.2f roof_dark=%.1f%% -> %s"
           % (asset, sym_tb, row_asym, half_dev, body_lum, overlap, colors, w, h,
-             list(bbox), margin_opaque, int(shadow.sum()), "OK" if ok else "FAIL"))
+             list(bbox), sh["margin_opaque"], sh["side_px"], roof_mean, roof_dark * 100.0,
+             "OK" if ok else "FAIL"))
     return diag
 
 
