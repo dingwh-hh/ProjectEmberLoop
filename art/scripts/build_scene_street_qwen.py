@@ -30,16 +30,28 @@ OUT_PATH = ROOT / "client" / "Art" / "Sprites" / "Scenes" / "scene_street_01.png
 LIGHT_RECTS = ((851, 171, 14, 45), (773, 441, 14, 44))
 DOOR_SLOT = (928, 238, 32, 64)
 
-# IT-010 group 2a: brighter / more saturated surface shades (road / sidewalk / wall, dark/base/light)
-# + neon accent share on the brightest surface shade. The three-shade texture field is applied
-# only to flat surface-base pixels; the neon promotion matches light_mask (pixels whose colour
-# equals the texture_field bright shade: road_light / walk_light / wall_light), so all other
-# pixels (fixed geometry, lights, cars) stay byte-identical to the base render.
+# IT-010 group 2a: brighter / more saturated surface shades (road / sidewalk / wall, dark/base/light).
+# IT-012 2a: the IT-010 2.6% random scattered neon dots are replaced by deterministic continuous neon
+# bands (shopfront light tubes + sidewalk signboxes); layout is fixed, every band is a solid block
+# (>= 3 px wide), painted only on flat surface-base pixels so fixed geometry stays byte-identical.
 ROAD_PAL = ("#112136", "#16293f", "#1c3b50")
 WALK_PAL = ("#16293f", "#1c354b", "#23445c")
 WALL_PAL = ("#182b41", "#203850", "#2a5066")
 NEON_ACCENT = "#4fd6de"
-NEON_ACCENT_PCT = 2.6
+SCENE_NEON_MIN_PCT = 2.0
+NEON_CLUSTER_MIN_PX = 3
+# (x0, y0, x1, y1) inclusive rectangles; fixed positions and lengths.
+NEON_BANDS = (
+    # north sidewalk (y 40..67): horizontal light tubes along the shopfront edge
+    (64, 44, 223, 46), (256, 44, 415, 46), (448, 44, 607, 46), (640, 44, 799, 46), (832, 44, 927, 46),
+    # south sidewalk (y 470..498): horizontal light tubes
+    (64, 496, 223, 498), (256, 496, 415, 498), (448, 496, 607, 498), (640, 496, 799, 498),
+    # north sidewalk signboxes (8 px tall)
+    (100, 60, 189, 67), (420, 60, 509, 67),
+    # vertical shopfront light tubes on both sidewalks (fixed 96 px rhythm, off the 32 px grid)
+    *[(x, 42, x + 2, 190) for x in range(60, 893, 96)],
+    *[(x, 466, x + 2, 505) for x in range(60, 893, 96)],
+)
 
 
 def _lum_arr(rgb):
@@ -96,21 +108,128 @@ def build_scene(selection):
     out[is_walk, :3] = walk[is_walk]
     out[is_wall, :3] = wall[is_wall]
 
-    # IT-010 group 2a: promote a deterministic subset of the brightest surface-shade pixels to the
-    # neon accent (max channel >= 200) so the neon share reaches the >= 2.0% threshold.
+    # IT-012 2a: deterministic continuous neon bands (no random scattered dots). Only flat
+    # surface-base pixels are painted; tiny fragments are dropped so no isolated neon cluster
+    # (<= 2 px) can be introduced.
     surface = is_floor | is_walk | is_wall
-    light_mask = surface & (
-        (out[:, :, :3] == road_light).all(axis=2)
-        | (out[:, :, :3] == walk_light).all(axis=2)
-        | (out[:, :, :3] == wall_light).all(axis=2))
-    idx = np.flatnonzero(light_mask.ravel())
-    need = int(round(NEON_ACCENT_PCT / 100.0 * int(surface.sum())))
-    if idx.size > 0 and need > 0:
-        step = max(1, idx.size // need)
-        pick = idx[::step][:need]
-        flat = out.reshape(-1, 4)
-        flat[pick, 0:3] = np.array(base.rgb(NEON_ACCENT), dtype=np.uint8)
+    paint = np.zeros((540, 960), dtype=bool)
+    for x0, y0, x1, y1 in NEON_BANDS:
+        paint[y0:y1 + 1, x0:x1 + 1] = True
+    paint &= surface
+    paint = _drop_small_clusters(paint, NEON_CLUSTER_MIN_PX + 3)
+    # guards against 2 px spurs left where a band touches a non-surface pixel: drop any painted
+    # pixel that ends up in a neon cluster of <= 2 px under 4- or 8-neighbour connectivity
+    base_neon = _neon_mask(base_arr)
+    while True:
+        neon_now = base_neon | paint
+        bad = (_small_cluster_px(neon_now, 2, True)
+               | _small_cluster_px(neon_now, 2, False)) & paint
+        if not bad.any():
+            break
+        paint &= ~bad
+    out[paint, 0:3] = np.array(base.rgb(NEON_ACCENT), dtype=np.uint8)
     return base_arr, out
+
+
+def _neon_mask(arr):
+    return arr[:, :, :3].max(axis=2) >= 200
+
+
+def _drop_small_clusters(mask, min_px):
+    """Drop 8-connected components smaller than min_px (returns a new boolean mask)."""
+    kept = mask.copy()
+    h, w = mask.shape
+    seen = np.zeros_like(mask)
+    ys, xs = np.nonzero(mask)
+    for sy, sx in zip(ys.tolist(), xs.tolist()):
+        if seen[sy, sx]:
+            continue
+        comp = [(sy, sx)]
+        seen[sy, sx] = True
+        head = 0
+        while head < len(comp):
+            cy, cx = comp[head]
+            head += 1
+            for dy in (-1, 0, 1):
+                ny = cy + dy
+                if ny < 0 or ny >= h:
+                    continue
+                for dx in (-1, 0, 1):
+                    nx = cx + dx
+                    if nx < 0 or nx >= w or seen[ny, nx] or not mask[ny, nx]:
+                        continue
+                    seen[ny, nx] = True
+                    comp.append((ny, nx))
+        if len(comp) < min_px:
+            for cy, cx in comp:
+                kept[cy, cx] = False
+    return kept
+
+
+def _small_cluster_px(mask, max_px, diag):
+    """Boolean mask of pixels sitting in connected components of size <= max_px."""
+    out = np.zeros_like(mask)
+    h, w = mask.shape
+    seen = np.zeros_like(mask)
+    offsets = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
+    if not diag:
+        offsets = [(-1, 0), (0, -1), (0, 1), (1, 0)]
+    ys, xs = np.nonzero(mask)
+    for sy, sx in zip(ys.tolist(), xs.tolist()):
+        if seen[sy, sx]:
+            continue
+        comp = [(sy, sx)]
+        seen[sy, sx] = True
+        head = 0
+        while head < len(comp):
+            cy, cx = comp[head]
+            head += 1
+            for dy, dx in offsets:
+                ny, nx = cy + dy, cx + dx
+                if ny < 0 or ny >= h or nx < 0 or nx >= w:
+                    continue
+                if seen[ny, nx] or not mask[ny, nx]:
+                    continue
+                seen[ny, nx] = True
+                comp.append((ny, nx))
+        if len(comp) <= max_px:
+            for cy, cx in comp:
+                out[cy, cx] = True
+    return out
+
+
+def neon_cluster_stats(arr):
+    """Return (neon_pct, small_cluster_count, cluster_count) using the 8-neighbour neon definition."""
+    neon = _neon_mask(arr)
+    pct = 100.0 * float(neon.sum()) / float(neon.size)
+    h, w = neon.shape
+    seen = np.zeros_like(neon)
+    ys, xs = np.nonzero(neon)
+    clusters = 0
+    small = 0
+    for sy, sx in zip(ys.tolist(), xs.tolist()):
+        if seen[sy, sx]:
+            continue
+        size = 1
+        seen[sy, sx] = True
+        stack = [(sy, sx)]
+        while stack:
+            cy, cx = stack.pop()
+            for dy in (-1, 0, 1):
+                ny = cy + dy
+                if ny < 0 or ny >= h:
+                    continue
+                for dx in (-1, 0, 1):
+                    nx = cx + dx
+                    if nx < 0 or nx >= w or seen[ny, nx] or not neon[ny, nx]:
+                        continue
+                    seen[ny, nx] = True
+                    size += 1
+                    stack.append((ny, nx))
+        clusters += 1
+        if size <= 2:
+            small += 1
+    return pct, small, clusters
 
 
 def verify(base_arr, out_arr):
@@ -161,6 +280,11 @@ def verify(base_arr, out_arr):
             residue += 1
     print("residue_colours= %d" % residue)
     ok = ok and residue == 0
+
+    neon_pct, small_clusters, clusters = neon_cluster_stats(out_arr)
+    print("scene_neon_pct= %.2f(>=%.1f) neon_clusters=%d small_clusters_le2px=%d"
+          % (neon_pct, SCENE_NEON_MIN_PCT, clusters, small_clusters))
+    ok = ok and neon_pct >= SCENE_NEON_MIN_PCT and small_clusters == 0
     return ok
 
 

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""IT-008: read-only sprite colour-count acceptance check (art/ART.md §4.3 / §6.2).
+"""IT-008: read-only sprite colour-count acceptance check (art/ART.md 4.2.1 §4.3 / §6.2).
 
 Consolidated from .cache/evidence/IT-002/color_check.py (one-off evidence script):
 - paths are anchored at the repository root (no cwd dependency);
@@ -49,7 +49,7 @@ def collect():
 
 
 def main():
-    print("art/scripts/check_art_colors.py - art/ART.md 4.1.0 sec 4.3 sprite colour-count check")
+    print("art/scripts/check_art_colors.py - art/ART.md 4.2.1 sec 4.3 sprite colour-count check")
     print("targets: Player/Enemies/Boss %d-%d colors; Doors + weapon_*_hand %d-%d colors (opaque only)"
           % (FRAME_RANGE[0], FRAME_RANGE[1], DOOR_RANGE[0], DOOR_RANGE[1]))
 

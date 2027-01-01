@@ -12,12 +12,20 @@ Usage:
     python art/scripts/build_props_street_qwen.py --inspect <raw.png> --asset prop_street_building_01
     python art/scripts/build_props_street_qwen.py --cars --selection <cars_selection.json>
     python art/scripts/build_props_street_qwen.py --cars --car-raw prop_street_car_01=<raw.png> ...
+    python art/scripts/build_props_street_qwen.py --buildings --selection <buildings_selection.json>
+    python art/scripts/build_props_street_qwen.py --buildings --building-raw prop_street_building_01=<raw.png> ...
 
 The --cars channel builds the 12 top-down car props (right + mirrored _left) and asserts the
 IT-010 group 6 metrics (sym_tb >= 0.90, row_asym <= 0.05, half-region width ratio deviation
 <= 0.10, body 64x32 on 72x40 canvas, shadow #10151d bottom-right, mirror IoU 1.000, body
 luminance in [6.0, 16.0], scene palette overlap >= 5); it exits non-zero and writes nothing
 when any assertion fails.
+
+The --buildings channel (IT-012 2c) builds the 6 top-down building props with the scene palette
+alignment disabled (buildings keep their own palette, no 5-colour mapping) and asserts the
+top-down metrics (sym_tb >= 0.90, row_asym <= 0.05, half_dev <= 0.10, body bbox == canvas minus
+the 8 px shadow margin, shadow #10151d bottom-right, body luminance in [6.0, 16.0], 8-24
+colours); it exits non-zero and writes nothing when any assertion fails.
 """
 import argparse
 import json
@@ -43,6 +51,7 @@ SHARED_SCENE_COLOURS = ("#112136", "#16293f", "#1c354b", "#1c3b50", "#2e394e")
 CAR_ASSETS = tuple("prop_street_car_%02d" % i for i in range(1, 7))
 CAR_BODY = (64, 32)
 CAR_CANVAS = (72, 40)
+BUILDING_ASSETS = tuple("prop_street_building_%02d" % i for i in range(1, 7))
 
 
 def _wcag_lum(rgb):
@@ -214,7 +223,7 @@ def strip_body_shadow_color(arr):
     return arr
 
 
-def build_body(raw_path, body_size):
+def build_body(raw_path, body_size, align_scene=True):
     bw, bh = body_size
     arr = np.array(Image.open(raw_path).convert("RGBA"))
     arr = flood_remove_white(arr, 228)
@@ -249,14 +258,19 @@ def build_body(raw_path, body_size):
     arr = strip_body_shadow_color(arr)
     arr = ensure_min_colors(arr, 8)
     arr = ap.binary_alpha(Image.fromarray(arr, "RGBA"))
-    arr = np.array(align_scene_palette(np.array(arr)))
+    arr = np.array(arr)
+    if align_scene:
+        arr = np.array(align_scene_palette(np.array(arr)))
     return arr
 
 
-def build_prop(asset, raw_path):
+def build_prop(asset, raw_path, align_scene=None):
     body_size, offset = SPECS[asset]
     bw, bh = body_size
-    body = build_body(raw_path, body_size)
+    if align_scene is None:
+        # IT-012 2c: buildings keep their own palette (no 5-colour scene mapping); cars keep it.
+        align_scene = not asset.startswith("prop_street_building_")
+    body = build_body(raw_path, body_size, align_scene=align_scene)
     canvas = np.zeros((bh + 8, bw + 8, 4), dtype=np.uint8)
     canvas[0:bh, 0:bw] = body
     im = ap.overlay_prop_shadow(Image.fromarray(canvas, "RGBA"), offset=offset)
@@ -288,7 +302,8 @@ def report(asset, im):
              int(sx.min()), int(sy.min()), int(sx.max()), int(sy.max())))
     ok = bool(anchor and direction and binary and 8 <= colors <= 24 and w == bw + 8 and h == bh + 8)
     if asset.startswith("prop_street_building_"):
-        ok = bool(ok and 6.0 <= body_lum <= 16.0 and overlap >= 5)
+        # IT-012 2c: buildings keep their own palette, scene palette overlap is not required.
+        ok = bool(ok and 6.0 <= body_lum <= 16.0)
     return ok
 
 
@@ -402,6 +417,92 @@ def build_cars(args):
     return 0
 
 
+def building_topdown_stats(asset, im):
+    """IT-012 2c: building top-down symmetry, row width asymmetry, half ratio, lum, invariants."""
+    arr = np.array(im.convert("RGBA"))
+    h, w = arr.shape[:2]
+    bw, bh = SPECS[asset][0]
+    body = _body_mask(arr)
+    ys, xs = np.where(body)
+    if len(xs) == 0:
+        return dict(ok=False, asset=asset, reason="empty body")
+    bbox = (int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max()))
+    m = body[bbox[1]:bbox[3] + 1, bbox[0]:bbox[2] + 1]
+    mh, mw = m.shape
+    rows = m.sum(axis=1) / float(mw)
+    sym_tb = _iou(m, m[::-1, :])
+    row_asym = float(np.abs(rows - rows[::-1]).mean())
+    top_avg = float(rows[: mh // 2].mean())
+    bot_avg = float(rows[mh // 2:].mean())
+    half_dev = abs(top_avg / bot_avg - 1.0) if bot_avg > 0 else 99.0
+    body_lum = float(_wcag_lum(arr[:, :, :3][body].astype(np.float64)).mean())
+    overlap = len(set(map(tuple, arr[:, :, :3][body].tolist())) & scene_palette())
+    colors = len(set(map(tuple, arr[arr[:, :, 3] == 255][:, :3].tolist())))
+    alpha = arr[:, :, 3]
+    binary = set(np.unique(alpha)).issubset({0, 255})
+    shadow = (arr[:, :, :3] == np.array(PROP_SHADOW, dtype=np.uint8)).all(axis=2) & (alpha == 255)
+    sy, sx = np.where(shadow)
+    dir_ok = bool(len(sx) > 0 and sx.mean() > xs.mean() and sy.mean() > ys.mean()
+                  and sx.max() > xs.max() and sy.max() > ys.max())
+    diag = dict(asset=asset, size=(w, h), bbox=bbox, sym_tb=sym_tb, row_asym=row_asym,
+                top_avg=top_avg, bot_avg=bot_avg, half_dev=half_dev, lum=body_lum,
+                overlap=overlap, colors=colors, binary=binary, dir_ok=dir_ok,
+                shadow_px=int(shadow.sum()))
+    ok = bool(w == bw + 8 and h == bh + 8 and bbox == (0, 0, bw - 1, bh - 1)
+              and binary and 8 <= colors <= 24 and int(shadow.sum()) > 0 and dir_ok
+              and sym_tb >= 0.90 and row_asym <= 0.05 and half_dev <= 0.10
+              and 6.0 <= body_lum <= 16.0)
+    diag["ok"] = ok
+    print("bldg   %-30s sym_tb=%.3f row_asym=%.3f half_dev=%.3f lum=%.2f overlap=%d(n/a) "
+          "colors=%d size=%dx%d bbox=%s -> %s"
+          % (asset, sym_tb, row_asym, half_dev, body_lum, overlap, colors, w, h,
+             list(bbox), "OK" if ok else "FAIL"))
+    return diag
+
+
+def build_buildings(args):
+    """IT-012 2c: top-down building channel (original palette, no scene palette mapping)."""
+    items = {}
+    if args.selection:
+        raw_sel = json.loads(Path(args.selection).read_text(encoding="utf-8"))
+        if not isinstance(raw_sel, list):
+            print("building selection must be a JSON list of {asset, raw}")
+            return 2
+        for item in raw_sel:
+            asset = item.get("asset", "")
+            if asset.startswith("prop_street_building_"):
+                items[asset] = item.get("raw", "")
+    for spec in args.building_raw:
+        if "=" not in spec:
+            print("bad --building-raw (expect ASSET=RAW): %r" % spec)
+            return 2
+        asset, raw = spec.split("=", 1)
+        items[asset.strip()] = raw.strip()
+    if set(items) != set(BUILDING_ASSETS):
+        print("building assets mismatch: need %s got %s" % (list(BUILDING_ASSETS), sorted(items)))
+        return 2
+    for asset in BUILDING_ASSETS:
+        if not items[asset] or not Path(items[asset]).exists():
+            print("missing raw for %s: %r" % (asset, items[asset]))
+            return 2
+    out_dir = Path(args.out_dir)
+    built = []
+    all_ok = True
+    for asset in BUILDING_ASSETS:
+        im = build_prop(asset, items[asset])
+        d = building_topdown_stats(asset, im)
+        all_ok = all_ok and bool(d.get("ok"))
+        built.append((asset, im))
+    print("building_topdown_ok= %d" % (6 if all_ok else 0))
+    if not all_ok:
+        return 1
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for asset, im in built:
+        im.save(out_dir / (asset + ".png"), format="PNG", optimize=False)
+    print("buildings_written= 6")
+    return 0
+
+
 def main():
     ap_ = argparse.ArgumentParser()
     ap_.add_argument("--selection", help="JSON list of {asset, raw}")
@@ -412,6 +513,10 @@ def main():
                      help="build the 12 top-down car props from --selection (car entries) or --car-raw list")
     ap_.add_argument("--car-raw", action="append", default=[], metavar="ASSET=RAW",
                      help="car raw entry for --cars (repeatable, e.g. prop_street_car_01=raw.png)")
+    ap_.add_argument("--buildings", action="store_true",
+                     help="build the 6 top-down building props from --selection (building entries) or --building-raw list")
+    ap_.add_argument("--building-raw", action="append", default=[], metavar="ASSET=RAW",
+                     help="building raw entry for --buildings (repeatable, e.g. prop_street_building_01=raw.png)")
     args = ap_.parse_args()
     if args.inspect:
         asset = args.asset or "prop_street_building_01"
@@ -420,8 +525,10 @@ def main():
         return 0
     if args.cars:
         return build_cars(args)
+    if args.buildings:
+        return build_buildings(args)
     if not args.selection:
-        print("--selection is required (or use --inspect / --cars)")
+        print("--selection is required (or use --inspect / --cars / --buildings)")
         return 2
     sel = json.loads(Path(args.selection).read_text(encoding="utf-8"))
     out_dir = Path(args.out_dir)

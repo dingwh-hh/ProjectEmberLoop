@@ -92,6 +92,7 @@ const UI_FONT_PATH := "res://Fonts/fusion-pixel-12px-proportional-zh_hans.ttf"
 # UI palette (docs/design/roguelike-assets.md 1.1.0 §9.3.1): plan-1 ten-colour palette (hard-edged, no
 # gradients / translucency; every text and widget draw call uses these colours, the 12 ui_* textures too).
 const UI_COLOR_BG := Color8(10, 14, 20)        # #0a0e14 deepest background / empty slots / chips
+const UI_COLOR_FACE := Color8(29, 40, 54)      # #1d2836 icon frame face (same tone as ui_choice_card / ui_shop_row face)
 const UI_COLOR_LINE := Color8(36, 49, 63)      # #24313f hairlines / separators / dots / brackets
 const UI_COLOR_ACCENT := Color8(79, 214, 222)  # #4fd6de main accent / equipped outline / diamond
 const UI_COLOR_SUB := Color8(125, 149, 168)    # #7d95a8 secondary text / keycap outline / brackets
@@ -1316,16 +1317,16 @@ func _draw_price_chip(font: Font, rect: Rect2, text: String, show_coin: bool) ->
 		_draw_coin(Vector2(rect.position.x + 8.0, rect.position.y + rect.size.y * 0.5 - 4.0))
 	_draw_right_text(font, rect.position.x + rect.size.x - 9.0, rect.position.y + rect.size.y - 8.0, text, 16, UI_COLOR_WARM)
 
-# Choice card skill icon frame: deep bg + 1 px line + inset-4 line + inset-4 corner brackets (#7d95a8, length 6).
+# Choice card skill icon frame: face #1d2836 + 1 px line + inset-4 line + inset-4 corner brackets (#7d95a8, length 6).
 func _draw_icon_frame(rect: Rect2) -> void:
-	draw_rect(rect, UI_COLOR_BG)
+	draw_rect(rect, UI_COLOR_FACE)
 	_draw_box_stroke(rect, UI_COLOR_LINE)
 	_draw_box_stroke(rect.grow(-4.0), UI_COLOR_LINE)
 	_draw_corner_brackets(rect, 4.0, 6.0, UI_COLOR_SUB)
 
-# Shop product icon frame: deep bg + 1 px line + inset-2 corner brackets (#7d95a8, length 4).
+# Shop product icon frame: face #1d2836 + 1 px line + inset-2 corner brackets (#7d95a8, length 4).
 func _draw_weapon_icon_frame(rect: Rect2) -> void:
-	draw_rect(rect, UI_COLOR_BG)
+	draw_rect(rect, UI_COLOR_FACE)
 	_draw_box_stroke(rect, UI_COLOR_LINE)
 	_draw_corner_brackets(rect, 2.0, 4.0, UI_COLOR_SUB)
 

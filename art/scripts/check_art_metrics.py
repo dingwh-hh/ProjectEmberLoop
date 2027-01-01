@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""IT-003 S4-A / S6 rework A / IT-010 S4-D: read-only scene tile + actor luminance check (art/ART.md 4.1.0 §4.3 / §4.4).
+"""IT-003 S4-A / S6 rework A / IT-010 S4-D: read-only scene tile + actor luminance check (art/ART.md 4.2.1 §4.3 / §4.4).
 
 Run from the repo root:
     python art/scripts/check_art_metrics.py     -> exit 0 = all targets met, exit 1 = failed
@@ -8,7 +8,7 @@ Metric (art/ART.md §4.3, fixed): mean of WCAG relative luminance x255 over opaq
     L = 255 * (0.2126*R_lin + 0.7152*G_lin + 0.0722*B_lin), sRGB linearised (IEC 61966-2-1).
 Neon pixel = opaque pixel with max(R, G, B) >= 200.
 
-Targets (art/ART.md 4.1.0 §4.3 / §4.4; subway tiles only — the 5 street tiles were deprecated in 3.3.0):
+Targets (art/ART.md 4.2.1 §4.3 / §4.4; subway tiles only — the 5 street tiles were deprecated in 3.3.0):
   floor : 32x32 RGBA, binary alpha, 100% opaque, colors 8-24, seamless wrap (col 31 == col 0,
           row 31 == row 0), darkest layer (mean < every wall mean), neon <= 20%;
   wall  : 32x32 RGBA, binary alpha, 100% opaque, colors 8-24, seamless wrap,
@@ -267,7 +267,7 @@ def check_noise_and_dark_base():
 
 
 def main():
-    print("art/scripts/check_art_metrics.py - art/ART.md 4.1.0 sec 4.3/4.4 scene brightness + actor luminance check")
+    print("art/scripts/check_art_metrics.py - art/ART.md 4.2.1 sec 4.3/4.4 scene brightness + actor luminance check")
     print("metric: WCAG relative luminance x255 mean over opaque pixels; neon = max channel >= %d" % NEON_CHANNEL)
 
     print("-- floor (32x32 RGBA, 100%% opaque, colors 8-24, seamless, mean < every wall mean, neon <= %.1f%%) --"

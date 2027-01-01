@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """IT-009/IT-010 read-only art checks for rules that had no automated gate yet.
 
-Covers (art/ART.md 4.1.0 §2.3 / §2.5 / §2.6 / §3.1 / §4.3 / §4.4;
+Covers (art/ART.md 4.2.1 §2.3 / §2.5 / §2.6 / §3.1 / §4.3 / §4.4;
 docs/design/roguelike-assets.md §8 / §9 / §12.2):
   IT-009 S4-A gates:
     1. UI corner chamfer -> corner_ok= 12 (9 frame assets 4 corners 1 px transparent,
@@ -25,6 +25,10 @@ docs/design/roguelike-assets.md §8 / §9 / §12.2):
     5. Group 5: anim_total fixed at 408 (48/216/144), merchant/prop/tile colours 8-24.
     6. Group 6: car top-down 6a (sym_tb / row_asym / half_dev) and 6c invariants
        (canvas/bbox/shadow/mirror IoU/lum/overlap).
+  IT-012 S4-A gates (art/ART.md 4.2.1 §4.4):
+    1. Group 2a: scene_neon_cluster_ok (street scene isolated neon clusters <= 2 px = 0).
+    2. Group 2b: door SAME_MIN 0.840 (street / subway).
+    3. Group 2c: prop_overlap_ok counts the 12 cars only (buildings keep their own palette).
 
 Run from the repo root (or anywhere; paths anchor at the repo root):
     python art/scripts/art_checks.py     -> exit 0 = all pass, exit 1 = failures
@@ -33,6 +37,7 @@ Read-only: never writes any file.
 """
 import glob
 import sys
+from collections import deque
 from pathlib import Path
 
 import numpy as np
@@ -88,7 +93,7 @@ DOOR_THEMES = ("street", "subway")
 DOOR_RED = np.array([0xFF, 0x3B, 0x5C], dtype=np.uint8)
 DOOR_GREEN = np.array([0x39, 0xFF, 0x88], dtype=np.uint8)
 DOOR_IDENTICAL_MIN = 0.80
-DOOR_SAME_MIN = {"street": 0.873, "subway": 0.887}
+DOOR_SAME_MIN = {"street": 0.840, "subway": 0.840}
 DOOR_LUM_MIN = {"street": 20.0, "subway": 25.0}
 DOOR_STATUS_MIN_PCT = 5.0
 DOOR_NOISE_MAX_PCT = 5.0
@@ -124,7 +129,8 @@ for _i in range(1, 7):
     PROP_SIZES["prop_street_car_%02d_left.png" % _i] = (72, 40)
 PROP_MARGIN = 8
 PROP_LUM_RANGE = (6.0, 16.0)
-PROP_OVERLAP_MIN = 5
+PROP_OVERLAP_MIN = 5  # IT-012 2c: applies to cars only (buildings keep their own palette)
+PROP_OVERLAP_COUNT = 12  # 6 cars right + 6 cars _left
 PROP_COLOR_RANGE = (8, 24)
 
 # --- tiles ------------------------------------------------------------------
@@ -179,6 +185,7 @@ SCENE_LUM_MIN = 12.0
 SCENE_SAT_MIN = 0.50
 SCENE_NEON_MIN_PCT = 2.0
 SCENE_GRID_RATIO_MAX = 1.5
+SCENE_NEON_CLUSTER_MAX_PX = 2  # IT-012 2a: isolated neon clusters <= 2 px allowed count = 0
 ICON_LUM_RANGE = (40.0, 90.0)
 ICON_NEON_RANGE = (10.0, 40.0)
 ICON_SAFE_MARGIN = 2
@@ -610,6 +617,44 @@ def scene_metrics():
     }
 
 
+def neon_cluster_sizes(mask):
+    """8-connected component sizes of a boolean mask, largest first (same rule as check_art_metrics.py)."""
+    h, w = mask.shape
+    seen = np.zeros_like(mask, dtype=bool)
+    out = []
+    for y, x in np.argwhere(mask):
+        y = int(y)
+        x = int(x)
+        if seen[y, x]:
+            continue
+        q = deque([(y, x)])
+        seen[y, x] = True
+        size = 0
+        while q:
+            cy, cx = q.popleft()
+            size += 1
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    ny, nx = cy + dy, cx + dx
+                    if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not seen[ny, nx]:
+                        seen[ny, nx] = True
+                        q.append((ny, nx))
+        out.append(size)
+    return sorted(out, reverse=True)
+
+
+def scene_neon_cluster_metrics():
+    """IT-012 2a: 8-connected clusters of neon pixels (max channel >= 200) on the street scene."""
+    if not SCENE_FILE.exists():
+        return None
+    arr, _ = load_rgba(SCENE_FILE)
+    op = arr[:, :, 3] >= 128
+    mask = (arr[:, :, :3].max(axis=2) >= 200) & op
+    clusters = neon_cluster_sizes(mask)
+    isolated = sum(1 for s in clusters if s <= SCENE_NEON_CLUSTER_MAX_PX)
+    return {"neon_px": int(mask.sum()), "clusters": len(clusters), "isolated": isolated}
+
+
 # --- props ------------------------------------------------------------------
 def prop_body_mask(arr):
     h, w = arr.shape[:2]
@@ -683,16 +728,17 @@ def check_props():
             overlap = 0
         colors = len(color_set(arr))
         lum_pass = PROP_LUM_RANGE[0] <= body_lum <= PROP_LUM_RANGE[1]
+        is_building = name.startswith("prop_street_building_")
         if lum_pass:
             lum_ok += 1
-        if overlap >= PROP_OVERLAP_MIN:
+        if (not is_building) and overlap >= PROP_OVERLAP_MIN:
             overlap_ok += 1
         if PROP_COLOR_RANGE[0] <= colors <= PROP_COLOR_RANGE[1]:
             colors_ok += 1
-        print("prop   %-30s anchor=%d dir=%d bbox=%s lum=%.2f overlap=%d colors=%d  %s"
+        print("prop   %-30s anchor=%d dir=%d bbox=%s lum=%.2f overlap=%d%s colors=%d  %s"
               % (name, int(bbox_exact), int(direction),
                  "OK" if bbox_exact else "BAD%s!=%s" % (actual_bbox, exp_bbox),
-                 body_lum, overlap, colors, detail))
+                 body_lum, overlap, "(n/a)" if is_building else "", colors, detail))
     return anchor_ok, dir_ok, lum_ok, overlap_ok, bbox_ok, colors_ok
 
 
@@ -1053,7 +1099,7 @@ def check_anim_counts():
 
 
 def main():
-    print("art/scripts/art_checks.py - IT-009/IT-010 extra art gates (ART.md 4.1.0)")
+    print("art/scripts/art_checks.py - IT-009/IT-010 extra art gates (ART.md 4.2.1)")
     print("-- UI corner chamfer (9 frames: 4 corners transparent 1 px each, total 4 transparent; 3 fills: all opaque) --")
     corner_ok = 0
     for name in UI_FRAMES:
@@ -1117,6 +1163,19 @@ def main():
     print("scene_neon_ok= %d" % int(scene_neon_ok))
     print("scene_grid_ok= %d" % int(scene_grid_ok))
 
+    print("-- IT-012 2a: street scene isolated neon clusters (8-connected, <= %d px must be 0) --"
+          % SCENE_NEON_CLUSTER_MAX_PX)
+    snc = scene_neon_cluster_metrics()
+    if snc is None:
+        scene_neon_cluster_ok = False
+        print("scene_cluster MISSING -> FAIL")
+    else:
+        scene_neon_cluster_ok = snc["isolated"] == 0
+        print("scene_cluster neon_px=%d clusters=%d isolated<=%dpx=%d(==0) -> %s"
+              % (snc["neon_px"], snc["clusters"], SCENE_NEON_CLUSTER_MAX_PX,
+                 snc["isolated"], "OK" if scene_neon_cluster_ok else "FAIL"))
+    print("scene_neon_cluster_ok= %d" % int(scene_neon_cluster_ok))
+
     print("-- street props (body top-left exact bbox, shadow #10151d bottom-right) + IT-010 2c --")
     anchor_ok, dir_ok, prop_lum_ok, prop_overlap_ok, prop_bbox_ok, prop_colors_ok = check_props()
     print("prop_anchor_ok= %d" % anchor_ok)
@@ -1158,11 +1217,11 @@ def main():
                      and ui_face_ok == 2 and corner_ok == 12)
     door_metrics_ok = (door_lum_ok == 4 and door_status_ok == 4 and door_noise_ok == 4
                        and door_accent_ok == 4)
-    prop_metrics_ok = (prop_lum_ok == 18 and prop_overlap_ok == 18 and prop_bbox_ok == 18
+    prop_metrics_ok = (prop_lum_ok == 18 and prop_overlap_ok == PROP_OVERLAP_COUNT and prop_bbox_ok == 18
                        and prop_colors_ok == 18)
     tile_metrics_ok = (tile_noise_ok == 5 and tile_colors_ok == 5)
-    scene_metrics_ok = (scene_lum_ok and scene_sat_ok and scene_neon_ok and scene_grid_ok
-                        and scene_ok)
+    scene_metrics_ok = (scene_lum_ok and scene_sat_ok and scene_neon_ok and scene_neon_cluster_ok
+                        and scene_grid_ok and scene_ok)
     group1_ok = bool(char_lum_ok and lum_hierarchy_ok)
     group2_ok = bool(scene_metrics_ok and door_metrics_ok and prop_metrics_ok and tile_metrics_ok)
     group3_ok = bool(orient_xor_ok and orient_mirror_ok == 6 and centroid_ok == 6
@@ -1190,7 +1249,7 @@ def main():
     all_ok = bool(
         corner_ok == 12 and door_ok == 4
         and anim_ok == anim_total and merchant_ok == 4 and pivot_ok == anim_total + 4
-        and scene_ok and anchor_ok == 18 and dir_ok == 18
+        and scene_ok and scene_neon_cluster_ok and anchor_ok == 18 and dir_ok == 18
         and group1_ok and group2_ok and group3_ok and group4_ok and group6_ok
         and anim_count_ok and merchant_colors_ok == 4
     )

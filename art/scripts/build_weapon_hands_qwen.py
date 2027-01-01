@@ -126,11 +126,13 @@ def build_one(name, raw_path):
 
 
 def _build_smg():
-    """IT-011 4c: procedural rebuild of the smg hand sprite (dense dark body + cyan barrel accents).
+    """IT-012 4c: procedural rebuild of the smg hand sprite (chunkier body + mag + barrel + glow rim).
 
-    Dense body block x 2..13, y 3..11 with the two left corners rounded, alternating #0b0b1a /
-    #1b1440, short cyan highlight strip on row 4, then the fixed grip block / muzzle / bridge
-    kept at their exact colours.
+    Dense receiver block (x 1..11, y 4..8), rear sight rail (y 3), thicker barrel stub reaching the
+    fixed muzzle bridge (x 12..13), a 4-wide box magazine hanging under the receiver (x 7..10,
+    y 9..14) and the fixed grip block x 4..5 y 8..11. Colours come from the shared 9-colour hand
+    palette; a 1 px main glow outline (#00f0ff) + 1 px halo (#0090a8) are added on the top edge,
+    matching the pistol / shotgun outline style.
     """
     a = np.zeros((SIZE, SIZE, 4), dtype=np.uint8)
 
@@ -138,23 +140,48 @@ def _build_smg():
         a[y, x, 0:3] = c
         a[y, x, 3] = 255
 
-    for y in range(3, 12):
-        for x in range(2, 14):
-            if (x, y) in ((2, 3), (2, 11)):
-                continue
+    # body silhouette: per-row inclusive x ranges (K/P checker fill)
+    rows = {
+        3: (6, 10),
+        4: (1, 11),
+        5: (1, 11),
+        6: (1, 12),
+        7: (1, 13),
+        8: (1, 12),
+        9: (7, 10),
+        10: (7, 10),
+        11: (7, 10),
+        12: (7, 10),
+        13: (7, 10),
+        14: (8, 10),
+    }
+    for y, (x0, x1) in rows.items():
+        for x in range(x0, x1 + 1):
             put(x, y, K if (x + y) % 2 == 0 else P)
-    for x, y, c in ((6, 4, L), (7, 4, O), (8, 4, C), (9, 4, h)):
+    # top rail highlight (cold white + cyan midtones)
+    for x, y, c in ((7, 3, h), (8, 3, L), (9, 3, h), (4, 4, h), (5, 4, h)):
         put(x, y, c)
+    # fixed grip block x 4..5, y 8..11 (centre (5, 10))
     gy0, gy1 = GRIP_ROWS["smg"]
     for y in range(gy0, gy1 + 1):
         put(4, y, P)
         put(5, y, M if y == gy0 else m)
+    # fixed muzzle end (14, 8) + short bridge back to the thicker barrel
     put(MUZZLE[0], MUZZLE[1], O)
     put(MUZZLE[0], MUZZLE[1] - 1, C)
     put(MUZZLE[0], MUZZLE[1] + 1, h)
     put(MUZZLE[0] - 1, MUZZLE[1], O)
     put(MUZZLE[0] - 1, MUZZLE[1] - 1, C)
     put(MUZZLE[0] - 1, MUZZLE[1] + 1, h)
+    # 1 px main glow outline + 1 px halo on the top edge
+    put(10, 3, O)
+    put(10, 2, o)
+    put(11, 3, o)
+    # 1 px safe border transparent
+    a[0, :, 3] = 0
+    a[SIZE - 1, :, 3] = 0
+    a[:, 0, 3] = 0
+    a[:, SIZE - 1, 3] = 0
     return a
 
 

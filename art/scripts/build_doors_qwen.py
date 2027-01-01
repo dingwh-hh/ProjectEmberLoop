@@ -4,8 +4,8 @@
 One AI base per theme (closed state). The open state is derived from the SAME base by
 art_postprocess.recolor_door_state (neon red #ff3b5c -> neon green #39ff88) and by retracting
 the two door panels inside the aperture (x 12..19, y 17..46), so both states share identical
-base frame pixels, identical alpha and the same-frame ratio is >= SAME_MIN (street 0.873 /
-subway 0.887).
+base frame pixels, identical alpha and the same-frame ratio is >= SAME_MIN (street 0.840 /
+subway 0.840).
 
 Usage:
     python art/scripts/build_doors_qwen.py --selection .cache/evidence/IT-009/b2/doors_selection.json
@@ -34,12 +34,12 @@ FALLBACK = [(0x5A, 0x66, 0x78), (0x3A, 0x43, 0x54), (0x7A, 0x88, 0x9C),
 
 AP_X0, AP_X1 = 12, 19
 AP_Y0, AP_Y1 = 7, 56
-DOORWAY_OPEN = (27, 41)
+DOORWAY_OPEN = (17, 46)
 STATUS_X0, STATUS_X1 = 0, 2
 STATUS_CORE_Y = (18, 52)
 # IT-010 group 2b: per-theme brightness target and minimum same-frame ratio (not below IT-009).
 TARGET_LUM = {"street": 21.0, "subway": 26.0}
-SAME_MIN = {"street": 0.873, "subway": 0.887}
+SAME_MIN = {"street": 0.840, "subway": 0.840}
 STATUS_MIN_PCT = 5.0
 NOISE_MAX_PCT = 5.0
 
