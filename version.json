@@ -2,15 +2,15 @@
   "schema_version": 1,
   "project": "ProjectEmberLoop",
   "branch": "main",
-  "iteration_id": "IT-012",
-  "internal_version": "v0.1.0-dev.12",
-  "next_iteration_id": "IT-013",
+  "iteration_id": "IT-013",
+  "internal_version": "v0.1.0-dev.13",
+  "next_iteration_id": "IT-014",
   "release_version": null,
   "last_released_internal_version": null,
   "rules_version": 4,
   "protocol_version": "0.1.0",
   "stage": "idle",
-  "handoff": "docs/handoff/IT-012-review-followup.md",
-  "updated_at": "2027-01-01T22:10:00+08:00",
-  "next_action": "IT-012 收口完成（v0.1.0-dev.12，rules_version 4）：人工视觉复看与待确认项处置——图标框底 #1d2836（渲染层）、smg 手部图重做、门开口恢复 (17,46) 与 SAME_MIN 0.840、楼 6 张原色+正俯视重画、地铁 5 张正俯视重画、街景连续霓虹去散点；Q-30/Q-32/Q-34/Q-35/Q-37 关闭、Q-33/Q-36 通过关闭；新会话读取 docs/handoff/IT-012-review-followup.md 后开始 IT-013（S0 方向输入，首推候选：检查脚本 P3 清理与自动化回归固化）"
+  "handoff": "docs/handoff/IT-013-street-neon-shadow.md",
+  "updated_at": "2027-01-02T01:00:00+08:00",
+  "next_action": "IT-013 收口完成（v0.1.0-dev.13，rules_version 4）：街景霓虹改真实街边招牌式分布（簇数/单簇/占比区间门禁 + 人工观感待确认）、楼 6 张与车 12 张去右下硬阴影（画布不变、透明留白）、检查脚本与设计文档同步；新会话读取 docs/handoff/IT-013-street-neon-shadow.md 后开始 IT-014（S0 方向输入，首推候选：检查脚本 P3 清理与自动化回归固化）"
 }

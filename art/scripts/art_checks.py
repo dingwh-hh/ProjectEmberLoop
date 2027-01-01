@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """IT-009/IT-010 read-only art checks for rules that had no automated gate yet.
 
-Covers (art/ART.md 4.2.1 §2.3 / §2.5 / §2.6 / §3.1 / §4.3 / §4.4;
-docs/design/roguelike-assets.md §8 / §9 / §12.2):
+Covers (art/ART.md 4.3.0 §2.3 / §2.5 / §2.6 / §3.1 / §4.3 / §4.4;
+docs/design/roguelike-assets.md 2.3.0 §8 / §9 / §12.2):
   IT-009 S4-A gates:
     1. UI corner chamfer -> corner_ok= 12 (9 frame assets 4 corners 1 px transparent,
        3 fills fully opaque).
@@ -10,8 +10,9 @@ docs/design/roguelike-assets.md §8 / §9 / §12.2):
        32x64, same alpha + frame ring, same-frame ratio per theme).
     3. Foot shadow / pivot -> shadow_ok= 412 (408 + 4 merchant), pivot_ok= 412.
     4. Scene alpha -> scene_alpha_ok= 1.
-    5. Street props anchor / shadow -> prop_anchor_ok= 18 (tightened to exact
-       bbox (0,0)-(w-9,h-9)), shadow_dir_ok= 18.
+    5. Street props anchor / margin -> prop_anchor_ok= 18 (tightened to exact
+       bbox (0,0)-(w-9,h-9)), shadow_dir_ok= 18 (IT-013 4.3.0: no-shadow / transparent
+       margin gate: right / bottom 8 px margin opaque = 0 and #10151d px = 0).
   IT-010 S4-D gates (art/ART.md 4.1.0 §4.4, group 1-6):
     1. Group 1: char_lum_ok (412 frames >= measured wall mean + 0.4),
        lum_hierarchy_ok (merchant <= player - 2, player in [45, 55]).
@@ -29,6 +30,14 @@ docs/design/roguelike-assets.md §8 / §9 / §12.2):
     1. Group 2a: scene_neon_cluster_ok (street scene isolated neon clusters <= 2 px = 0).
     2. Group 2b: door SAME_MIN 0.840 (street / subway).
     3. Group 2c: prop_overlap_ok counts the 12 cars only (buildings keep their own palette).
+  IT-013 S4-A gates (art/ART.md 4.3.0 §4.3 / §4.4 2a, §4.4 2c, roguelike-assets.md 2.3.0 §12.2 2a 2c):
+    1. Group 2a street scene neon interval gate: neon pct in [0.8%, 6.0%] (replaces the old
+       >= 2.0% lower bound), 8-connected cluster count in [12, 80], single cluster size in
+       [4, 400] px, isolated clusters <= 2 px = 0; lum >= 12.0 / sat >= 0.50 / grid ratio < 1.5
+       / alpha all 255 unchanged.
+    2. Group 2c street props no-shadow gate: 18 props right / bottom 8 px margin opaque = 0
+       and full-image #10151d px = 0 (shadow_dir_ok = 18); car invariants drop shadow.sum() > 0
+       and require margin opaque = 0; prop_anchor_ok (bbox (0,0)-(w-9,h-9)) unchanged.
 
 Run from the repo root (or anywhere; paths anchor at the repo root):
     python art/scripts/art_checks.py     -> exit 0 = all pass, exit 1 = failures
@@ -183,9 +192,12 @@ MERCHANT_RATIO_MAX = 2.0
 # --- IT-010 group 2 / 4 constants -------------------------------------------
 SCENE_LUM_MIN = 12.0
 SCENE_SAT_MIN = 0.50
-SCENE_NEON_MIN_PCT = 2.0
+# IT-013 4.3.0: interval gate replaces the old SCENE_NEON_MIN_PCT >= 2.0 lower bound.
+SCENE_NEON_PCT_RANGE = (0.8, 6.0)
+SCENE_NEON_CLUSTER_COUNT_RANGE = (12, 80)
+SCENE_NEON_CLUSTER_PX_RANGE = (4, 400)
 SCENE_GRID_RATIO_MAX = 1.5
-SCENE_NEON_CLUSTER_MAX_PX = 2  # IT-012 2a: isolated neon clusters <= 2 px allowed count = 0
+SCENE_NEON_ISOLATED_MAX_PX = 2  # isolated neon clusters <= 2 px allowed count = 0
 ICON_LUM_RANGE = (40.0, 90.0)
 ICON_NEON_RANGE = (10.0, 40.0)
 ICON_SAFE_MARGIN = 2
@@ -644,15 +656,21 @@ def neon_cluster_sizes(mask):
 
 
 def scene_neon_cluster_metrics():
-    """IT-012 2a: 8-connected clusters of neon pixels (max channel >= 200) on the street scene."""
+    """IT-012 2a / IT-013 4.3.0: 8-connected clusters of neon pixels (max channel >= 200)."""
     if not SCENE_FILE.exists():
         return None
     arr, _ = load_rgba(SCENE_FILE)
     op = arr[:, :, 3] >= 128
     mask = (arr[:, :, :3].max(axis=2) >= 200) & op
     clusters = neon_cluster_sizes(mask)
-    isolated = sum(1 for s in clusters if s <= SCENE_NEON_CLUSTER_MAX_PX)
-    return {"neon_px": int(mask.sum()), "clusters": len(clusters), "isolated": isolated}
+    isolated = sum(1 for s in clusters if s <= SCENE_NEON_ISOLATED_MAX_PX)
+    return {
+        "neon_px": int(mask.sum()),
+        "clusters": len(clusters),
+        "min_px": min(clusters) if clusters else 0,
+        "max_px": max(clusters) if clusters else 0,
+        "isolated": isolated,
+    }
 
 
 # --- props ------------------------------------------------------------------
@@ -692,7 +710,6 @@ def check_props():
             continue
         body, shadow, body_unclipped = prop_body_mask(arr)
         by, bx = np.where(body_unclipped)
-        sy, sx = np.where(shadow)
         if len(bx) == 0:
             print("prop   %-30s no body -> FAIL" % name)
             continue
@@ -703,18 +720,15 @@ def check_props():
         if bbox_exact:
             bbox_ok += 1
             anchor_ok += 1
-        if len(sx) == 0:
-            direction = False
-            detail = "no shadow"
-        else:
-            direction = bool(
-                sx.mean() > bx.mean() and sy.mean() > by.mean()
-                and sx.max() > bx.max() and sy.max() > by.max()
-            )
-            detail = "body_bbox=(%d,%d)-(%d,%d) sh_bbox=(%d,%d)-(%d,%d) sh_c=(%.1f,%.1f) body_c=(%.1f,%.1f)" % (
-                int(bx.min()), int(by.min()), int(bx.max()), int(by.max()),
-                int(sx.min()), int(sy.min()), int(sx.max()), int(sy.max()),
-                float(sx.mean()), float(sy.mean()), float(bx.mean()), float(by.mean()))
+        # IT-013 4.3.0 no-shadow gate: right / bottom 8 px margin opaque = 0 and #10151d px = 0
+        margin_mask = (arr[:, :, 3] > 0).copy()
+        margin_mask[:h_exp - PROP_MARGIN, :w_exp - PROP_MARGIN] = False
+        margin_opaque = int(margin_mask.sum())
+        shadow_px = int(shadow.sum())
+        direction = bool(margin_opaque == 0 and shadow_px == 0)
+        detail = "body_bbox=(%d,%d)-(%d,%d) margin_opaque=%d shadow_px=%d" % (
+            int(bx.min()), int(by.min()), int(bx.max()), int(by.max()),
+            margin_opaque, shadow_px)
         if direction:
             dir_ok += 1
         # IT-010 2c: body lum / scene palette overlap / colours 8-24
@@ -1028,23 +1042,24 @@ def check_cars():
         alpha = arr[:, :, 3]
         binary = set(np.unique(alpha)).issubset({0, 255})
         shadow = (arr[:, :, :3] == PROP_SHADOW).all(axis=2) & (alpha == 255)
-        sy, sx = np.where(shadow)
-        dir_ok = bool(len(sx) > 0 and sx.mean() > xs.mean() and sy.mean() > ys.mean()
-                      and sx.max() > xs.max() and sy.max() > ys.max())
+        margin_mask = (alpha > 0).copy()
+        margin_mask[:h - PROP_MARGIN, :w - PROP_MARGIN] = False
+        margin_opaque = int(margin_mask.sum())
+        shadow_px = int(shadow.sum())
         ok_td = bool(sym_tb >= CAR_SYM_TB_MIN and row_asym <= CAR_ROW_ASYM_MAX
                      and half_dev <= CAR_HALF_DEV_MAX)
         ok_inv = bool(
             mode == "RGBA" and (w, h) == CAR_CANVAS and bbox == CAR_BODY_BBOX
-            and binary and 8 <= colors <= 24 and int(shadow.sum()) > 0 and dir_ok
+            and binary and 8 <= colors <= 24 and margin_opaque == 0 and shadow_px == 0
             and PROP_LUM_RANGE[0] <= body_lum <= PROP_LUM_RANGE[1]
             and overlap >= PROP_OVERLAP_MIN
         )
         topdown_ok += int(ok_td)
         invariants_ok += int(ok_inv)
         print("car    %-30s sym_tb=%.3f row_asym=%.3f half_dev=%.3f lum=%.2f overlap=%d "
-              "size=%dx%d bbox=%s -> %s"
+              "size=%dx%d bbox=%s margin_opaque=%d shadow_px=%d -> %s"
               % (name, sym_tb, row_asym, half_dev, body_lum, overlap, w, h, list(bbox),
-                 "OK" if (ok_td and ok_inv) else "FAIL"))
+                 margin_opaque, shadow_px, "OK" if (ok_td and ok_inv) else "FAIL"))
     # 6c mirror IoU: right body vs horizontally mirrored left body
     for i in range(1, 7):
         rp = PROP_DIR / ("prop_street_car_%02d.png" % i)
@@ -1099,7 +1114,8 @@ def check_anim_counts():
 
 
 def main():
-    print("art/scripts/art_checks.py - IT-009/IT-010 extra art gates (ART.md 4.2.1)")
+    print("art/scripts/art_checks.py - IT-009/IT-010/IT-012/IT-013 extra art gates "
+          "(ART.md 4.3.0 / roguelike-assets.md 2.3.0)")
     print("-- UI corner chamfer (9 frames: 4 corners transparent 1 px each, total 4 transparent; 3 fills: all opaque) --")
     corner_ok = 0
     for name in UI_FRAMES:
@@ -1144,7 +1160,7 @@ def main():
     scene_ok, scene_detail = check_scene()
     print("scene   scene_street_01.png %s -> %s" % (scene_detail, "OK" if scene_ok else "FAIL"))
     print("scene_alpha_ok= %d" % int(scene_ok))
-    print("-- IT-010 group 2a: street scene lum / sat / neon / 32px grid ratio --")
+    print("-- IT-010/IT-013 4.3.0 group 2a: street scene lum / sat / neon interval / 32px grid ratio --")
     sm = scene_metrics()
     if sm is None:
         scene_lum_ok = scene_sat_ok = scene_neon_ok = scene_grid_ok = False
@@ -1152,31 +1168,48 @@ def main():
     else:
         scene_lum_ok = sm["lum"] >= SCENE_LUM_MIN
         scene_sat_ok = sm["sat"] >= SCENE_SAT_MIN
-        scene_neon_ok = sm["neon"] >= SCENE_NEON_MIN_PCT
+        scene_neon_ok = SCENE_NEON_PCT_RANGE[0] <= sm["neon"] <= SCENE_NEON_PCT_RANGE[1]
         scene_grid_ok = sm["grid_ratio"] < SCENE_GRID_RATIO_MAX
-        print("scene_m lum=%.2f(>=%.1f) sat=%.3f(>=%.2f) neon=%.2f%%(>=%.1f) grid_ratio=%.3f(<%.1f) -> %s"
+        print("scene_m lum=%.2f(>=%.1f) sat=%.3f(>=%.2f) neon=%.2f%%(in [%.1f, %.1f]) "
+              "grid_ratio=%.3f(<%.1f) -> %s"
               % (sm["lum"], SCENE_LUM_MIN, sm["sat"], SCENE_SAT_MIN,
-                 sm["neon"], SCENE_NEON_MIN_PCT, sm["grid_ratio"], SCENE_GRID_RATIO_MAX,
+                 sm["neon"], SCENE_NEON_PCT_RANGE[0], SCENE_NEON_PCT_RANGE[1],
+                 sm["grid_ratio"], SCENE_GRID_RATIO_MAX,
                  "OK" if (scene_lum_ok and scene_sat_ok and scene_neon_ok and scene_grid_ok) else "FAIL"))
     print("scene_lum_ok= %d" % int(scene_lum_ok))
     print("scene_sat_ok= %d" % int(scene_sat_ok))
     print("scene_neon_ok= %d" % int(scene_neon_ok))
     print("scene_grid_ok= %d" % int(scene_grid_ok))
 
-    print("-- IT-012 2a: street scene isolated neon clusters (8-connected, <= %d px must be 0) --"
-          % SCENE_NEON_CLUSTER_MAX_PX)
+    print("-- IT-013 4.3.0 2a: street scene neon clusters (8-connected: count in [%d, %d], "
+          "size in [%d, %d] px, isolated <= %d px = 0) --"
+          % (SCENE_NEON_CLUSTER_COUNT_RANGE[0], SCENE_NEON_CLUSTER_COUNT_RANGE[1],
+             SCENE_NEON_CLUSTER_PX_RANGE[0], SCENE_NEON_CLUSTER_PX_RANGE[1],
+             SCENE_NEON_ISOLATED_MAX_PX))
     snc = scene_neon_cluster_metrics()
     if snc is None:
         scene_neon_cluster_ok = False
         print("scene_cluster MISSING -> FAIL")
     else:
-        scene_neon_cluster_ok = snc["isolated"] == 0
-        print("scene_cluster neon_px=%d clusters=%d isolated<=%dpx=%d(==0) -> %s"
-              % (snc["neon_px"], snc["clusters"], SCENE_NEON_CLUSTER_MAX_PX,
-                 snc["isolated"], "OK" if scene_neon_cluster_ok else "FAIL"))
+        cluster_count_ok = (SCENE_NEON_CLUSTER_COUNT_RANGE[0] <= snc["clusters"]
+                            <= SCENE_NEON_CLUSTER_COUNT_RANGE[1])
+        cluster_size_ok = (snc["clusters"] > 0
+                           and snc["min_px"] >= SCENE_NEON_CLUSTER_PX_RANGE[0]
+                           and snc["max_px"] <= SCENE_NEON_CLUSTER_PX_RANGE[1])
+        cluster_isolated_ok = snc["isolated"] == 0
+        scene_neon_cluster_ok = bool(cluster_count_ok and cluster_size_ok and cluster_isolated_ok)
+        print("scene_cluster neon_px=%d clusters=%d(in [%d, %d]) min_px=%d max_px=%d(in [%d, %d]) "
+              "isolated<=%dpx=%d(==0) -> %s"
+              % (snc["neon_px"], snc["clusters"],
+                 SCENE_NEON_CLUSTER_COUNT_RANGE[0], SCENE_NEON_CLUSTER_COUNT_RANGE[1],
+                 snc["min_px"], snc["max_px"],
+                 SCENE_NEON_CLUSTER_PX_RANGE[0], SCENE_NEON_CLUSTER_PX_RANGE[1],
+                 SCENE_NEON_ISOLATED_MAX_PX, snc["isolated"],
+                 "OK" if scene_neon_cluster_ok else "FAIL"))
     print("scene_neon_cluster_ok= %d" % int(scene_neon_cluster_ok))
 
-    print("-- street props (body top-left exact bbox, shadow #10151d bottom-right) + IT-010 2c --")
+    print("-- street props (body top-left exact bbox, IT-013 4.3.0 transparent 8 px right/bottom "
+          "margin + no-shadow #10151d = 0) + IT-010 2c --")
     anchor_ok, dir_ok, prop_lum_ok, prop_overlap_ok, prop_bbox_ok, prop_colors_ok = check_props()
     print("prop_anchor_ok= %d" % anchor_ok)
     print("shadow_dir_ok= %d" % dir_ok)

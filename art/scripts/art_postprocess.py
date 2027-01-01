@@ -6,7 +6,8 @@ All operations are deterministic; all except mirror_left are idempotent (f(f(x))
 remove_isolated_noise has converged (it converges within <= 8 passes; current assets have 0
 isolated pixels).
 mirror_left is deterministic and self-inverse on the body (mirroring twice restores the body
-orientation; the #10151d shadow is always re-projected bottom-right).
+orientation). IT-013 4.3.0: mirror_left no longer re-projects the #10151d shadow by default
+(props are shadowless; the right / bottom 8 px margin stays transparent).
 
 Library API (see function docstrings):
     resize_nearest(im, size)                     nearest-neighbour resize to exact canvas
@@ -23,7 +24,7 @@ Library API (see function docstrings):
     recolor_door_state(im, from_color, to_color) door two-state semantic colour swap
     replace_color(im, src, dst)                  exact opaque RGB swap src -> dst
     remove_isolated_noise(im, passes=8)          4-neighbour same-colour isolated opaque pixel cleanup
-    mirror_left(im, body_size, offset)           horizontal mirror of prop body, shadow stays bottom-right
+    mirror_left(im, body_size, offset)           horizontal mirror of prop body, shadowless (IT-013 4.3.0)
 
 CLI:
     python art/scripts/art_postprocess.py --selfcheck
@@ -388,12 +389,14 @@ def overlay_prop_shadow(im, offset=(8, 8), shadow_color=PROP_SHADOW):
     return _img(out)
 
 
-def mirror_left(im, body_size=None, offset=(4, 4), shadow_color=PROP_SHADOW):
-    """Horizontal mirror of the prop body while the #10151d shadow stays bottom-right.
+def mirror_left(im, body_size=None, offset=(4, 4), shadow_color=PROP_SHADOW, reproject_shadow=False):
+    """Horizontal mirror of the prop body.
 
     Deterministic and self-inverse on the body: applying twice restores the original body
-    orientation; the shadow is always re-projected bottom-right. body_size=(bw, bh) limits
-    the mirror to the top-left body region; shadow is re-projected by overlay_prop_shadow.
+    orientation. body_size=(bw, bh) limits the mirror to the top-left body region. Existing
+    #10151d shadow pixels are stripped first. IT-013 4.3.0: reproject_shadow defaults to False
+    so mirrored props stay shadowless (transparent right / bottom 8 px margin); pass True only
+    for legacy callers that still want a bottom-right hard shadow.
     (A mirror cannot be idempotent; this is the only function that is not.)
     """
     arr = _arr(im)
@@ -409,7 +412,10 @@ def mirror_left(im, body_size=None, offset=(4, 4), shadow_color=PROP_SHADOW):
         bw, bh = int(body_size[0]), int(body_size[1])
         mirrored = body_only.copy()
         mirrored[0:bh, 0:bw, :] = body_only[0:bh, 0:bw, :][:, ::-1, :]
-    return overlay_prop_shadow(_img(mirrored), offset=offset, shadow_color=shadow_color)
+    out = _img(mirrored)
+    if reproject_shadow:
+        out = overlay_prop_shadow(out, offset=offset, shadow_color=shadow_color)
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -621,8 +627,8 @@ def selfcheck():
     back_body = (ba[:, :, 3] > 0) & ~back_shadow
     _check("mirror_left self-inverse body", np.array_equal(ba[back_body], arr[arr[:, :, 3] > 0]))
     shadow = ((mla[:, :, :3] == np.array(PROP_SHADOW, dtype=np.uint8)).all(axis=2)) & (mla[:, :, 3] == 255)
-    ys, xs = np.where(shadow)
-    _check("mirror_left shadow bottom-right", shadow.any() and xs.max() > 60 and ys.max() > 30)
+    margin_opaque = ((mla[:, 64:, 3] > 0).any() or (mla[32:, :, 3] > 0).any())
+    _check("mirror_left shadowless (IT-013 4.3.0)", (not shadow.any()) and (not margin_opaque))
     checks += 4
 
     print("selfcheck_ok= 1  checks= %d" % checks)

@@ -31,26 +31,34 @@ LIGHT_RECTS = ((851, 171, 14, 45), (773, 441, 14, 44))
 DOOR_SLOT = (928, 238, 32, 64)
 
 # IT-010 group 2a: brighter / more saturated surface shades (road / sidewalk / wall, dark/base/light).
-# IT-012 2a: the IT-010 2.6% random scattered neon dots are replaced by deterministic continuous neon
-# bands (shopfront light tubes + sidewalk signboxes); layout is fixed, every band is a solid block
-# (>= 3 px wide), painted only on flat surface-base pixels so fixed geometry stays byte-identical.
+# IT-013 4.3.0: the IT-012 equal-width continuous neon bands are replaced by a real street-sign
+# layout (horizontal shop signs / vertical signs / light boxes / window lights): distinct shapes
+# with sparse rhythm and large dark blanks; painted only on flat surface-base pixels so fixed
+# geometry stays byte-identical.
+# IT-013 4.3.0: with the neon bands replaced by sparse signs the scene luminance fell below the
+# >= 12.0 gate; the light surface shade of the sidewalk / wall palettes is lifted ~1.4x (same hue)
+# to keep the gate. The road light shade and the dark / mid shades stay unchanged so car palette
+# overlap (prop_overlap_ok == 12, >= 5 shared colours) and the 32 px grid ratio stay intact.
 ROAD_PAL = ("#112136", "#16293f", "#1c3b50")
-WALK_PAL = ("#16293f", "#1c354b", "#23445c")
-WALL_PAL = ("#182b41", "#203850", "#2a5066")
+WALK_PAL = ("#16293f", "#1c354b", "#315f81")
+WALL_PAL = ("#182b41", "#203850", "#3b708f")
 NEON_ACCENT = "#4fd6de"
-SCENE_NEON_MIN_PCT = 2.0
-NEON_CLUSTER_MIN_PX = 3
-# (x0, y0, x1, y1) inclusive rectangles; fixed positions and lengths.
-NEON_BANDS = (
-    # north sidewalk (y 40..67): horizontal light tubes along the shopfront edge
-    (64, 44, 223, 46), (256, 44, 415, 46), (448, 44, 607, 46), (640, 44, 799, 46), (832, 44, 927, 46),
-    # south sidewalk (y 470..498): horizontal light tubes
-    (64, 496, 223, 498), (256, 496, 415, 498), (448, 496, 607, 498), (640, 496, 799, 498),
-    # north sidewalk signboxes (8 px tall)
-    (100, 60, 189, 67), (420, 60, 509, 67),
-    # vertical shopfront light tubes on both sidewalks (fixed 96 px rhythm, off the 32 px grid)
-    *[(x, 42, x + 2, 190) for x in range(60, 893, 96)],
-    *[(x, 466, x + 2, 505) for x in range(60, 893, 96)],
+SCENE_NEON_PCT_RANGE = (0.8, 6.0)
+SCENE_NEON_CLUSTER_COUNT_RANGE = (12, 80)
+SCENE_NEON_CLUSTER_PX_RANGE = (4, 400)
+SCENE_NEON_ISOLATED_MAX_PX = 2
+NEON_CLUSTER_MIN_PX = 6
+# (x, y, w, h) rectangles; deterministic street-sign layout, off the 32 px grid, tiny fragments
+# dropped so every kept sign block stays a solid shape.
+NEON_SIGNS = (
+    # horizontal shop signs (店招)
+    (40, 44, 56, 7), (673, 48, 48, 8),
+    # vertical blade sign (竖向招牌)
+    (225, 44, 10, 40),
+    # light box (灯箱)
+    (353, 60, 25, 16),
+    # lit window strip (窗灯)
+    (481, 466, 36, 11),
 )
 
 
@@ -108,15 +116,15 @@ def build_scene(selection):
     out[is_walk, :3] = walk[is_walk]
     out[is_wall, :3] = wall[is_wall]
 
-    # IT-012 2a: deterministic continuous neon bands (no random scattered dots). Only flat
-    # surface-base pixels are painted; tiny fragments are dropped so no isolated neon cluster
-    # (<= 2 px) can be introduced.
+    # IT-013 4.3.0: street-sign neon (shop signs / vertical sign / light box / window lights).
+    # Only flat surface-base pixels are painted; tiny fragments are dropped so no isolated neon
+    # cluster (<= 2 px) can be introduced.
     surface = is_floor | is_walk | is_wall
     paint = np.zeros((540, 960), dtype=bool)
-    for x0, y0, x1, y1 in NEON_BANDS:
-        paint[y0:y1 + 1, x0:x1 + 1] = True
+    for x, y, w, h in NEON_SIGNS:
+        paint[y:y + h, x:x + w] = True
     paint &= surface
-    paint = _drop_small_clusters(paint, NEON_CLUSTER_MIN_PX + 3)
+    paint = _drop_small_clusters(paint, NEON_CLUSTER_MIN_PX)
     # guards against 2 px spurs left where a band touches a non-surface pixel: drop any painted
     # pixel that ends up in a neon cluster of <= 2 px under 4- or 8-neighbour connectivity
     base_neon = _neon_mask(base_arr)
@@ -199,14 +207,18 @@ def _small_cluster_px(mask, max_px, diag):
 
 
 def neon_cluster_stats(arr):
-    """Return (neon_pct, small_cluster_count, cluster_count) using the 8-neighbour neon definition."""
+    """Return (neon_pct, isolated_le2px, cluster_count, min_cluster_px, max_cluster_px).
+
+    8-neighbour connectivity on the neon definition max(R,G,B) >= 200.
+    """
     neon = _neon_mask(arr)
     pct = 100.0 * float(neon.sum()) / float(neon.size)
     h, w = neon.shape
     seen = np.zeros_like(neon)
     ys, xs = np.nonzero(neon)
     clusters = 0
-    small = 0
+    isolated = 0
+    sizes = []
     for sy, sx in zip(ys.tolist(), xs.tolist()):
         if seen[sy, sx]:
             continue
@@ -227,9 +239,10 @@ def neon_cluster_stats(arr):
                     size += 1
                     stack.append((ny, nx))
         clusters += 1
-        if size <= 2:
-            small += 1
-    return pct, small, clusters
+        sizes.append(size)
+        if size <= SCENE_NEON_ISOLATED_MAX_PX:
+            isolated += 1
+    return pct, isolated, clusters, (min(sizes) if sizes else 0), (max(sizes) if sizes else 0)
 
 
 def verify(base_arr, out_arr):
@@ -281,10 +294,20 @@ def verify(base_arr, out_arr):
     print("residue_colours= %d" % residue)
     ok = ok and residue == 0
 
-    neon_pct, small_clusters, clusters = neon_cluster_stats(out_arr)
-    print("scene_neon_pct= %.2f(>=%.1f) neon_clusters=%d small_clusters_le2px=%d"
-          % (neon_pct, SCENE_NEON_MIN_PCT, clusters, small_clusters))
-    ok = ok and neon_pct >= SCENE_NEON_MIN_PCT and small_clusters == 0
+    neon_pct, isolated, clusters, min_px, max_px = neon_cluster_stats(out_arr)
+    pct_ok = SCENE_NEON_PCT_RANGE[0] <= neon_pct <= SCENE_NEON_PCT_RANGE[1]
+    count_ok = SCENE_NEON_CLUSTER_COUNT_RANGE[0] <= clusters <= SCENE_NEON_CLUSTER_COUNT_RANGE[1]
+    size_ok = (clusters > 0
+               and min_px >= SCENE_NEON_CLUSTER_PX_RANGE[0]
+               and max_px <= SCENE_NEON_CLUSTER_PX_RANGE[1])
+    isolated_ok = isolated == 0
+    print("scene_neon_pct= %.2f(in [%.1f, %.1f]) neon_clusters=%d(in [%d, %d])"
+          % (neon_pct, SCENE_NEON_PCT_RANGE[0], SCENE_NEON_PCT_RANGE[1],
+             clusters, SCENE_NEON_CLUSTER_COUNT_RANGE[0], SCENE_NEON_CLUSTER_COUNT_RANGE[1]))
+    print("cluster_px_min=%d cluster_px_max=%d(in [%d, %d]) isolated_le%dpx=%d(==0)"
+          % (min_px, max_px, SCENE_NEON_CLUSTER_PX_RANGE[0], SCENE_NEON_CLUSTER_PX_RANGE[1],
+             SCENE_NEON_ISOLATED_MAX_PX, isolated))
+    ok = ok and pct_ok and count_ok and size_ok and isolated_ok
     return ok
 
 

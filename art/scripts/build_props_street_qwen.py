@@ -4,8 +4,8 @@
 Post-processing (all deterministic, via art_postprocess ops):
   background flood removal -> keep main foreground -> stretch to fixed body size (top-left 0,0)
   -> binary alpha -> quantise to <=16 colours (8-24 band) -> strip body pixels equal to shadow
-  colour -> add #10151d hard drop shadow bottom-right (building +8/+8, car +4/+4, hover +5/+6).
-Left-facing cars are produced by mirror_left (body mirrored, shadow stays bottom-right).
+  colour -> canvas = body + transparent 8 px right / bottom margin (IT-013 4.3.0: no shadow).
+Left-facing cars are produced by mirror_left (body mirrored, shadowless).
 
 Usage:
     python art/scripts/build_props_street_qwen.py --selection .cache/evidence/IT-009/b1/props_selection.json
@@ -17,14 +17,16 @@ Usage:
 
 The --cars channel builds the 12 top-down car props (right + mirrored _left) and asserts the
 IT-010 group 6 metrics (sym_tb >= 0.90, row_asym <= 0.05, half-region width ratio deviation
-<= 0.10, body 64x32 on 72x40 canvas, shadow #10151d bottom-right, mirror IoU 1.000, body
+<= 0.10, body 64x32 on 72x40 canvas, IT-013 4.3.0 transparent right / bottom 8 px margin
+(no opaque pixels) and zero #10151d pixels, mirror IoU 1.000, body
 luminance in [6.0, 16.0], scene palette overlap >= 5); it exits non-zero and writes nothing
 when any assertion fails.
 
 The --buildings channel (IT-012 2c) builds the 6 top-down building props with the scene palette
 alignment disabled (buildings keep their own palette, no 5-colour mapping) and asserts the
 top-down metrics (sym_tb >= 0.90, row_asym <= 0.05, half_dev <= 0.10, body bbox == canvas minus
-the 8 px shadow margin, shadow #10151d bottom-right, body luminance in [6.0, 16.0], 8-24
+the 8 px margin, IT-013 4.3.0 transparent right / bottom 8 px margin (no opaque pixels) and
+zero #10151d pixels, body luminance in [6.0, 16.0], 8-24
 colours); it exits non-zero and writes nothing when any assertion fails.
 """
 import argparse
@@ -271,10 +273,19 @@ def build_prop(asset, raw_path, align_scene=None):
         # IT-012 2c: buildings keep their own palette (no 5-colour scene mapping); cars keep it.
         align_scene = not asset.startswith("prop_street_building_")
     body = build_body(raw_path, body_size, align_scene=align_scene)
+    # IT-013 4.3.0: canvas stays (bh+8, bw+8); body top-left; right / bottom 8 px transparent.
     canvas = np.zeros((bh + 8, bw + 8, 4), dtype=np.uint8)
     canvas[0:bh, 0:bw] = body
-    im = ap.overlay_prop_shadow(Image.fromarray(canvas, "RGBA"), offset=offset)
-    return im
+    return Image.fromarray(canvas, "RGBA")
+
+
+def margin_and_shadow_px(arr, bw, bh):
+    """IT-013 4.3.0: opaque pixels in the right / bottom margin (x >= bw or y >= bh) and #10151d px."""
+    op = arr[:, :, 3] > 0
+    margin = op.copy()
+    margin[:min(bh, arr.shape[0]), :min(bw, arr.shape[1])] = False
+    shadow = (arr[:, :, :3] == np.array(PROP_SHADOW, dtype=np.uint8)).all(axis=2) & op
+    return int(margin.sum()), int(shadow.sum())
 
 
 def report(asset, im):
@@ -286,20 +297,19 @@ def report(asset, im):
     shadow = op & (rgb == np.array(PROP_SHADOW, dtype=np.uint8)).all(axis=2)
     body = op & ~shadow
     by, bx = np.where(body)
-    sy, sx = np.where(shadow)
     bw, bh = SPECS[asset][0] if asset in SPECS else (w - 8, h - 8)
     anchor = bool(bx.min() == 0 and by.min() == 0 and bx.max() == bw - 1 and by.max() == bh - 1)
-    direction = bool(len(sx) > 0 and sx.mean() > bx.mean() and sy.mean() > by.mean()
-                     and sx.max() > bx.max() and sy.max() > by.max())
+    margin_opaque, shadow_px = margin_and_shadow_px(arr, bw, bh)
+    direction = bool(margin_opaque == 0 and shadow_px == 0)
     colors = len(set(map(tuple, arr[alpha == 255][:, :3].tolist())))
     binary = set(np.unique(alpha)).issubset({0, 255})
     body_lum = float(_wcag_lum(rgb[body].astype(np.float64)).mean()) if body.any() else 0.0
     overlap = len(set(map(tuple, rgb[body].tolist())) & scene_palette())
     print("%-30s size=%dx%d colors=%2d binary=%d anchor=%d dir=%d lum=%.2f overlap=%d "
-          "body_bbox=(%d,%d)-(%d,%d) sh_bbox=(%d,%d)-(%d,%d)"
+          "body_bbox=(%d,%d)-(%d,%d) margin_opaque=%d shadow_px=%d"
           % (asset, w, h, colors, int(binary), int(anchor), int(direction), body_lum, overlap,
              int(bx.min()), int(by.min()), int(bx.max()), int(by.max()),
-             int(sx.min()), int(sy.min()), int(sx.max()), int(sy.max())))
+             margin_opaque, shadow_px))
     ok = bool(anchor and direction and binary and 8 <= colors <= 24 and w == bw + 8 and h == bh + 8)
     if asset.startswith("prop_street_building_"):
         # IT-012 2c: buildings keep their own palette, scene palette overlap is not required.
@@ -345,18 +355,20 @@ def car_topdown_stats(asset, im):
     alpha = arr[:, :, 3]
     binary = set(np.unique(alpha)).issubset({0, 255})
     shadow = (arr[:, :, :3] == np.array(PROP_SHADOW, dtype=np.uint8)).all(axis=2) & (alpha == 255)
+    margin_opaque, shadow_px = margin_and_shadow_px(arr, CAR_BODY[0], CAR_BODY[1])
     diag = dict(asset=asset, size=(w, h), bbox=bbox, sym_tb=sym_tb, row_asym=row_asym,
                 top_avg=top_avg, bot_avg=bot_avg, half_dev=half_dev, lum=body_lum,
-                overlap=overlap, colors=colors, binary=binary, shadow_px=int(shadow.sum()))
+                overlap=overlap, colors=colors, binary=binary, margin_opaque=margin_opaque,
+                shadow_px=int(shadow.sum()))
     ok = bool(w == CAR_CANVAS[0] and h == CAR_CANVAS[1] and bbox == (0, 0, CAR_BODY[0] - 1, CAR_BODY[1] - 1)
-              and binary and 8 <= colors <= 24 and int(shadow.sum()) > 0
+              and binary and 8 <= colors <= 24 and margin_opaque == 0 and int(shadow.sum()) == 0
               and sym_tb >= 0.90 and row_asym <= 0.05 and half_dev <= 0.10
               and 6.0 <= body_lum <= 16.0 and overlap >= 5)
     diag["ok"] = ok
     print("car    %-30s sym_tb=%.3f row_asym=%.3f half_dev=%.3f lum=%.2f overlap=%d "
-          "colors=%d size=%dx%d bbox=%s -> %s"
+          "colors=%d size=%dx%d bbox=%s margin_opaque=%d shadow_px=%d -> %s"
           % (asset, sym_tb, row_asym, half_dev, body_lum, overlap, colors, w, h,
-             list(bbox), "OK" if ok else "FAIL"))
+             list(bbox), margin_opaque, int(shadow.sum()), "OK" if ok else "FAIL"))
     return diag
 
 
@@ -441,22 +453,22 @@ def building_topdown_stats(asset, im):
     alpha = arr[:, :, 3]
     binary = set(np.unique(alpha)).issubset({0, 255})
     shadow = (arr[:, :, :3] == np.array(PROP_SHADOW, dtype=np.uint8)).all(axis=2) & (alpha == 255)
-    sy, sx = np.where(shadow)
-    dir_ok = bool(len(sx) > 0 and sx.mean() > xs.mean() and sy.mean() > ys.mean()
-                  and sx.max() > xs.max() and sy.max() > ys.max())
+    margin_opaque, shadow_px = margin_and_shadow_px(arr, bw, bh)
+    dir_ok = bool(margin_opaque == 0 and shadow_px == 0)
     diag = dict(asset=asset, size=(w, h), bbox=bbox, sym_tb=sym_tb, row_asym=row_asym,
                 top_avg=top_avg, bot_avg=bot_avg, half_dev=half_dev, lum=body_lum,
                 overlap=overlap, colors=colors, binary=binary, dir_ok=dir_ok,
-                shadow_px=int(shadow.sum()))
+                margin_opaque=margin_opaque, shadow_px=int(shadow.sum()))
     ok = bool(w == bw + 8 and h == bh + 8 and bbox == (0, 0, bw - 1, bh - 1)
-              and binary and 8 <= colors <= 24 and int(shadow.sum()) > 0 and dir_ok
+              and binary and 8 <= colors <= 24 and margin_opaque == 0 and int(shadow.sum()) == 0
+              and dir_ok
               and sym_tb >= 0.90 and row_asym <= 0.05 and half_dev <= 0.10
               and 6.0 <= body_lum <= 16.0)
     diag["ok"] = ok
     print("bldg   %-30s sym_tb=%.3f row_asym=%.3f half_dev=%.3f lum=%.2f overlap=%d(n/a) "
-          "colors=%d size=%dx%d bbox=%s -> %s"
+          "colors=%d size=%dx%d bbox=%s margin_opaque=%d shadow_px=%d -> %s"
           % (asset, sym_tb, row_asym, half_dev, body_lum, overlap, colors, w, h,
-             list(bbox), "OK" if ok else "FAIL"))
+             list(bbox), margin_opaque, int(shadow.sum()), "OK" if ok else "FAIL"))
     return diag
 
 
