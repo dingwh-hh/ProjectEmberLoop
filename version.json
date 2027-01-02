@@ -2,15 +2,15 @@
   "schema_version": 1,
   "project": "ProjectEmberLoop",
   "branch": "main",
-  "iteration_id": "IT-018",
-  "internal_version": "v0.1.0-dev.18",
-  "next_iteration_id": "IT-019",
+  "iteration_id": "IT-019",
+  "internal_version": "v0.1.0-dev.19",
+  "next_iteration_id": "IT-020",
   "release_version": null,
   "last_released_internal_version": null,
   "rules_version": 4,
   "protocol_version": "0.1.0",
   "stage": "idle",
-  "handoff": "docs/handoff/IT-018-directions-two-hold.md",
-  "updated_at": "2027-01-02T17:30:00+08:00",
-  "next_action": "IT-018 收口完成（v0.1.0-dev.18，rules_version 4）：全游戏 4 向 + 主角单手/双手两套帧 + 武器 hold 字段 + 敌人朝向平滑 + 阈值重校准（素材总数 296）；新会话读取 docs/handoff/IT-018-directions-two-hold.md 后开始 IT-019（首推：子弹只朝枪口方向发射；候选见 .cache/iterations/IT-018-candidates.md）"
+  "handoff": "docs/handoff/IT-019-visual-review-record.md",
+  "updated_at": "2027-01-02T18:40:00+08:00",
+  "next_action": "IT-019 收口完成（v0.1.0-dev.19，rules_version 4）：纯文档记录用户 4 条观感反馈 + 3 项遗留定位；新会话读取 docs/handoff/IT-019-visual-review-record.md 后开始 IT-020（首推：观感返工——视角改《宝可梦：黑》式 + 恢复 8 方向 + 单手/双手样式差异 + 左/下方向修正，L2，需 S0 设计拍板）"
 }

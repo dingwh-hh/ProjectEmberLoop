@@ -801,3 +801,11 @@ python art/scripts/art_checks.py
 - 状态同步记录（2027-01-02，IT-017 S4 已落盘，版本保持 2.9.0）：§5.2 主角 48 帧 AI 直出已落盘（路线④，`art/scripts/build_actor_frames.py`；源图 `docs/evidence/art/IT-017-yangpian/player_<dir>.jpg`）；§5.1 商人 / §7.1 常规敌人 / §7.2 Boss 回退 S3 程序化基线（`enemy_boss_c2` 72 帧 md5 不变 `c2_diff= 0`，素材总数 476）；§13 Q-48 已追加本轮重校准前后值与理由（`PLAYER_LUM_RANGE` `(52.0, 62.0)` → `(20.0, 30.0)`、商人-主角亮度改绝对差 ≥ 2、新增 `PLAYER_LUM_FLOOR= 15.0`、`MIRROR_FLOOR["player"]` `0.22` → `0.45`、`XOR_MIN` `0.10` → `0.20`、`CENTROID_RANGE_MIN` `3.0` → `3.2`、`IDLE_DIFF_RANGE` `(0.15, 0.28)` → `(0.15, 0.25)`）；两项检测已入库：像素检测 `pixel_ok=`（`pixel_ok= 412`）、主角方向动作一致性 `action_consistency_ok=`（`action_consistency_ok= 8`），均纳入 `all_ok`；四脚本 exit 0（`art_checks.py` `all_ok= 1`、`check_art_metrics.py` exit 0、`check_art_colors.py` `color_bad= 0`、`art_selftest.py` `selftest_ok= 1`），两条负例 exit 1、恢复后 exit 0；人工观感 `未覆盖（待人工看截图）`；证据 `.cache/evidence/IT-017/s4-checks.md`、`docs/evidence/art/IT-017-b1.md`；历史条目未改写。
 
 - 状态同步记录（2027-01-02，IT-018 S4 已落盘，版本保持 3.0.0）：§2 总表 / §5.1 / §5.2 / §7.1 / §7.2 落盘状态、§13 Q-49 / Q-50 与 Open O-1～O-4 回填、§12.2 第 3 组阈值前后值同步——实测 Player 48 / Enemies 108 / Boss 72（动画合计 228、含商人 232、总 png 296）、删旧 png 228（Player 48 + Enemies 斜向 108 + Boss 斜向 72）与旧 `.import` 228（斜向残留 0）、`build_actor_frames.py --actor all --verify` PASS 232、`art_checks.py` exit 0 `all_ok= 1`（`anim_total= 228`、`pixel_ok= 232`、`action_consistency_ok= 4`、`shadow_ok= 232`、`pivot_ok= 232`、`merchant_ok= 4`）、`check_art_metrics.py` / `check_art_colors.py` / `art_selftest.py` 均 exit 0、`dotnet test` 107 通过 / 0 失败；源图 28 张 `docs/evidence/art/IT-018-frames/`；商人 4 帧冻结基线（源图仍回退 `docs/evidence/art/IT-017-yangpian/merchant_front.jpg`）；AI 未看图，观感 `未覆盖（待人工看截图）`；证据 `docs/evidence/art/IT-018-b1.md`、`.cache/evidence/IT-018/s4-checks.md` / `s4-runtime.md` / `s4-data-core.md` / `s4-source.md`；规格、数值与版本号（3.0.0）未改，历史 IT 条目未改写。
+
+## Appendix
+
+### Iteration
+
+| 编号 | 日期 | 内容摘要 | 涉及文件 | 影响面 | 验证结论 |
+|---|---|---|---|---|---|
+| IT-019 | 2027-01-02 | 观感反馈记录（4 条）：全俯视改《宝可梦：黑》式视角、恢复 8 方向、主角单手 / 双手武器样式雷同、左 / 下方向样式不对；附 3 项遗留（F8 补测、`boss_c2_e` 源图、商人 4 帧） | docs/evidence/art/IT-019-visual-review.md、docs/handoff/IT-019-visual-review-record.md | 纯文档记录（L0），无代码 / 素材 / 配置改动 | 取证命令 exit 0；`art_checks.py` exit 0 `all_ok= 1` |
