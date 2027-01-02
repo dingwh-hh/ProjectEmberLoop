@@ -163,6 +163,8 @@ async function createMockServer(t) {
     prompts: [],
     permissionReplies: [],
     formReplies: [],
+    formQueries: [],
+    formsFor: null, // (sessionId) => 数组 | { status, body } | { data }
     interrupts: [],
     sseClients: new Set(),
     sseWaiters: [],
@@ -326,6 +328,18 @@ async function createMockServer(t) {
     if ((m = pathname.match(/^\/api\/session\/([^/]+)\/form\/([^/]+)\/reply$/)) && method === 'POST') {
       state.formReplies.push({ sessionId: m[1], formId: m[2], body });
       sendNoContent();
+      return;
+    }
+    if ((m = pathname.match(/^\/api\/session\/([^/]+)\/form$/)) && method === 'GET') {
+      const sessionId = m[1];
+      state.formQueries.push({ sessionId });
+      const r = typeof state.formsFor === 'function' ? state.formsFor(sessionId) : null;
+      if (r && !Array.isArray(r) && typeof r === 'object' && r.status && r.status !== 200) {
+        sendJson(r.status, r.body === undefined ? { error: 'mock form error' } : r.body);
+        return;
+      }
+      const data = Array.isArray(r) ? r : (r && Array.isArray(r.data) ? r.data : []);
+      sendJson(200, { data });
       return;
     }
     if ((m = pathname.match(/^\/api\/session\/([^/]+)\/interrupt$/)) && method === 'POST') {
@@ -1256,6 +1270,161 @@ test('attach：next.json 非法（user_question 为对象）→ 不退出、记�
   const r = await waitCliDone(proc);
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.equal(mock.state.prompts.length, 0);
+});
+
+// --------------------------------------------------------------------------- //
+// 待答表单补查：SSE 晚挂上 / 漏推 form.created 时靠主动查询补回
+// --------------------------------------------------------------------------- //
+
+test('attach：启动时接口已有待答表单（SSE 尚未挂上）→ 不挂 SSE 立即写待拍板并退出码 3', async (t) => {
+  const repo = mkTempRepo(t);
+  const mock = await createMockServer(t);
+  writeNext(repo, makeNext());
+  writeLoopState(repo, { schema: 1, repo, session_id: 'ses_attach_form_startup' });
+  mock.state.formsFor = () => [{
+    id: 'form_missed_1',
+    sessionID: 'ses_attach_form_startup',
+    title: '战斗手感先做哪个方向',
+    fields: [{ name: 'dir', type: 'select', options: ['近战', '远程'] }],
+  }];
+
+  const proc = spawnCli(['attach', '--repo', repo, ...apiArgs(mock), '--timeout-min', '5']);
+  const r = await waitCliDone(proc);
+  assert.equal(r.status, 3, r.stdout + r.stderr);
+  assert.ok(mock.state.formQueries.length >= 1, '应主动查询待答表单');
+  assert.equal(mock.state.sseClients.size, 0, '启动已有待答表单时不应再挂 SSE');
+  const pendingJson = path.join(repo, '.cache', 'loop', 'decisions', 'pending.json');
+  const pendingMd = path.join(repo, '.cache', 'loop', 'decisions', 'pending.md');
+  assert.ok(fs.existsSync(pendingJson), '应写 pending.json');
+  assert.ok(fs.existsSync(pendingMd), '应写 pending.md');
+  const pending = JSON.parse(fs.readFileSync(pendingJson, 'utf8'));
+  assert.equal(pending.status, 'pending');
+  assert.ok(pending.question.includes('战斗手感先做哪个方向'), pending.question);
+  assert.equal(pending.chosen, null);
+  assert.ok(r.stdout.includes('ses_attach_form_startup'), r.stdout);
+  assert.ok(r.stdout.includes('问题标题'), r.stdout);
+  assert.equal(mock.state.prompts.length, 0, '不得发送提示词');
+  assert.equal(mock.state.formReplies.length, 0, '不得代答 form');
+});
+
+test('attach：启动接口为空 → 正常挂 SSE，后续 SSE form.created 仍正常（回归）', async (t) => {
+  const repo = mkTempRepo(t);
+  const mock = await createMockServer(t);
+  writeNext(repo, makeNext());
+  writeLoopState(repo, { schema: 1, repo, session_id: 'ses_attach_form_empty' });
+  mock.state.formsFor = () => [];
+
+  const proc = spawnCli(['attach', '--repo', repo, ...apiArgs(mock), '--timeout-min', '5']);
+  await mock.waitForSseClients(1);
+  assert.ok(mock.state.formQueries.length >= 1, '启动应先查一次待答表单');
+  mock.emit({
+    type: 'form.created',
+    data: { form: { id: 'form_attach_empty', sessionID: 'ses_attach_form_empty', title: '接口为空后的正常提问', fields: [] } },
+  });
+  const r = await waitCliDone(proc);
+  assert.equal(r.status, 3, r.stdout + r.stderr);
+  const pending = JSON.parse(fs.readFileSync(path.join(repo, '.cache', 'loop', 'decisions', 'pending.json'), 'utf8'));
+  assert.equal(pending.status, 'pending');
+  assert.ok(pending.question.includes('接口为空后的正常提问'), pending.question);
+  assert.equal(mock.state.prompts.length, 0);
+  assert.equal(mock.state.formReplies.length, 0);
+});
+
+test('attach：轮询期间接口出现待答表单（SSE 不推）→ 靠轮询捕获、退出码 3', async (t) => {
+  const repo = mkTempRepo(t);
+  const mock = await createMockServer(t);
+  writeNext(repo, makeNext());
+  writeLoopState(repo, { schema: 1, repo, session_id: 'ses_attach_form_poll' });
+  mock.state.formsFor = () => [];
+
+  const proc = spawnCli(['attach', '--repo', repo, ...apiArgs(mock), '--timeout-min', '5']);
+  await mock.waitForSseClients(1);
+  mock.state.formsFor = () => [{ id: 'form_missed_poll', sessionID: 'ses_attach_form_poll', title: '这一轮先做哪块', fields: [] }];
+  const r = await waitCliDone(proc);
+  assert.equal(r.status, 3, r.stdout + r.stderr);
+  const pending = JSON.parse(fs.readFileSync(path.join(repo, '.cache', 'loop', 'decisions', 'pending.json'), 'utf8'));
+  assert.equal(pending.status, 'pending');
+  assert.ok(pending.question.includes('这一轮先做哪块'), pending.question);
+  assert.equal(mock.state.prompts.length, 0);
+  assert.equal(mock.state.formReplies.length, 0);
+});
+
+test('attach：查询待答表单返回 500 → 不崩继续等待（同错只记一次），恢复后轮询仍能捕获', async (t) => {
+  const repo = mkTempRepo(t);
+  const mock = await createMockServer(t);
+  writeNext(repo, makeNext());
+  writeLoopState(repo, { schema: 1, repo, session_id: 'ses_attach_form_500' });
+  mock.state.formsFor = () => ({ status: 500, body: { error: 'boom' } });
+
+  const proc = spawnCli(['attach', '--repo', repo, ...apiArgs(mock), '--timeout-min', '5']);
+  await mock.waitForSseClients(1);
+  await new Promise((res) => setTimeout(res, 1600));
+  assert.equal(proc.child.exitCode, null, '查询失败不应退出');
+  assert.ok(mock.state.formQueries.length >= 2, `应至少查询过启动+轮询两次，实际 ${mock.state.formQueries.length}`);
+  mock.state.formsFor = () => [{ id: 'form_after_500', sessionID: 'ses_attach_form_500', title: '恢复后的提问', fields: [] }];
+  const r = await waitCliDone(proc);
+  assert.equal(r.status, 3, r.stdout + r.stderr);
+  const pending = JSON.parse(fs.readFileSync(path.join(repo, '.cache', 'loop', 'decisions', 'pending.json'), 'utf8'));
+  assert.equal(pending.status, 'pending');
+  assert.ok(pending.question.includes('恢复后的提问'), pending.question);
+  const logs = fs.readdirSync(path.join(repo, '.cache', 'loop')).filter((n) => /^attach-.*\.log$/.test(n));
+  assert.ok(logs.length >= 1, '应产生 attach 日志');
+  const logText = fs.readFileSync(path.join(repo, '.cache', 'loop', logs[0]), 'utf8');
+  assert.equal((logText.match(/查询待答表单失败/g) || []).length, 1, `同一错误只应记 1 次\n${logText}`);
+});
+
+test('attach：服务不可达（待答表单查询连接失败）→ 不崩、等到超时退出码 4', async (t) => {
+  const repo = mkTempRepo(t);
+  const srv = http.createServer();
+  await new Promise((res) => srv.listen(0, '127.0.0.1', res));
+  const deadPort = srv.address().port;
+  await new Promise((res) => srv.close(res));
+  writeNext(repo, makeNext());
+  writeLoopState(repo, { schema: 1, repo, session_id: 'ses_attach_conn_fail' });
+
+  const r = await runCli(['attach', '--repo', repo, '--api-url', `http://127.0.0.1:${deadPort}`, '--api-password', 'secret', '--timeout-min', '0.03']);
+  assert.equal(r.status, 4, r.stdout + r.stderr);
+  assert.ok(/超时/.test(r.stdout + r.stderr), r.stdout + r.stderr);
+});
+
+test('run：投递前接口已有待答表单（上一轮遗留，元素包在 form 字段里）→ 不发提示词，直接写待拍板并退出码 3', async (t) => {
+  const repo = mkTempRepo(t);
+  const mock = await createMockServer(t);
+  writePrompt(repo, 'PROMPT-LEFTOVER\n');
+  writeNext(repo, makeNext());
+  writeLoopState(repo, { schema: 1, repo, session_id: 'ses_run_leftover', session_iteration_id: 'IT-000' });
+  mock.state.formsFor = () => ({
+    data: [{ form: { id: 'form_leftover', sessionID: 'ses_run_leftover', title: '上一轮遗留的问题', fields: [] } }],
+  });
+
+  const r = await runCli(['run', '--repo', repo, ...apiArgs(mock)]);
+  assert.equal(r.status, 3, r.stdout + r.stderr);
+  assert.equal(mock.state.prompts.length, 0, '已有待答表单时不应再发提示词');
+  const pending = JSON.parse(fs.readFileSync(path.join(repo, '.cache', 'loop', 'decisions', 'pending.json'), 'utf8'));
+  assert.equal(pending.status, 'pending');
+  assert.ok(pending.question.includes('上一轮遗留的问题'), pending.question);
+  assert.ok(r.stdout.includes('ses_run_leftover'), r.stdout);
+  assert.equal(mock.state.formReplies.length, 0, '绝不得代答 form');
+});
+
+test('run：等待期间接口出现待答表单（SSE 不推）→ 轮询补查捕获、退出码 3', async (t) => {
+  const repo = mkTempRepo(t);
+  const mock = await createMockServer(t);
+  writePrompt(repo, 'PROMPT-POLL\n');
+  writeNext(repo, makeNext());
+  mock.state.onPrompt = async () => { /* 不推 SSE、不 markIdle：模拟 SSE 漏事件、会话仍在等 */ };
+  mock.state.formsFor = () => [];
+
+  const proc = spawnCli(['run', '--repo', repo, ...apiArgs(mock), '--timeout-min', '1']);
+  await mock.waitForPromptCount(1);
+  mock.state.formsFor = () => [{ id: 'form_run_poll', sessionID: 'ses_mock_1', title: '等待中弹出的问题', fields: [] }];
+  const r = await waitCliDone(proc, 15000);
+  assert.equal(r.status, 3, r.stdout + r.stderr);
+  const pending = JSON.parse(fs.readFileSync(path.join(repo, '.cache', 'loop', 'decisions', 'pending.json'), 'utf8'));
+  assert.equal(pending.status, 'pending');
+  assert.ok(pending.question.includes('等待中弹出的问题'), pending.question);
+  assert.equal(mock.state.formReplies.length, 0, '绝不得代答 form');
+  assert.equal(mock.state.interrupts.length, 0, '捕获表单不应触发 interrupt');
 });
 
 // --------------------------------------------------------------------------- //

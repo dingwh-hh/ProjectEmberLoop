@@ -18,7 +18,7 @@ node .opencode/loop/iter-loop.mjs run
 | 命令 | 作用 |
 |---|---|
 | `run [选项]` | 按出口文件驱动循环 |
-| `attach [--timeout-min <n>] [--repo <path>] [--api-url <url>] [--api-password <pw>]` | 不重发提示词，只监听当前会话的 `form.created`（写待拍板文件并退出码 3）、`next.json` 变化（`continue`/`stop` 退出码 0；`await_user` 写待拍板文件并退出码 2；`next.json` 无效时打印错误原因、记日志并继续等待）或超时（退出码 4） |
+| `attach [--timeout-min <n>] [--repo <path>] [--api-url <url>] [--api-password <pw>]` | 不重发提示词，只监听当前会话的 `form.created`（写待拍板文件并退出码 3）、`next.json` 变化（`continue`/`stop` 退出码 0；`await_user` 写待拍板文件并退出码 2；`next.json` 无效时打印错误原因、记日志并继续等待）或超时（退出码 4）；启动与轮询会主动查询该会话的待答表单，SSE 漏事件或晚挂上也不会漏题 |
 | `status [--repo <path>] [--state <next.json>]` | 查看出口文件与循环状态 |
 | `checkpoint create <IT-###> [--repo <path>]` | 建检查点 `refs/checkpoints/<IT-###>` |
 | `checkpoint restore <IT-###> [--repo <path>]` | 按检查点逐文件恢复 |
@@ -88,6 +88,7 @@ HTTP 使用 Basic auth，用户名固定 `opencode`。
 ## 硬闸门
 
 - `form.created`（`question`）：循环器**绝不代答**，打印表单标题、字段与会话 id 后退出码 3，并把表单内容写成待拍板文件（`pending.json` + `pending.md`）。
+- 待答表单主动补查：`attach` 启动时、`attach` 轮询中（约每秒）与 `run` 等待期间（约每 3 秒，且发提示词前先查一次）都会调 `GET /api/session/<id>/form` 查该会话当前待答表单；发现待答即按 `form.created` 处理（写待拍板、打印、退出码 3）。查询失败只记一次日志并继续等待，不影响流程。SSE 漏事件或 `attach` 晚挂上也不会漏题。
 - `permission.asked`：默认回复 `once` 并写日志；带 `--no-auto-approve` 时不回复、打印后退出码 3。
 - 待拍板决定未回答：`run` 读到 `pending.json` 的 `status=pending` 时不发下一条提示词，打印问题后退出码 2；用 `decide` 记录选择后自动续跑。
 
@@ -230,6 +231,6 @@ node .opencode/loop/iter-loop.mjs checkpoint list
 node --test .opencode/loop/test/
 ```
 
-测试包含 `test/iter-loop.test.mjs`（循环器回归 20 例）与 `test/decision-channel.test.mjs`（人工决策通道 A4-1 ~ A4-4 与老板汇报式白话校验）。
+测试包含 `test/iter-loop.test.mjs`（循环器回归 + 待答表单补查用例）与 `test/decision-channel.test.mjs`（人工决策通道 A4-1 ~ A4-4 与老板汇报式白话校验），共 67 例。
 `test/index.js` 让 `node --test .opencode/loop/test/` 在 Node 24（Windows 不接受目录参数）下也能跑全部用例；也可用 `node --test .opencode/loop/test/*.test.mjs`。
 测试使用本地 mock HTTP/SSE 服务与临时仓库目录，不依赖真实模型调用，也不改动真实仓库文件。

@@ -640,12 +640,37 @@ async function hasPendingBackgroundSubagents({ service, sessionId, messages, log
   return false;
 }
 
+// 查询会话当前待答表单（GET /api/session/<id>/form）：SSE 只推挂上之后的事件，
+// attach 晚挂上或 SSE 漏事件时靠主动查询补回 form.created。返回表单数组；失败返回 null（不让流程失败）。
+function makeFormWarnOnce(logErr) {
+  let lastKey = null;
+  return (key) => {
+    if (key === lastKey) return;
+    lastKey = key;
+    logErr(`查询待答表单失败 ${key}（按无待答表单继续等待）`);
+  };
+}
+
+async function fetchPendingForms(service, sessionId, timeoutMs = 5000, warnOnce) {
+  const r = await httpJson(service, 'GET', `/api/session/${encodeURIComponent(sessionId)}/form`, undefined, timeoutMs);
+  if (r.status === 200 && isObj(r.json) && Array.isArray(r.json.data)) {
+    return r.json.data.map((x) => (isObj(x) && isObj(x.form) ? x.form : x));
+  }
+  if (warnOnce) {
+    warnOnce(r.status === 0 ? `status=0 ${r.error}` : `status=${r.status} ${summarize(r.error || r.text, 160)}`);
+  }
+  return null;
+}
+
 async function sendPromptAndWait({ service, sessionId, promptText, timeoutMs, autoApprove, log, logErr }) {
   let resolveHard;
   const hardPromise = new Promise((res) => { resolveHard = res; });
   const pendingReplies = new Set();
   let settled = false;
   const settle = (v) => { if (!settled) { settled = true; resolveHard(v); } };
+  const warnFormOnce = makeFormWarnOnce(logErr);
+  let formPollTimer = null;
+  let formPollInFlight = false;
 
   const onEvent = (ev) => {
     const sid = eventSessionId(ev);
@@ -681,6 +706,19 @@ async function sendPromptAndWait({ service, sessionId, promptText, timeoutMs, au
   stream.start();
   await stream.waitReady(1500);
 
+  // 投递前先查该会话是否已有待答表单（上一轮遗留 / SSE 晚挂上漏掉的 form.created）
+  const pendingBeforeSend = await fetchPendingForms(service, sessionId, 5000, warnFormOnce);
+  if (Array.isArray(pendingBeforeSend) && pendingBeforeSend.length > 0) {
+    const form = pendingBeforeSend[0];
+    log.info(`form.created session=${sessionId} form=${form.id || ''} title=${form.title || ''}（投递前补查，不代答，需人工）`);
+    settle({ kind: 'form', form, sessionId });
+  }
+  if (settled) {
+    const w = await hardPromise;
+    await stream.stop();
+    return { ok: false, gate: w.kind, ...w };
+  }
+
   const sent = await httpJson(service, 'POST', `/api/session/${encodeURIComponent(sessionId)}/prompt`, { text: promptText, delivery: 'queue' }, 30000);
   if (!(sent.status >= 200 && sent.status < 300)) {
     await stream.stop();
@@ -713,6 +751,23 @@ async function sendPromptAndWait({ service, sessionId, promptText, timeoutMs, au
   let pendingSeen = false;
   let settleCheck = false;
 
+  // 等待期间定期补查待答表单：SSE 漏推 form.created 时也能及时停下来交给人工
+  formPollTimer = setInterval(async () => {
+    if (settled || formPollInFlight) return;
+    formPollInFlight = true;
+    try {
+      const forms = await fetchPendingForms(service, sessionId, 5000, warnFormOnce);
+      if (settled) return;
+      if (Array.isArray(forms) && forms.length > 0) {
+        const form = forms[0];
+        log.info(`form.created session=${sessionId} form=${form.id || ''} title=${form.title || ''}（等待期间补查，不代答，需人工）`);
+        settle({ kind: 'form', form, sessionId });
+      }
+    } finally {
+      formPollInFlight = false;
+    }
+  }, 3000);
+
   for (;;) {
     const waitPromise = httpJson(service, 'POST', `/api/experimental/session/${encodeURIComponent(sessionId)}/wait`, {}, timeoutMs + 5000, waitCtrl.signal)
       .then((r) => ({ kind: 'wait', r }));
@@ -721,12 +776,14 @@ async function sendPromptAndWait({ service, sessionId, promptText, timeoutMs, au
 
     if (winner.kind === 'form' || winner.kind === 'permission') {
       clearTimeout(timer);
+      clearInterval(formPollTimer);
       waitCtrl.abort(new Error('hard gate'));
       await stream.stop();
       return { ok: false, gate: winner.kind, ...winner };
     }
     if (winner.kind === 'timeout' || winner.kind === 'aborted') {
       clearTimeout(timer);
+      clearInterval(formPollTimer);
       waitCtrl.abort(new Error('timeout'));
       const intr = await httpJson(service, 'POST', `/api/session/${encodeURIComponent(sessionId)}/interrupt`, { resume: false }, 10000);
       await stream.stop();
@@ -736,6 +793,7 @@ async function sendPromptAndWait({ service, sessionId, promptText, timeoutMs, au
     const r = winner.r;
     if (!(r.status >= 200 && r.status < 300)) {
       clearTimeout(timer);
+      clearInterval(formPollTimer);
       await stream.stop();
       if (r.status === 0) return { ok: false, error: `等待会话失败（连接中断）：${r.error}` };
       return { ok: false, error: `wait 未正常结束 status=${r.status} ${summarize(r.error || r.text, 160)}` };
@@ -776,6 +834,7 @@ async function sendPromptAndWait({ service, sessionId, promptText, timeoutMs, au
   }
 
   clearTimeout(timer);
+  clearInterval(formPollTimer);
   await Promise.allSettled([...pendingReplies]);
   await stream.stop();
   return { ok: true, usage, elapsed_ms: Date.now() - t0 };
@@ -2110,8 +2169,26 @@ async function cmdAttach(flags) {
 
   let lastInvalidError = initial.ok ? null : initial.error;
   let lastWarnKey = initial.ok && initial.warnings && initial.warnings.length ? initial.warnings.join(' | ') : null;
+  const warnFormOnce = makeFormWarnOnce(logErr);
+  let formPollTicks = 0;
+  let formPollInFlight = false;
   const checkNext = () => {
     if (settled) return;
+    // 每 5 次轮询（约 1 秒）主动补查一次待答表单：SSE 漏推 form.created 时也能捕获
+    formPollTicks += 1;
+    if (formPollTicks % 5 === 0 && !formPollInFlight) {
+      formPollInFlight = true;
+      fetchPendingForms(service, sessionId, 5000, warnFormOnce)
+        .then((forms) => {
+          if (settled) return;
+          if (Array.isArray(forms) && forms.length > 0) {
+            const form = forms[0];
+            log.info(`attach 轮询发现待答表单 session=${sessionId} form=${form.id || ''} title=${form.title || ''}（SSE 补查，不代答，需人工）`);
+            finish({ kind: 'form', form });
+          }
+        })
+        .finally(() => { formPollInFlight = false; });
+    }
     const st = readNextState(paths.stateFile);
     if (!st.ok) {
       if (st.error !== lastInvalidError) {
@@ -2144,17 +2221,30 @@ async function cmdAttach(flags) {
     finish({ kind: 'form', form });
   };
 
-  const stream = new EventStream(service, onEvent, log);
-  stream.start();
-  const connected = await stream.waitReady(1500);
-  if (!connected) logErr('SSE /api/event 未连接：只监听 next.json 变化，收不到 form.created');
+  // 启动先查一次待答表单：SSE 只推挂上之后的事件，晚挂上/漏事件时已弹出的问题不会补发
+  const startupForms = await fetchPendingForms(service, sessionId, 5000, warnFormOnce);
+  if (Array.isArray(startupForms) && startupForms.length > 0) {
+    const form = startupForms[0];
+    log.info(`attach 启动发现待答表单 session=${sessionId} form=${form.id || ''} title=${form.title || ''}（SSE 补查，不代答，需人工）`);
+    finish({ kind: 'form', form });
+  }
 
-  const timer = setTimeout(() => finish({ kind: 'timeout' }), Math.round(timeoutMin * 60 * 1000));
-  const interval = setInterval(checkNext, ATTACH_POLL_MS);
+  let stream = null;
+  let timer = null;
+  let interval = null;
+  if (!settled) {
+    stream = new EventStream(service, onEvent, log);
+    stream.start();
+    const connected = await stream.waitReady(1500);
+    if (!connected) logErr('SSE /api/event 未连接：只监听 next.json 变化，收不到 form.created');
+
+    timer = setTimeout(() => finish({ kind: 'timeout' }), Math.round(timeoutMin * 60 * 1000));
+    interval = setInterval(checkNext, ATTACH_POLL_MS);
+  }
   const winner = await donePromise;
-  clearTimeout(timer);
-  clearInterval(interval);
-  await stream.stop();
+  if (timer) clearTimeout(timer);
+  if (interval) clearInterval(interval);
+  if (stream) await stream.stop();
 
   if (winner.kind === 'timeout') {
     logErr(`attach 等待超时（${timeoutMin} 分钟）`);
