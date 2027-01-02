@@ -20,9 +20,10 @@ Cases (6 counted T0-T5 + restore re-run check T6):
       gate_consts_not_loosened= 0, exit 1.
   T5  L-6 empty-body report() does not crash: transparent 72x72 RGBA via
       `python -c` -> returns False, stdout has body_bbox=(none), exit 0.
-  T6  restore re-run: after all temp dirs are gone, unmodified sprites pass
-      again (exit 0, all_ok= 1) and `git status --porcelain -- client/Art/Sprites`
-      is empty (prints restore_ok= 1/0).
+  T6  restore re-run: after all temp dirs are gone, sprites pass again
+      (exit 0, all_ok= 1) and `git status --porcelain -- client/Art/Sprites`
+      is unchanged vs the pre-selftest baseline (the selftest never mutates
+      sprites; intentional uncommitted iteration sprite reworks are tolerated).
 
 Usage (from anywhere; paths anchor at the repo root):
     python art/scripts/art_selftest.py
@@ -101,6 +102,17 @@ def run_py(args, sprites_dir=None):
         errors="replace",
         timeout=TIMEOUT_SEC,
     )
+
+
+GIT_BASELINE = None
+
+
+def sprites_status():
+    gp = subprocess.run(
+        ["git", "status", "--porcelain", "--", "client/Art/Sprites"],
+        cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8",
+        errors="replace", timeout=TIMEOUT_SEC)
+    return gp.returncode, gp.stdout
 
 
 def run_checks(sprites_dir=None):
@@ -347,20 +359,21 @@ def case_t5():
 def case_t6():
     r = run_checks(None)
     kv = parse_kv(r.stdout)
-    gp = subprocess.run(
-        ["git", "status", "--porcelain", "--", "client/Art/Sprites"],
-        cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8",
-        errors="replace", timeout=TIMEOUT_SEC)
-    clean = (gp.returncode == 0 and gp.stdout.strip() == "")
-    ok = (r.returncode == 0 and kv.get("all_ok") == "1" and clean)
-    print("restore_ok= %d  exit=%d all_ok=%s git_clean=%d"
-          % (int(ok), r.returncode, kv.get("all_ok"), int(clean)))
+    rc, out = sprites_status()
+    unchanged = (rc == 0 and GIT_BASELINE is not None
+                 and rc == GIT_BASELINE[0] and out == GIT_BASELINE[1])
+    ok = (r.returncode == 0 and kv.get("all_ok") == "1" and unchanged)
+    print("restore_ok= %d  exit=%d all_ok=%s git_unchanged=%d git_dirty_lines=%d"
+          % (int(ok), r.returncode, kv.get("all_ok"), int(unchanged),
+             len(out.strip().splitlines())))
     return ok
 
 
 def main():
+    global GIT_BASELINE
     print("art/scripts/art_selftest.py - IT-015 S4-C selftest "
           "(6 negative/positive cases + restore re-run)")
+    GIT_BASELINE = sprites_status()
     results = []
     for fn in (case_t0, case_t1, case_t2, case_t3, case_t4, case_t5):
         try:

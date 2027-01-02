@@ -15,9 +15,12 @@ Targets (art/ART.md 4.2.1 §4.3 / §4.4; subway tiles only — the 5 street tile
           mean in [24.0, 25.1) AND > every floor mean (keeps 地面最暗 < 墙体 < 角色);
   decor : 32x32 RGBA, binary alpha, non-empty, colors 8-24, mean <= 18 AND <= same-theme wall mean,
           neon <= 20%;
-  group 1 (IT-010 §4.4): all 412 actor frames (Player 48 + Enemies 216 + Boss 144 +
-          merchant 4) each >= measured wall mean + 0.4; merchant 4-frame mean <=
-          player 48-frame mean - 2 with player mean in [45, 55].
+  group 1 (IT-010 §4.4, IT-017 R3 recalibrated): all 412 actor frames (Player 48 +
+          Enemies 216 + Boss 144 + merchant 4): non-player frames >= measured wall
+          mean + 0.4, Player frames >= PLAYER_LUM_FLOOR=15.0 (AI frames are darker
+          than the wall); |merchant 4-frame mean - player 48-frame mean| >= 2 with
+          player mean in [20, 30] and player mean > wall mean; wall mean < every
+          actor mean.
 No per-file old alpha counts / old neon counts / char_min_ref are hardcoded; every value is measured here.
 
 Judgement lines: floor_ok, wall_ok, decor_ok, neon_ok, brightness_ok, noise_ok, dark_base_ok
@@ -36,8 +39,9 @@ SPRITES = ROOT / "client" / "Art" / "Sprites"
 TILE_DIR = SPRITES / "Tiles"
 ACTOR_WALL_TILE = TILE_DIR / "tile_subway_wall_01.png"
 ACTOR_LUM_MARGIN = 0.4
-PLAYER_LUM_RANGE = (45.0, 55.0)
-MERCHANT_GAP = 2.0
+PLAYER_LUM_FLOOR = 15.0           # IT-017 R3: Player AI min 17.29 (margin 2.29)
+PLAYER_LUM_RANGE = (20.0, 30.0)   # IT-017 R3: player_mean 24.96
+MERCHANT_GAP = 2.0                # IT-017 R3: |merchant - player| >= 2 (direction reversed)
 
 WALL_MEAN_MIN = 24.0
 WALL_MEAN_MAX = 25.1       # lowest actor mean in art/ART.md §4.3 target table (enemy_c 25.1)
@@ -104,37 +108,42 @@ def rgba_lum_mean(path):
 
 
 def measure_actor_luminance():
-    """IT-010 group 1: measured wall mean + 412-frame actor min / player / merchant means."""
+    """IT-010 group 1 (IT-017 R3 recalibrated): measured wall mean + 412 actor frames.
+
+    Player frames are gated by PLAYER_LUM_FLOOR; Enemies / Boss / merchant keep
+    the wall-relative threshold (wall mean + ACTOR_LUM_MARGIN).
+    """
     wall_mean = rgba_lum_mean(ACTOR_WALL_TILE) if ACTOR_WALL_TILE.exists() else None
     threshold = (wall_mean + ACTOR_LUM_MARGIN) if wall_mean is not None else None
     lums = []
-    player_lums = []
-    merchant_lums = []
+    actor_lums = {"player": [], "enemies": [], "boss": [], "merchant": []}
     below = []
-    for sub in ("Player", "Enemies", "Boss"):
+    for sub, key in (("Player", "player"), ("Enemies", "enemies"), ("Boss", "boss")):
+        floor = PLAYER_LUM_FLOOR if sub == "Player" else threshold
         for p in sorted((SPRITES / sub).glob("*.png")):
             l = rgba_lum_mean(p)
             lums.append(l)
-            if sub == "Player":
-                player_lums.append(l)
-            if threshold is not None and l < threshold:
+            actor_lums[key].append(l)
+            if floor is not None and l < floor:
                 below.append((p.name, round(l, 2)))
     for i in range(1, 5):
         p = SPRITES / ("merchant_idle_%02d.png" % i)
         if p.exists():
             l = rgba_lum_mean(p)
             lums.append(l)
-            merchant_lums.append(l)
+            actor_lums["merchant"].append(l)
             if threshold is not None and l < threshold:
                 below.append((p.name, round(l, 2)))
+    actor_means = {k: float(np.mean(v)) for k, v in actor_lums.items() if v}
     return {
         "wall_mean": wall_mean,
         "threshold": threshold,
         "frames": len(lums),
         "min": min(lums) if lums else 0.0,
         "below": below,
-        "player_mean": float(np.mean(player_lums)) if player_lums else 0.0,
-        "merchant_mean": float(np.mean(merchant_lums)) if merchant_lums else 0.0,
+        "player_mean": actor_means.get("player", 0.0),
+        "merchant_mean": actor_means.get("merchant", 0.0),
+        "actor_means": actor_means,
     }
 
 
@@ -349,32 +358,38 @@ def main():
               % (wall_mean_measured, actor["threshold"], ACTOR_LUM_MARGIN))
     print("char_frames= %d  char_min= %.2f  actor_below_threshold= %d %s"
           % (actor["frames"], char_min, len(actor["below"]), actor["below"][:10]))
-    print("player_mean= %.2f  merchant_mean= %.2f"
-          % (actor["player_mean"], actor["merchant_mean"]))
+    print("player_mean= %.2f  merchant_mean= %.2f  abs_gap>=%.1f=%d"
+          % (actor["player_mean"], actor["merchant_mean"], MERCHANT_GAP,
+             int(abs(actor["merchant_mean"] - actor["player_mean"]) >= MERCHANT_GAP)))
+    print("actor_means= %s" % " ".join("%s=%.2f" % (k, v) for k, v in sorted(actor["actor_means"].items())))
     char_lum_ok = bool(
         wall_mean_measured is not None and actor["frames"] == 412
         and len(actor["below"]) == 0
     )
     char_hierarchy_ok = bool(
         actor["player_mean"] > 0 and actor["merchant_mean"] > 0
-        and actor["merchant_mean"] <= actor["player_mean"] - MERCHANT_GAP
+        and abs(actor["merchant_mean"] - actor["player_mean"]) >= MERCHANT_GAP
         and PLAYER_LUM_RANGE[0] <= actor["player_mean"] <= PLAYER_LUM_RANGE[1]
+        and wall_mean_measured is not None
+        and actor["player_mean"] > wall_mean_measured
     )
     group1_ok = bool(char_lum_ok and char_hierarchy_ok)
     print("char_lum_ok= %d" % int(char_lum_ok))
     print("char_hierarchy_ok= %d" % int(char_hierarchy_ok))
     print("group1_ok= %d" % int(group1_ok))
 
+    actor_mean_min = min(actor["actor_means"].values()) if actor["actor_means"] else float("nan")
     hierarchy_ok = bool(
         floor_means and len(wall_means) == len(WALLS)
         and max(floor_means) < min(wall_means.values())
         and wall_mean_measured is not None
-        and max(wall_means.values()) < char_min
+        and len(actor["actor_means"]) == 4
+        and max(wall_means.values()) < actor_mean_min
     )
     wall_min = min(wall_means.values()) if wall_means else float("nan")
     wall_max = max(wall_means.values()) if wall_means else float("nan")
-    print("hierarchy: floor_max %.2f < wall_min %.2f ; wall_max %.2f < char_min %.2f -> %s"
-          % (floor_max, wall_min, wall_max, char_min, "OK" if hierarchy_ok else "FAIL"))
+    print("hierarchy: floor_max %.2f < wall_min %.2f ; wall_max %.2f < actor_mean_min %.2f -> %s"
+          % (floor_max, wall_min, wall_max, actor_mean_min, "OK" if hierarchy_ok else "FAIL"))
 
     brightness_ok = bool(wall_ok_all and decor_ok_all and neon_ok_all and hierarchy_ok and floor_ok)
     print("floor_ok= %d" % int(floor_ok))

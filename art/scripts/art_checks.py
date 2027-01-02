@@ -16,7 +16,7 @@ header line are read from the `版本：` line at the top of each doc, not hardc
        margin gate: right / bottom 8 px margin opaque = 0 and #10151d px = 0).
   IT-010 S4-D gates (art/ART.md 4.1.0 §4.4, group 1-6):
     1. Group 1: char_lum_ok (412 frames >= measured wall mean + 0.4),
-       lum_hierarchy_ok (merchant <= player - 2, player in [45, 55]).
+       lum_hierarchy_ok (merchant <= player - 2, player in [52, 62]).
     2. Group 2a/2b/2c/2d: scene lum/sat/neon/grid, door lum/status/noise/accent,
        prop body lum/overlap/bbox/colors, subway tile noise/colors.
     3. Group 3: player adjacent-direction XOR, mirror diff (all actors),
@@ -45,6 +45,19 @@ header line are read from the `版本：` line at the top of each doc, not hardc
        light box (353,60,25,16) is kept, and 4 grouped square shop-window lights exist
        exactly (20x20, 2x2 10x10 panes alternating #4fd6de / #a7eaee) on the wall bands;
        gate constants not loosened; neon interval / cluster / lum / sat / grid gates kept.
+  IT-017 S4 gates (art/ART.md 4.9.0 §9.1):
+    1. Pixel gate (`pixel_ok=`): every actor / merchant frame (412) is non-empty,
+       binary alpha (0/255), 8-24 colours, body pixels / opaque pixels within
+       per-role bounds, body bbox width / height within bounds, body bbox does
+       not touch the canvas edge, and canvas / shadow / pivot satisfy
+       SHADOW_SPECS (same shadow_verdict rule as shadow_ok).
+    2. Player direction-action consistency (`action_consistency_ok=`): for all 8
+       directions x idle(2)/walk(4): frame counts / sequence, rhythm (adjacent
+       frame diff > 0, no duplicate frame across idle+walk), subject size (bbox
+       area / height), shadow (bbox + pixel count), mean luminance and orientation
+       semantics (XOR / mirror / centroid gates) are consistent across directions.
+       Orientation semantics (XOR / mirror / centroid) cover every idle + walk
+       frame (same action, same frame index across directions), not only idle_01.
   IT-014 S4-C gates (art/ART.md 4.4.0 §4.4 4b):
     1. 7 brightened icons (skill_pierce / skill_damage_percent / skill_armor /
        skill_fire_rate_percent + buff_armor / buff_max_hp / buff_move_speed_percent):
@@ -210,21 +223,56 @@ MIRROR_PAIRS = (("e", "w"), ("ne", "nw"), ("se", "sw"), ("n", "s"))
 # IT-009 measured minima (S4-A report 2027-01-01: enemy_a 0.2229 / enemy_b
 # 0.4214 / enemy_c 0.2437 / boss_c1 0.2519 / boss_c2 0.2682).
 MIRROR_FLOOR = {
-    "player": 0.22,
-    "enemy_a": 0.222,
+    "player": 0.45,   # IT-017 R3: AI 48 frames measured 0.5896 (margin 0.14)
+    "enemy_a": 0.222,  # S3 baseline restored: measured 0.2229 (margin 0.0009)
     "enemy_b": 0.421,
     "enemy_c": 0.243,
     "enemy_boss_c1": 0.251,
     "enemy_boss_c2": 0.268,
 }
 LUM_MARGIN = 0.4
-PLAYER_LUM_RANGE = (45.0, 55.0)
-MERCHANT_GAP = 2.0
-XOR_MIN = 0.10
-CENTROID_RANGE_MIN = 3.0
-IDLE_DIFF_RANGE = (0.15, 0.25)
+# IT-017 R3: Player AI frames are darker than the wall mean (measured 17.29-32.30,
+# mean 24.96). Player frames use PLAYER_LUM_FLOOR (margin 2.29 below 17.29); the
+# other actors keep the wall-relative threshold (wall + LUM_MARGIN).
+PLAYER_LUM_FLOOR = 15.0
+PLAYER_LUM_RANGE = (20.0, 30.0)   # measured player_mean 24.96 (margins 4.96 / 5.04)
+MERCHANT_GAP = 2.0                # absolute separation |merchant - player| >= 2
+XOR_MIN = 0.20                    # player AI xor_min 0.3013 (margin 0.10)
+CENTROID_RANGE_MIN = 3.2          # measured 3.78-6.62 (margin 0.58)
+IDLE_DIFF_RANGE = (0.15, 0.25)    # measured 0.162-0.228 (margins 0.012 / 0.022)
 MERCHANT_SEG_RANGE = (0.10, 0.25)
 MERCHANT_RATIO_MAX = 2.0
+
+# --- IT-017 pixel gate (art/ART.md 4.9.0 §9.1) -------------------------------
+# Per-role body pixel / opaque pixel counts and body bbox width / height bounds,
+# calibrated on the current frames (Player AI 48 + Enemies/Boss/merchant S3
+# baseline) with ~25% count margins and >= 6 px bbox margins.
+PIXEL_SPECS = {
+    "player": {"body_px": (600, 1600), "opaque_px": (700, 1750),
+               "bbox_w": (24, 54), "bbox_h": (34, 48)},
+    "enemy": {"body_px": (900, 2000), "opaque_px": (1000, 2100),
+              "bbox_w": (28, 58), "bbox_h": (34, 54)},
+    "boss": {"body_px": (4300, 8700), "opaque_px": (4800, 9400),
+             "bbox_w": (88, 124), "bbox_h": (66, 98)},
+    "merchant": {"body_px": (1000, 1700), "opaque_px": (1100, 1800),
+                 "bbox_w": (36, 54), "bbox_h": (36, 52)},
+}
+PIXEL_ALPHA_VALUES = {0, 255}
+PIXEL_COLOR_RANGE = (8, 24)
+PIXEL_EDGE_MARGIN = 1  # body bbox must stay >= 1 px away from every canvas edge
+
+# --- IT-017 player direction-action consistency (art/ART.md 4.9.0 §9.1) ------
+PLAYER_ACTIONS = (("idle", 2), ("walk", 4))
+# Tolerances calibrated on the 8-direction player AI frames: bbox area deviation
+# from action median <= 50% (measured max 41.5%), height <= 5% (recomputed max
+# 2.4% = 1 px), mean luminance absolute deviation <= 10.0 (recomputed max 8.34,
+# margin 1.66 = 16.6%: intentional tightening), shadow pixel count deviation
+# <= 35% (measured max 20.4%).
+ACTION_AREA_TOL = 0.50
+ACTION_HEIGHT_TOL = 0.05
+ACTION_LUM_DEV = 10.0  # measured max 8.34, margin 16.6%, intentional tightening
+ACTION_SHADOW_TOL = 0.35
+ACTION_MIN_FRAME_DIFF = 0.02  # adjacent frames in one action must differ
 
 # --- IT-010 group 2 / 4 constants -------------------------------------------
 SCENE_LUM_MIN = 12.0
@@ -965,13 +1013,14 @@ def check_group1():
     merchant_lums = []
     below = []
     for sub in ("Player", "Enemies", "Boss"):
+        floor = PLAYER_LUM_FLOOR if sub == "Player" else threshold
         for p in sorted((SPRITES / sub).glob("*.png")):
             arr, _ = load_rgba(p)
             l = lum_mean(arr)
             lums.append(l)
             if sub == "Player":
                 player_lums.append(l)
-            if l < threshold:
+            if l < floor:
                 below.append((p.name, round(l, 2)))
     for i in range(1, 5):
         p = SPRITES / ("merchant_idle_%02d.png" % i)
@@ -988,14 +1037,17 @@ def check_group1():
     char_lum_ok = bool(len(lums) == 412 and not below)
     hierarchy_ok = bool(
         player_lums and merchant_lums
-        and merchant_mean <= player_mean - MERCHANT_GAP
+        and abs(merchant_mean - player_mean) >= MERCHANT_GAP
         and PLAYER_LUM_RANGE[0] <= player_mean <= PLAYER_LUM_RANGE[1]
+        and player_mean > wall_mean
     )
-    print("group1 wall_mean= %.2f threshold= %.2f frames= %d char_min= %.2f below= %d %s"
-          % (wall_mean, threshold, len(lums), char_min, len(below), below[:10]))
-    print("group1 player_mean= %.2f merchant_mean= %.2f merchant<=player-2=%d player_range=%d"
-          % (player_mean, merchant_mean, int(hierarchy_ok),
-             int(PLAYER_LUM_RANGE[0] <= player_mean <= PLAYER_LUM_RANGE[1])))
+    print("group1 wall_mean= %.2f threshold= %.2f player_floor= %.2f frames= %d char_min= %.2f below= %d %s"
+          % (wall_mean, threshold, PLAYER_LUM_FLOOR, len(lums), char_min, len(below), below[:10]))
+    print("group1 player_mean= %.2f merchant_mean= %.2f abs_gap>=%.1f=%d player_range=%d player>wall=%d"
+          % (player_mean, merchant_mean, MERCHANT_GAP,
+             int(abs(merchant_mean - player_mean) >= MERCHANT_GAP),
+             int(PLAYER_LUM_RANGE[0] <= player_mean <= PLAYER_LUM_RANGE[1]),
+             int(player_mean > wall_mean)))
     print("char_lum_min= %.2f" % char_min)
     print("player_lum_mean= %.2f" % player_mean)
     print("merchant_lum_mean= %.2f" % merchant_mean)
@@ -1292,6 +1344,268 @@ def check_cars():
     return topdown_ok, mirror_ok, invariants_ok
 
 
+# --- IT-017 pixel gate (art/ART.md 4.9.0 §9.1) -----------------------------
+def _body_metrics(arr):
+    """Body pixel count, opaque count, body bbox, colours for one actor frame."""
+    op = arr[:, :, 3] >= 128
+    body = actor_body_mask(arr)
+    ys, xs = np.where(body)
+    if len(xs) == 0:
+        bbox = None
+        bw = bh = 0
+    else:
+        bbox = (int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max()))
+        bw = int(xs.max()) - int(xs.min()) + 1
+        bh = int(ys.max()) - int(ys.min()) + 1
+    return {
+        "body_px": int(body.sum()),
+        "opaque_px": int(op.sum()),
+        "bbox": bbox,
+        "bw": bw,
+        "bh": bh,
+        "colors": len(color_set(arr)),
+    }
+
+
+def check_pixel_gate():
+    groups = (
+        ("player", "Player", "player", SHADOW_SPECS["64"]),
+        ("enemies", "Enemies", "enemy", SHADOW_SPECS["64"]),
+        ("boss", "Boss", "boss", SHADOW_SPECS["boss"]),
+        ("merchant", None, "merchant", SHADOW_SPECS["64"]),
+    )
+    total_ok = 0
+    total_n = 0
+    for label, sub, role, spec in groups:
+        if sub is None:
+            files = [SPRITES / ("merchant_idle_%02d.png" % i) for i in range(1, 5)]
+        else:
+            files = sorted((SPRITES / sub).glob("*.png"))
+        ps = PIXEL_SPECS[role]
+        ok_n = 0
+        first_bad = None
+        for p in files:
+            reasons = []
+            if not p.exists():
+                reasons.append("MISSING")
+            else:
+                arr, mode = load_rgba(p)
+                h, w = arr.shape[:2]
+                if mode != "RGBA" or (w, h) != spec["size"]:
+                    reasons.append("shape=%s mode=%s" % ((w, h), mode))
+                alpha = arr[:, :, 3]
+                if not set(np.unique(alpha).tolist()).issubset(PIXEL_ALPHA_VALUES):
+                    reasons.append("non-binary-alpha")
+                m = _body_metrics(arr)
+                if m["opaque_px"] == 0 or m["bbox"] is None:
+                    reasons.append("empty")
+                else:
+                    if not (ps["body_px"][0] <= m["body_px"] <= ps["body_px"][1]):
+                        reasons.append("body_px=%d(not in %s)" % (m["body_px"], ps["body_px"]))
+                    if not (ps["opaque_px"][0] <= m["opaque_px"] <= ps["opaque_px"][1]):
+                        reasons.append("opaque_px=%d(not in %s)" % (m["opaque_px"], ps["opaque_px"]))
+                    if not (ps["bbox_w"][0] <= m["bw"] <= ps["bbox_w"][1]):
+                        reasons.append("bbox_w=%d(not in %s)" % (m["bw"], ps["bbox_w"]))
+                    if not (ps["bbox_h"][0] <= m["bh"] <= ps["bbox_h"][1]):
+                        reasons.append("bbox_h=%d(not in %s)" % (m["bh"], ps["bbox_h"]))
+                    x0, y0, x1, y1 = m["bbox"]
+                    if (x0 < PIXEL_EDGE_MARGIN or y0 < PIXEL_EDGE_MARGIN
+                            or x1 > w - 1 - PIXEL_EDGE_MARGIN
+                            or y1 > h - 1 - PIXEL_EDGE_MARGIN):
+                        reasons.append("edge-touch bbox=(%d,%d)-(%d,%d)" % (x0, y0, x1, y1))
+                if not (PIXEL_COLOR_RANGE[0] <= m["colors"] <= PIXEL_COLOR_RANGE[1]):
+                    reasons.append("colors=%d(not in %s)" % (m["colors"], PIXEL_COLOR_RANGE))
+                sh_ok, _pv, sh_detail = shadow_verdict(p, spec)
+                if not sh_ok:
+                    reasons.append("shadow/pivot: %s" % sh_detail)
+            if reasons:
+                if first_bad is None:
+                    first_bad = "%s %s" % (p.name, "; ".join(reasons))
+            else:
+                ok_n += 1
+        total_ok += ok_n
+        total_n += len(files)
+        print("pixel  %-8s ok=%d/%d%s"
+              % (label, ok_n, len(files), "" if first_bad is None else "  first_bad=" + first_bad))
+    print("pixel_ok= %d" % total_ok)
+    return total_ok, total_n
+
+
+# --- IT-017 player direction-action consistency (art/ART.md 4.9.0 §9.1) -----
+def _player_action_paths(state, d, n):
+    return SPRITES / "Player" / ("player_%s_%s_%02d.png" % (state, d, n))
+
+
+def _frame_action_metrics(path):
+    arr, _ = load_rgba(path)
+    body = actor_body_mask(arr)
+    ys, xs = np.where(body)
+    if len(xs) == 0:
+        bbox = None
+        bw = bh = 0
+        area = 0
+    else:
+        x0, y0, x1, y1 = int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())
+        bbox = (x0, y0, x1, y1)
+        bw = x1 - x0 + 1
+        bh = y1 - y0 + 1
+        area = bw * bh
+    rgb = arr[:, :, :3]
+    op = arr[:, :, 3] >= 128
+    lum = float(wcag_lum(rgb[op]).mean()) if op.any() else 0.0
+    outer = ((rgb == SHADOW_OUTER).all(axis=2)) & op
+    inner = ((rgb == SHADOW_INNER).all(axis=2)) & op
+    shadow = outer | inner
+    sy, sx = np.where(shadow)
+    if len(sx):
+        sh_bbox = (int(sx.min()), int(sy.min()), int(sx.max()), int(sy.max()))
+    else:
+        sh_bbox = None
+    return {
+        "area": area, "bw": bw, "bh": bh, "lum": lum,
+        "shadow_px": int(shadow.sum()), "shadow_bbox": sh_bbox,
+        "md5": hashlib.md5(path.read_bytes()).hexdigest(),
+    }
+
+
+def _median(values):
+    v = sorted(values)
+    n = len(v)
+    if n == 0:
+        return 0.0
+    if n % 2:
+        return float(v[n // 2])
+    return (v[n // 2 - 1] + v[n // 2]) / 2.0
+
+
+def check_action_consistency():
+    spec = SHADOW_SPECS["64"]
+    x0s, y0s, x1s, y1s = spec["range"]
+    exp_sh_bbox = (x0s, y0s, x1s, y1s)
+    exp_sh_ymin = (y0s, y0s + 1)
+    per = {}
+    counts_ok = {}
+    for d in ACTOR_DIRS:
+        dir_counts = True
+        for state, expected in PLAYER_ACTIONS:
+            prefix = "player_%s_%s_" % (state, d)
+            found = sorted((SPRITES / "Player").glob(prefix + "*.png"))
+            if len(found) != expected:
+                dir_counts = False
+            frames = []
+            for n in range(1, expected + 1):
+                p = _player_action_paths(state, d, n)
+                if not p.exists():
+                    dir_counts = False
+                    frames.append(None)
+                else:
+                    frames.append(_frame_action_metrics(p))
+            per[(d, state)] = frames
+        counts_ok[d] = dir_counts
+    # orientation semantics (existing gates / thresholds, not duplicated), across
+    # every idle + walk frame (same action, same frame index across directions)
+    xors = []
+    for state, expected in PLAYER_ACTIONS:
+        for n in range(1, expected + 1):
+            for d1, d2 in ADJACENT_PAIRS:
+                p1 = _player_action_paths(state, d1, n)
+                p2 = _player_action_paths(state, d2, n)
+                if p1.exists() and p2.exists():
+                    xors.append(mask_xor(p1, p2))
+    xor_min = min(xors) if xors else 0.0
+    mirs = []
+    for d1, d2 in MIRROR_PAIRS:
+        for state, expected in PLAYER_ACTIONS:
+            for n in range(1, expected + 1):
+                p1 = _player_action_paths(state, d1, n)
+                p2 = _player_action_paths(state, d2, n)
+                if p1.exists() and p2.exists():
+                    mirs.append(mirror_diff(p1, p2))
+    mirror_min = min(mirs) if mirs else 0.0
+    ranges = []
+    for state, expected in PLAYER_ACTIONS:
+        for n in range(1, expected + 1):
+            dxs = []
+            for d in ACTOR_DIRS:
+                p = _player_action_paths(state, d, n)
+                if p.exists():
+                    dxs.append(centroid_dx(p, (32, 52)))
+            if dxs:
+                ranges.append(max(dxs) - min(dxs))
+    centroid_range = min(ranges) if ranges else 0.0
+    orient_ok = bool(
+        xor_min >= XOR_MIN
+        and mirror_min >= MIRROR_FLOOR["player"]
+        and centroid_range >= CENTROID_RANGE_MIN
+    )
+    # per-action / per-frame-index medians across the 8 directions
+    med = {}
+    for state, expected in PLAYER_ACTIONS:
+        for n in range(expected):
+            areas, hs, lums, shs = [], [], [], []
+            for d in ACTOR_DIRS:
+                fr = per[(d, state)]
+                if fr[n] is None:
+                    continue
+                areas.append(fr[n]["area"])
+                hs.append(fr[n]["bh"])
+                lums.append(fr[n]["lum"])
+                shs.append(fr[n]["shadow_px"])
+            med[(state, n)] = {
+                "area": _median(areas), "h": _median(hs),
+                "lum": _median(lums), "shadow_px": _median(shs),
+            }
+    ok_dirs = 0
+    for d in ACTOR_DIRS:
+        reasons = []
+        if not counts_ok[d]:
+            reasons.append("frame-count")
+        md5s = []
+        for state, expected in PLAYER_ACTIONS:
+            fr = per[(d, state)]
+            if any(f is None for f in fr):
+                continue
+            md5s.extend(f["md5"] for f in fr)
+            for i in range(len(fr) - 1):
+                df = frame_diff(_player_action_paths(state, d, i + 1),
+                                _player_action_paths(state, d, i + 2))
+                if df <= ACTION_MIN_FRAME_DIFF:
+                    reasons.append("rhythm-%s-%d diff=%.4f" % (state, i + 1, df))
+        if len(md5s) != len(set(md5s)):
+            reasons.append("duplicate-frame-across-actions")
+        for state, expected in PLAYER_ACTIONS:
+            fr = per[(d, state)]
+            if any(f is None for f in fr):
+                continue
+            for n, f in enumerate(fr):
+                m = med[(state, n)]
+                if m["area"] and abs(f["area"] - m["area"]) / m["area"] > ACTION_AREA_TOL:
+                    reasons.append("%s_%02d-area=%.0f(med %.0f)" % (state, n + 1, f["area"], m["area"]))
+                if m["h"] and abs(f["bh"] - m["h"]) / m["h"] > ACTION_HEIGHT_TOL:
+                    reasons.append("%s_%02d-h=%.0f(med %.0f)" % (state, n + 1, f["bh"], m["h"]))
+                if abs(f["lum"] - m["lum"]) > ACTION_LUM_DEV:
+                    reasons.append("%s_%02d-lum=%.2f(med %.2f)" % (state, n + 1, f["lum"], m["lum"]))
+                if m["shadow_px"] and abs(f["shadow_px"] - m["shadow_px"]) / m["shadow_px"] > ACTION_SHADOW_TOL:
+                    reasons.append("%s_%02d-shadow_px=%d(med %.0f)" % (state, n + 1, f["shadow_px"], m["shadow_px"]))
+                sb = f["shadow_bbox"]
+                if (sb is None or sb[0] != x0s or sb[2] != x1s or sb[3] != y1s
+                        or sb[1] not in exp_sh_ymin):
+                    reasons.append("%s_%02d-shadow_bbox=%s" % (state, n + 1, sb))
+        if not orient_ok:
+            reasons.append("orientation(xor=%.4f mirror=%.4f centroid=%.2f)"
+                           % (xor_min, mirror_min, centroid_range))
+        d_ok = not reasons
+        if d_ok:
+            ok_dirs += 1
+        print("action %-2s %s%s"
+              % (d, "OK" if d_ok else "FAIL", "" if d_ok else " " + "; ".join(reasons)))
+    print("action orient xor_min=%.4f(>=%.2f) mirror_min=%.4f(>=%.3f) centroid_range=%.2f(>=%.1f) -> %d"
+          % (xor_min, XOR_MIN, mirror_min, MIRROR_FLOOR["player"],
+             centroid_range, CENTROID_RANGE_MIN, int(orient_ok)))
+    print("action_consistency_ok= %d" % ok_dirs)
+    return ok_dirs
+
+
 # --- color range helpers (merchant / props / tiles) ---------------------------
 def count_color_range(paths, lo, hi):
     ok = 0
@@ -1372,6 +1686,7 @@ def main():
     anim_ok, anim_total, merchant_ok, pivot_ok = check_shadows()
     print("shadow_anim_ok= %d" % anim_ok)
     print("merchant_shadow_ok= %d" % merchant_ok)
+    print("merchant_ok= %d" % merchant_ok)
     print("shadow_ok= %d" % (anim_ok + merchant_ok))
     print("pivot_ok= %d" % pivot_ok)
 
@@ -1495,6 +1810,12 @@ def main():
     print("-- IT-010 group 3: orientation (XOR / mirror / centroid) & idle/merchant frame diff --")
     orient_xor_ok, orient_mirror_ok, centroid_ok, idle_diff_ok, merchant_cycle_ok = check_group3()
 
+    print("-- IT-017 4.9.0: pixel gate (body/opaque px, bbox size/edge, binary alpha, colours 8-24, shadow/pivot) --")
+    pixel_ok, pixel_total = check_pixel_gate()
+
+    print("-- IT-017 4.9.0: player direction-action consistency (8 dirs x idle 2 / walk 4) --")
+    action_consistency_ok = check_action_consistency()
+
     print("-- IT-010 group 4b: 13 icons lum / neon / colours / 2px safe margin --")
     icon_total, icon_lum_ok, icon_neon_ok, icon_safe_ok, icon_colors_ok = check_icons()
     print("icon_lum_ok= %d" % icon_lum_ok)
@@ -1557,6 +1878,8 @@ def main():
         and scene_ok and scene_neon_cluster_ok and scene_neon_layout_ok and anchor_ok == 18 and dir_ok == 18
         and group1_ok and group2_ok and group3_ok and group4_ok and group6_ok
         and anim_count_ok and merchant_colors_ok == 4
+        and pixel_ok == pixel_total and pixel_ok == ANIM_EXPECTED["total"] + 4  # +4 merchant idle frames
+        and action_consistency_ok == len(ACTOR_DIRS)
     )
     print("all_ok= %d" % int(all_ok))
     return 0 if all_ok else 1

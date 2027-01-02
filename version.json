@@ -2,15 +2,15 @@
   "schema_version": 1,
   "project": "ProjectEmberLoop",
   "branch": "main",
-  "iteration_id": "IT-016",
-  "internal_version": "v0.1.0-dev.16",
-  "next_iteration_id": "IT-017",
+  "iteration_id": "IT-017",
+  "internal_version": "v0.1.0-dev.17",
+  "next_iteration_id": "IT-018",
   "release_version": null,
   "last_released_internal_version": null,
   "rules_version": 4,
   "protocol_version": "0.1.0",
   "stage": "idle",
-  "handoff": "docs/handoff/IT-016-nano-banana-samples.md",
-  "updated_at": "2027-01-03T00:20:00+08:00",
-  "next_action": "IT-016 收口完成（v0.1.0-dev.16，rules_version 4）：amr/nano-banana-3 原画样片 6 张（第一章街景 + 主角/3 小怪/Boss，AI 像素版；主角=人类、敌人=僵尸）+ 对比版与过程稿留档 + art/ART.md 4.7.0 / roguelike-assets.md 2.7.0（Q-46）；游戏内素材与玩法零改动。新会话读取 docs/handoff/IT-016-nano-banana-samples.md 后开始 IT-017（S0 方向输入，首推候选：样片造型落地到游戏内素材）"
+  "handoff": "docs/handoff/IT-017-actor-restyle.md",
+  "updated_at": "2027-01-02T06:40:00+08:00",
+  "next_action": "IT-017 收口完成（v0.1.0-dev.17，rules_version 4）：路线④ AI 直出帧管线 + 主角 8 向 48 帧打样 + 像素检测 / 主角方向动作一致性两项检测 + 阈值校准（其余角色帧回退基线）；新会话读取 docs/handoff/IT-017-actor-restyle.md 后开始 IT-018（首推：4 向改造 + 主角单手/双手两套帧方案 2 + 全角色 AI 直出批量，候选与口径见 .cache/iterations/IT-018-candidates.md）"
 }

@@ -23,6 +23,7 @@
 | IT-014 | `docs/handoff/IT-014-visual-tweak-r3.md` | 画面微调第三轮（01/04 楼屋顶暗环改 1 px 同色系亮描边 + 6 栋统一 `#161d2b` 自然投影、街景删 4 块条状霓虹保留灯箱并补 4 组成组方形橱窗灯、7 张技能/buff 图标提亮；§13 Q-43 新增、P3 登记 Q-44） | 2027-01-02 | 当前 |
 | IT-015 | `docs/handoff/IT-015-art-checks-cleanup.md` | 检查脚本 P3 清理与自动化回归固化（10 条遗留 L-1～L-9、L-12 清理 + 新增 `art/scripts/art_selftest.py` 反向验证 T0–T6 + 01/04 楼本体 md5 基线锁定 + `art-selftest` 以 observe 登记门禁；§13 Q-45 新增） | 2027-01-02 | 当前 |
 | IT-016 | `docs/handoff/IT-016-nano-banana-samples.md` | amr/nano-banana-3 原画样片试点（第一章街景 + 主角/3 小怪/Boss 像素版样片、主角=人类敌人=僵尸、§13 Q-46 新增） | 2027-01-02 | 当前 |
+| IT-017 | `docs/handoff/IT-017-actor-restyle.md` | 样片造型落地小结算口（路线④ AI 直出帧管线 + 主角 8 向 48 帧打样 + 像素检测 / 主角方向动作一致性两项检测；其余角色回退基线；4 向 + 主角单手/双手两套帧 + 全角色批量拆 IT-018） | 2027-01-02 | 当前 |
 
 ## 维护约定
 

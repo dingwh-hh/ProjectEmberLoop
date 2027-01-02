@@ -4,7 +4,7 @@
 负责人：本人
 适用范围：ProjectEmberLoop 全部 2D 素材（roguelike 玩法素材、角色、敌人、Boss、图标、武器、场景图块、界面素材）
 关联设计：`docs/design/roguelike-assets.md`（素材清单契约）、`docs/design/roguelike-core.md`、`docs/design/enemy-hurt.md`
-版本：4.7.0
+版本：4.9.0
 
 ## 1. 风格定位
 
@@ -510,6 +510,24 @@
 ### 6.2 路线③（角色 / 敌人 / Boss / 商人）与后处理派生 + 历史脚本
 
 - 路线③（4.0.0，IT-009）：每个角色（主角、3 种常规敌人、2 个 Boss、商人）AI 出定稿（正面朝 S + 背面朝 N，存 `docs/evidence/art/IT-009-dinggao/`，14 张 512 × 512 + `selection.json`），定稿仅作造型 / 配色 / 轮廓参考；几何仍由 `art/scripts/draw_actors.py`（408 帧）/ `art/scripts/draw_merchant.py`（4 帧）按定稿重调生成（改躯干 / 头椭圆 / 头部细节与 `PALETTES` 中间调），`_mods` / `compose` / `render_frame` / `_hand_offset` 与 13 条自检断言不变。
+- 路线③ 造型落地口径（4.8.0，IT-017；用户 2027-01-01 拍板）：IT-016 的 6 张像素样片正式定稿，作为本轮改造造型依据；路线③ 不变——样片只作造型参考，几何仍由 `art/scripts/draw_actors.py` / `art/scripts/draw_merchant.py` 生成；画布 / 帧数 / 8 向 / 阴影 / 枢轴 / 动画节奏 / `_mods` / `compose` / `render_frame` / `_hand_offset` 与 13 条自检断言不变（本节第 1 条原句保留不变）。
+- 逐对象造型要点（4.8.0，IT-017；以 `docs/evidence/art/IT-016-yangpian/selection.json` 的 prompt 文本为准）：
+
+| 对象 | 造型要点 |
+|---|---|
+| 主角 `player` | 人类幸存者：深紫兜帽夹克 `#1b1440` + 青胸条 `#4fd6de` + 品红腰带、品红耳饰、青手套、青描边 |
+| `enemy_a` | 僵尸行者：灰绿皮肤、破损深紫兜帽 + 破袍 `#3a1f6e`、品红眼与菱形胸徽、骨鳍、品红描边 |
+| `enemy_b` | 巨型僵尸：头顶红 X、带刺红肩甲、暗红躯干 `#8c162a` + 品红胸核、红描边 |
+| `enemy_c` | 兜帽僵尸僧：灰绿脸 + 红 X、双红角、紫袍 + 品红腰带、品红描边 |
+| `enemy_boss_c1` | 僵尸泰坦：外露胸腔 + 品红能量核、骨冠双角、紫甲破布、巨爪 + 骨臂、青边光 |
+| `enemy_boss_c2` | 保持现状（用户 2027-01-01 拍板仅改第一关 Boss；两关 Boss 画风不一致已接受，登记见 `docs/design/roguelike-assets.md` §13 Q-47） |
+
+- 商人（4.8.0，IT-017；用户 2027-01-01 拍板）：先出 1 张像素样片（存 `docs/evidence/art/IT-017-yangpian/`，口径沿用 §6.3），经用户确认后再重调 `art/scripts/draw_merchant.py` 落盘 4 帧；造型方向 = 人类幸存者商人。
+- 检查阈值校准口径（4.8.0，IT-017；用户 2027-01-01 拍板）：允许按新造型校准角色 / 商人贴死现值的阈值（`art/scripts/art_checks.py` / `check_art_metrics.py`），须在设计文档记录校准前后值与理由，不得放宽到无意义；校准记录见 `docs/design/roguelike-assets.md` §13 Q-48。
+- 路线④ AI 直出帧管线（4.9.0，IT-017，用户 2027-01-02 拍板）：
+  - 管线：`amr/nano-banana-3` 逐角色逐方向出像素源图（`docs/evidence/art/IT-017-yangpian/<actor>_<dir>.jpg`，1024×1024，不传 aspect / resolution；提示词沿用 §6.3 像素前缀 + 主体 + 方向 + 负向后缀）→ `art/scripts/build_actor_frames.py` 确定性后处理（去背 `BG_DIST≈14` / 裁切主体 bbox / 硬边缩放 / 亮部加权中位切分色板量化 8–24 色 / 二值 alpha / 脚底阴影 / 枢轴对齐 / 由同一源图派生 idle 2 · walk 4 · hit 3 / `--verify` 确定性校验）。
+  - 路线③ 程序化近似（`draw_actors.py` / `draw_merchant.py`）标注为历史脚本，不再用于现行帧（已回退至 S3 基线）。
+  - 本轮（IT-017）仅主角 48 帧按路线④ 落盘（8 向打样），其余角色（3 种常规敌人 / 2 个 Boss / 商人）仍为旧程序化基线；全角色批量与 4 向改造见 `docs/design/roguelike-assets.md` §13 Q-49 / IT-018。
 - 硬规格由 §6.1 后处理脚本保证（门 / 手部武器 / 界面 / 街景 / 道具 / 地铁图块 / 装饰图块）。
 - 生成要求（写死，全部素材适用）：画布尺寸按 §3；RGBA 二值 alpha（alpha 仅 0 / 255）；无抗锯齿、无半透明柔边；四边 ≥ 1 px 安全边（街道道具楼 / 车例外：本体位于画布左上 (0, 0)，右 / 下 8 px 为留白（4.3.0 IT-013 起去阴影；4.4.0 IT-014 起楼 6 张留白区含右下自然投影 `#161d2b`、车 12 张仍为透明留白无阴影色））；色数：动画帧 8–24 色，章节主题门与手部武器小图 8–16 色（不含透明像素），街道道具 8–24 色，图块 8–24 色；界面素材 12 张专属规格（§4.1.1 十色色板 / 1 px 切角 / 中段 1 列唯一 / 布局按 `docs/design/roguelike-assets.md` §9）不变；命名 / 目录按 §5；枢轴 / 锚点按 §3；角色帧构图按 §2.3、帧数按 §2.4；门按 §2.6；手部武器按 §2.5；商人按 §2.4.1；street 基础街景与街道道具按 §4.3。
 - 自动检查：界面素材质量断言（`ui_quality= 1`）与新增检查（切角 / 门状态色 / 脚底阴影 / 枢轴 / 街景 alpha / 道具锚点与无阴影留白（4.3.0 IT-013 起；原阴影色 / 投影方向口径作废））由 `art/scripts/art_checks.py` 断言（通过记 1，逐项见 `docs/design/roguelike-assets.md` §12.1）；地铁噪声与深底宽口径由 `check_art_metrics.py` 断言（§4.3）；旧程序化 PIL 脚本（`draw_doors.py` / `draw_weapon_hand.py` / `draw_scene_street.py` / `draw_scene_props.py` / `draw_tiles_decor.py` / `draw_ui_hud.py` / `draw_ui_choice.py` / `draw_ui_shop.py` / `draw_ui_end.py` / `draw_tiles_street.py` / `draw_props_street.py` / `draw_ui_shop_row.py`）标注历史（留档参考，不再作为出图主路线）。
@@ -524,6 +542,9 @@
 - 定稿方向（4.7.0，用户 2027-01-02 拍板，含追加「Boss 也需要像素化」）：样片 6 张统一 AI 像素画风（`ai_pixel`，16-bit 像素、硬边色块、24 色板、8×8 块）；暗黑哥特非像素 Boss 版已退回为过程稿（仅本地缓存 `.cache/evidence/IT-016/boss-v4/boss_gothic.jpg`，不入库）；工具像素化对比版（`postprocess_pixel/`，24 色 / 8×8 块 / uniform8x8=1.0000）未选用；样片风格是否最终定稿落地待用户确认（见 `docs/design/roguelike-assets.md` §13 Q-46）。
 - 像素画风提示词要点：公共前缀 `16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, ` + 主体描述 + 公共后缀 `, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI`；负向词以 `no ...` 句尾并入正向（`generate_image` 无 `negative` 参数），`selection.json` 保留 `negative` 字段记录；Boss 像素版提示词（暗黑哥特恐怖僵尸 Boss 题材 + 同款像素前缀 / 负向后缀）原文见 `selection.json`。
 - 放宽布局类样片规则（4.7.0，用户 2027-01-02 拍板 G-1）：样片非交付素材，仅守风格类禁止项；**街景概念图允许画楼 / 车 / 门示意（§7 #20 不适用）**；**角色样片不强制脚底阴影（§7 #11 不适用）**；其余 §7 禁止项仍适用。
+- Q-46 状态（4.8.0，IT-017）：已定稿（用户 2027-01-01 拍板）——IT-016 的 6 张像素样片正式定稿，作为本轮造型依据落地（见 §6.2 路线③ 造型落地口径）；样片仍不进 `client/Art/Sprites/`、不配 `.import`；商人样片另存 `docs/evidence/art/IT-017-yangpian/`（口径沿用本节），经用户确认后落盘 4 帧。
+
+- 源图存放与口径（4.9.0，IT-017）：IT-017 的 AI 源图存 `docs/evidence/art/IT-017-yangpian/`（`player_<dir>.jpg` + `merchant_front.jpg` + `selection.json`，含 `_player_dirs` 记录）；样片 / 源图仍不进 `client/Art/Sprites/`、不配 `.import`。
 
 ## 7. 禁止项
 
@@ -633,6 +654,12 @@
 
 - 状态同步记录（2027-01-02，IT-014 已落盘）：§4.3「街景霓虹新形式」/「楼自然投影与屋顶亮边」、§4.4 2a / 2c / 4b、§4.4 IT-014 段、§9 IT-014 条与 §10 4.4.0 行同步为「IT-014 已落盘（2027-01-02）」并补实测（楼 `prop_shadow_ok= 6` / `prop_roof_ok= 2` / `prop_body_baseline_ok= 4` / `prop_anchor_ok= 18` / `prop_car_margin_ok= 12`；街景 neon_px 4591 / 0.886% / 簇 79 / 4–400 / 孤立 0 / 亮度 12.21 / 饱和 0.580 / 网格比 1.371、4 组坐标 `(68,4)` / `(616,4)` / `(224,513)` / `(584,513)`；图标 7 张亮度 68.20–76.05、`lum<25` 占比 0.0–8.6%、霓虹 31.4–37.6%、色数 9–23、`icon_bright_ok= 1`）；三检查脚本 exit 0 `all_ok= 1`；headless / 录帧结果由 S4-E 另行提供；人工观感 `未覆盖（待人工看截图）`；实现口径偏差（街景 4 组直接画墙带上、`verify` 几何白名单收紧）已随条目登记；证据 `.cache/evidence/IT-014/s4-a.md` / `s4-b.md` / `s4-c.md`；规格、数值与版本号（4.4.0）未改；S5-FIX（2027-01-02）：底墙 2 组下移 1 px 至 `(224,513)` / `(584,513)` 避开 `y=512` 固定描边线（描边线 896 px 未改）、`verify` 几何白名单收紧为「声明矩形 ∧ 旧像素 ∈ 墙带基色集合（不含 `#429da9` 描边色）」、楼投影形状断言 `shadow_shape= 1`，证据 `.cache/evidence/IT-014/s5-fix.md`。
 
+- 状态同步记录（2027-01-02，IT-017 S4 已落盘）：§6.2 路线③ 造型落地口径 / 逐对象造型要点表 / 商人样片口径与 `docs/design/roguelike-assets.md` 2.8.0 §5 / §7 / §13 已于 S4 落盘——角色 / 敌人 / Boss 336 帧（Player 48 + Enemies 216（a/b/c 各 72）+ Boss `enemy_boss_c1` 72）由 `art/scripts/draw_actors.py` 按 IT-016样片重调后重出，商人 4 帧由 `art/scripts/draw_merchant.py` 按 IT-017 商人样片（`docs/evidence/art/IT-017-yangpian/merchant_front.jpg`）重调后重出，`enemy_boss_c2` 72 帧字节与基线一致（md5 比对 `c2_total= 72 c2_base= 72 c2_diff= 0`）；实测 `anim_total= 408`、`md5_deterministic= 408 / 408`、`md5_bad= 0`、`selfcheck= PASS`（exit 0）、`merchant_frames= 4`（exit 0）、`merchant` 4 帧 md5 互异且色数 18–19；检查 `art_checks.py` exit 0 `all_ok= 1`（`char_lum_ok= 1`、`lum_hierarchy_ok= 1`、`orient_mirror_ok= 6`、`idle_diff_ok= 6`、`orient_xor_ok= 1`、`centroid_ok= 6`、`merchant_cycle_ok= 1`、`merchant_colors_ok= 4`、`shadow_ok= 412`、`pivot_ok= 412`、`player_frames= 48`、`enemy_frames= 216`、`boss_frames= 144`）、`check_art_metrics.py` exit 0（`char_hierarchy_ok= 1`、`group1_ok= 1`、`brightness_ok= 1`、`noise_ok= 1`、`dark_base_ok= 1`）、`check_art_colors.py` exit 0（`color_scope_files= 415`、`color_checked= 415`、`color_bad= 0`）、`art_selftest.py` exit 0（`selftest_cases= 6 passed= 6 failed= 0`、`restore_ok= 1`、`selftest_ok= 1`）；阈值校准前后值：`PLAYER_LUM_RANGE` `(45.0, 55.0)` → `(52.0, 62.0)`（新造型实测 `player_mean= 56.82`、`merchant_mean= 48.33`）、`MIRROR_FLOOR["enemy_a"]` `0.222` → `0.210`（实测 `enemy_a mirror_min= 0.2164`）、`IDLE_DIFF_RANGE` `(0.15, 0.25)` → `(0.15, 0.28)`（实测 `enemy_b idle_diff= 0.268`），`art_selftest.py` T6 `restore_ok` 的 git 判据由「`git status --porcelain -- client/Art/Sprites` 为空」改为「与 selftest 开工前基线一致」（非阈值）；逐项理由见 `docs/design/roguelike-assets.md` §13 Q-48；Q-47（`enemy_boss_c2` 保持现状）已登记、Q-48 已回填实测前后值；人工视觉项 `未覆盖（待人工看截图）`；证据 `docs/evidence/art/IT-017-b1.md`、`.cache/evidence/IT-017/s4-actors.md` / `s4-merchant.md` / `s4-checks.md`；规格、数值与版本号（4.8.0）未改。
+
+- 状态同步记录（2027-01-02，IT-017 S2 设计口径）：§6.2 路线④ AI 直出帧管线、§6.3 源图存放与口径、§9.1 像素检测（`pixel_ok=`）与主角方向动作一致性检测（`action_consistency_ok=`）为设计口径；本版本（4.9.0）只落设计文档，不改素材 / 脚本 / 配置，落盘状态与阈值校准实测在 S4 后回填（见 `docs/design/roguelike-assets.md` §13 Q-48）；规格、数值与历史条目未改。
+
+- 状态同步记录（2027-01-02，IT-017 S4 已落盘）：主角 48 帧 AI 直出已落盘（路线④，`art/scripts/build_actor_frames.py` 由 `docs/evidence/art/IT-017-yangpian/player_<dir>.jpg` 源图确定性后处理：去背 / 裁切主体 bbox / 硬边缩放 / 8–24 色量化 / 二值 alpha / 脚底阴影 / 枢轴对齐 / 派生 idle 2 · walk 4）；其余角色（3 常规敌人 / 2 Boss / 商人）回退 S3 程序化基线（`enemy_boss_c2` 72 帧 md5 与基线一致 `c2_diff= 0`，素材总数 476）；§9.1 两项检测已入库——像素检测输出 `pixel_ok=`（`pixel_ok= 412`：Player 48 / Enemies 216 / Boss 144 / merchant 4）、主角方向动作一致性检测输出 `action_consistency_ok=`（`action_consistency_ok= 8`），均纳入 `all_ok`；四脚本 exit 0（`art_checks.py` `all_ok= 1`、`check_art_metrics.py` exit 0、`check_art_colors.py` `color_bad= 0`、`art_selftest.py` `selftest_ok= 1`）；阈值校准前后值回填 `docs/design/roguelike-assets.md` §13 Q-48（`PLAYER_LUM_RANGE` `(52.0, 62.0)` → `(20.0, 30.0)`、商人-主角亮度关系改为绝对差 `abs(merchant_mean - player_mean) >= 2`、新增 `PLAYER_LUM_FLOOR= 15.0`、`MIRROR_FLOOR["player"]` `0.22` → `0.45`、`XOR_MIN` `0.10` → `0.20`、`CENTROID_RANGE_MIN` `3.0` → `3.2`、`IDLE_DIFF_RANGE` `(0.15, 0.28)` → `(0.15, 0.25)`）；两条负例（300 px 异常帧、走帧亮度 +55）均 `all_ok= 0`、exit 1，恢复后 exit 0；证据 `.cache/evidence/IT-017/s4-checks.md`、`docs/evidence/art/IT-017-b1.md`；未看图声明：AI 未看图、未声称看图，全部结论来自脚本确定性度量；人工观感 `未覆盖（待人工看截图）`；版本保持 4.9.0，历史条目未改写。
+
 ### 9.1 检查脚本口径、自检与门禁登记（4.6.0，IT-015）
 
 - `ART_SPRITES_DIR` 环境变量（4.6.0 新增，`art/scripts/art_checks.py`）：临时副本负例入口——设置时检查脚本读该路径下的素材目录，未设置时行为与 4.5.0 逐字节不变（默认读 `client/Art/Sprites`）；仅用于自检脚本在临时副本上跑坏图负例，正式验收不设置。
@@ -656,6 +683,9 @@
 | L-9（IT-014 F8） | 本文件悬留句「是否回改文字待设计侧确认」未删 | 补文档：4.6.0 已删除该悬留句，口径以实现偏差条为准 | 本文件 §4.3 |
 | L-12（IT-015 新发现） | `art_checks.py` 输出头版本号写死 | 清理代码：改为动态读取文档头版本 | `art/scripts/art_checks.py` |
 
+- 像素检测（4.9.0，IT-017，用户 2027-01-02 补充）：输出 `pixel_ok=`，纳入 `all_ok`——对角色 / 商人每帧断言不透明像素覆盖面积上下限（拦截只显示一小块的异常帧）、主体 bbox 尺寸与是否被裁 / 碰边、非空、硬边（无半透明 / 无渐变）、色数 8–24、画布 / 阴影 / 枢轴规格；负例：仅保留约 300 个不透明像素 → 断言转 0、exit 非 0。
+- 主角方向动作一致性检测（4.9.0，IT-017，用户 2027-01-02 补充）：输出 `action_consistency_ok=`，纳入 `all_ok`——主角每个已定义动作（idle / walk；IT-018 起含单手 / 双手动作）在方向之间帧数、节奏、主体大小、阴影、亮度、朝向语义一致；任一方向某动作帧不符 / 缺失即转 0；当前方向集按 `ACTOR_DIRS` 泛化（IT-018 改 4 向后自动成为 4 方向检测）。
+
 - Q-41（街景门禁余量极薄）/ Q-42（亮度补偿方式）：只登记不动（用户 2027-01-02 拍板：后续换新方式重生成美术风格）；阈值为现网基线，不得下调（只允许收紧或等量替换）。
 - IT-015 验收口径（AC-1..AC-5，与 `docs/design/roguelike-assets.md` §12.3 同表）：
 
@@ -673,6 +703,8 @@
 
 | 版本 | 日期 | 变更要点 |
 |---|---|---|
+| 4.9.0 | 2027-01-02 | IT-017 S2 设计口径（小结算口；用户 2027-01-02 拍板，记录 `.cache/iterations/IT-017-s1b.md` §5、确认板 `.cache/design-board/2027-01-02-it-017-closeout.md`）：§6.2 新增路线④ AI 直出帧管线（`amr/nano-banana-3` 逐角色逐方向出源图 → `art/scripts/build_actor_frames.py` 确定性后处理：去背 `BG_DIST≈14` / 裁切主体 bbox / 硬边缩放 / 亮部加权中位切分色板量化 8–24 色 / 二值 alpha / 脚底阴影 / 枢轴对齐 / 由同一源图派生 idle 2 · walk 4 · hit 3 / `--verify` 确定性校验），路线③ 程序化近似（`draw_actors.py` / `draw_merchant.py`）标注历史脚本不再用于现行帧，本轮仅主角 48 帧按路线④ 落盘（8 向打样），其余角色仍为旧程序化基线（全角色批量与 4 向改造见 Q-49 / IT-018）；§6.3 追加源图存放与口径（`docs/evidence/art/IT-017-yangpian/`：`player_<dir>.jpg` + `merchant_front.jpg` + `selection.json` 含 `_player_dirs`，不进 `client/Art/Sprites/`、不配 `.import`）；§9.1 新增两项自动检测口径——像素检测（`pixel_ok=`）与主角方向动作一致性检测（`action_consistency_ok=`），均纳入 `all_ok`；引用同步 `roguelike-assets.md` 2.9.0（§5 / §7 造型来源、§13 Q-48 / Q-49） |
+| 4.8.0 | 2027-01-01 | IT-017 样片造型落地（S2 设计口径，用户 2027-01-01 拍板 4 题）：§6.2 增补路线③ 4.8.0 造型落地口径——IT-016 6 张像素样片正式定稿作造型依据（路线③ 不变：样片只作造型参考，几何仍由 `draw_actors.py` / `draw_merchant.py` 生成），逐对象造型要点表（主角 `player` 人类幸存者；`enemy_a/b/c` 僵尸；`enemy_boss_c1` 僵尸泰坦；`enemy_boss_c2` 保持现状，两关 Boss 画风不一致已接受），商人先出 1 张像素样片存 `docs/evidence/art/IT-017-yangpian/` 经用户确认后重调 `draw_merchant.py` 落盘 4 帧（造型方向 = 人类幸存者商人）；检查阈值校准口径（允许按新造型校准角色 / 商人贴死现值阈值，须在设计文档记录前后值与理由，不得放宽到无意义）；规格不变条款保持（画布 / 帧数 / 8 向 / 阴影 / 枢轴 / 动画节奏 / `_mods` / `compose` / `render_frame` / `_hand_offset` 与 13 条自检断言不变）；§6.3 Q-46 状态更新为「已定稿（用户 2027-01-01 拍板）」，样片仍不进 `client/Art/Sprites/`、不配 `.import`；引用同步 `roguelike-assets.md` 2.8.0；确认板 `.cache/design-board/2027-01-01-it-017-actor-restyle.md` |
 | 4.7.0 | 2027-01-02 | IT-016 原画样片（`amr/nano-banana-3`）：新增 §6.3 样片口径——主角=人类（幸存者）、敌人=僵尸（丧尸）设定；像素画风提示词要点（16-bit 像素 / 硬边色块 / 24 色板 / 8×8 块 + 负向并入 `no ...` 句尾）与用户拍板的「放宽布局类」样片规则（街景概念图允许画楼 / 车 / 门示意、角色样片不强制脚底阴影）；样片存放 `docs/evidence/art/IT-016-yangpian/`（6 张定稿全部为 AI 直接像素版，含像素化重出的 Boss；暗黑哥特非像素 Boss 版退回过程稿不入库；对比版 `ai_pixel/` 6 张、`postprocess_pixel/` 5 张），仅作造型参考、不进 `client/Art/Sprites/`；证据 `docs/evidence/art/IT-016-b1.md`；引用同步 `roguelike-assets.md` 2.7.0 |
 | 4.6.0 | 2027-01-02 | IT-015 检查脚本 P3 清理与自动化回归固化（S2 设计口径，已落盘（2027-01-02，IT-015））：新增 §9.1 检查脚本口径 / 自检 / 门禁 observe 登记 / 10 条遗留（L-1～L-9、L-12）逐条处置 / AC-1..AC-5；登记 `ART_SPRITES_DIR` 环境变量、`art/scripts/art_selftest.py`（T0–T6）、01 / 04 `PROP_BLDG_ROOF_BODY_MD5`、窗格检查 `first_bad=`、输出头版本动态读取、`art-selftest` observe 登记（`observe_since=0.2.0`）；删除 §4.3 L-9 悬留句；Q-41 / Q-42 只登记不动（用户 2027-01-02 拍板：后续换新方式重生成美术风格）；引用同步 `roguelike-assets.md` 2.6.0；确认板 `.cache/design-board/2027-01-02-it-015-art-checks-cleanup.md` |
 | 4.5.0 | 2027-01-01 | 出图路线由本地 ComfyUI + Qwen-Image 2512 改为 amr/nano-banana-3（opencode 内置 generate_image 调用；不传 aspect / resolution，默认 1024×1024；仅支持 2K 及以下规格）；本地 ComfyUI 管线停用（历史）；§6 / §6.1 / §7 #23 同步 |

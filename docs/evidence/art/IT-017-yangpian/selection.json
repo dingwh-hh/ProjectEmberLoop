@@ -1,0 +1,212 @@
+{
+ "merchant_front": {
+  "model": "amr/nano-banana-3",
+  "call_params": {
+   "model": "amr/nano-banana-3",
+   "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, human survivor merchant facing toward the bottom of the image, friendly cyberpunk shopkeeper with short dark hair, dark navy-purple hooded cloak #1b1440 with cyan scarf trim and glowing cyan #4fd6de trim, golden coin pouch and stack of gold coins #e3c98f in both hands, cyan gloves, cyan rim outline, warm gold glow accent, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+   "path": "docs/evidence/art/IT-017-yangpian/merchant_front.jpg"
+  },
+  "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, human survivor merchant facing toward the bottom of the image, friendly cyberpunk shopkeeper with short dark hair, dark navy-purple hooded cloak #1b1440 with cyan scarf trim and glowing cyan #4fd6de trim, golden coin pouch and stack of gold coins #e3c98f in both hands, cyan gloves, cyan rim outline, warm gold glow accent, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+  "negative": "已并入 prompt（generate_image 无 negative 参数，负向词以 no ... 句尾并入正向提示词，未单独发送）",
+  "call_result": {
+   "ok": true,
+   "attempts": 2,
+   "retry_record": "第1轮上游失败 1 次（Upstream model service failed to complete the request）后重试成功，1 次成功产出（用户待确认）。",
+   "note": "默认 1024×1024，不传 aspect / resolution"
+  },
+  "evidence_file": "docs/evidence/art/IT-017-yangpian/merchant_front.jpg",
+  "image_size": [
+   1024,
+   1024
+  ],
+  "file_bytes": 350236,
+  "reason": "IT-017 商人像素样片（人类幸存者商人、沿用 IT-016 画风）；用户确认后用于重调 art/scripts/draw_merchant.py；样片仅作造型参考、不进 client/Art/Sprites/。",
+  "user_confirmed": "2027-01-01 用户确认通过（按 merchant_front.jpg 重调 draw_merchant.py 并落盘 4 帧）"
+ },
+ "_player_dirs": {
+  "s": {
+   "model": "amr/nano-banana-3",
+   "call_params": {
+    "model": "amr/nano-banana-3",
+    "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, human survivor hero facing toward the bottom of the image, living human with short dark hair, dark navy-purple hooded jacket #1b1440 with glowing cyan #4fd6de chest strip and magenta belt, neon magenta ear pods, cyan gloves, cyan rim outline, cold white #e8f6ff glint, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+    "path": "docs/evidence/art/IT-017-yangpian/player_s.jpg"
+   },
+   "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, human survivor hero facing toward the bottom of the image, living human with short dark hair, dark navy-purple hooded jacket #1b1440 with glowing cyan #4fd6de chest strip and magenta belt, neon magenta ear pods, cyan gloves, cyan rim outline, cold white #e8f6ff glint, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+   "negative": "已并入 prompt（generate_image 无 negative 参数）",
+   "call_result": {
+    "ok": true,
+    "attempts": 1,
+    "retry_record": "第1次成功",
+    "note": "默认 1024×1024，不传 aspect / resolution"
+   },
+   "evidence_file": "docs/evidence/art/IT-017-yangpian/player_s.jpg",
+   "image_size": [
+    1024,
+    1024
+   ],
+   "file_bytes": 307032,
+   "reason": "IT-017 返工路径 A 主角 8 向 AI 源图（俯视 90°、16-bit 像素）；供 art/scripts/build_actor_frames.py 转 64×64 游戏帧"
+  },
+  "n": {
+   "model": "amr/nano-banana-3",
+   "call_params": {
+    "model": "amr/nano-banana-3",
+    "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, human survivor hero facing toward the top of the image, living human with short dark hair, dark navy-purple hooded jacket #1b1440 with glowing cyan #4fd6de chest strip and magenta belt, neon magenta ear pods, cyan gloves, cyan rim outline, cold white #e8f6ff glint, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+    "path": "docs/evidence/art/IT-017-yangpian/player_n.jpg"
+   },
+   "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, human survivor hero facing toward the top of the image, living human with short dark hair, dark navy-purple hooded jacket #1b1440 with glowing cyan #4fd6de chest strip and magenta belt, neon magenta ear pods, cyan gloves, cyan rim outline, cold white #e8f6ff glint, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+   "negative": "已并入 prompt（generate_image 无 negative 参数）",
+   "call_result": {
+    "ok": true,
+    "attempts": 1,
+    "retry_record": "第1次成功",
+    "note": "默认 1024×1024，不传 aspect / resolution"
+   },
+   "evidence_file": "docs/evidence/art/IT-017-yangpian/player_n.jpg",
+   "image_size": [
+    1024,
+    1024
+   ],
+   "file_bytes": 327143,
+   "reason": "IT-017 返工路径 A 主角 8 向 AI 源图（俯视 90°、16-bit 像素）；供 art/scripts/build_actor_frames.py 转 64×64 游戏帧"
+  },
+  "e": {
+   "model": "amr/nano-banana-3",
+   "call_params": {
+    "model": "amr/nano-banana-3",
+    "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, human survivor hero facing toward the right side of the image, living human with short dark hair, dark navy-purple hooded jacket #1b1440 with glowing cyan #4fd6de chest strip and magenta belt, neon magenta ear pods, cyan gloves, cyan rim outline, cold white #e8f6ff glint, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+    "path": "docs/evidence/art/IT-017-yangpian/player_e.jpg"
+   },
+   "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, human survivor hero facing toward the right side of the image, living human with short dark hair, dark navy-purple hooded jacket #1b1440 with glowing cyan #4fd6de chest strip and magenta belt, neon magenta ear pods, cyan gloves, cyan rim outline, cold white #e8f6ff glint, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+   "negative": "已并入 prompt（generate_image 无 negative 参数）",
+   "call_result": {
+    "ok": true,
+    "attempts": 2,
+    "retry_record": "第1次上游失败后重试成功",
+    "note": "默认 1024×1024，不传 aspect / resolution"
+   },
+   "evidence_file": "docs/evidence/art/IT-017-yangpian/player_e.jpg",
+   "image_size": [
+    1024,
+    1024
+   ],
+   "file_bytes": 310415,
+   "reason": "IT-017 返工路径 A 主角 8 向 AI 源图（俯视 90°、16-bit 像素）；供 art/scripts/build_actor_frames.py 转 64×64 游戏帧"
+  },
+  "w": {
+   "model": "amr/nano-banana-3",
+   "call_params": {
+    "model": "amr/nano-banana-3",
+    "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, human survivor hero facing toward the left side of the image, living human with short dark hair, dark navy-purple hooded jacket #1b1440 with glowing cyan #4fd6de chest strip and magenta belt, neon magenta ear pods, cyan gloves, cyan rim outline, cold white #e8f6ff glint, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+    "path": "docs/evidence/art/IT-017-yangpian/player_w.jpg"
+   },
+   "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, human survivor hero facing toward the left side of the image, living human with short dark hair, dark navy-purple hooded jacket #1b1440 with glowing cyan #4fd6de chest strip and magenta belt, neon magenta ear pods, cyan gloves, cyan rim outline, cold white #e8f6ff glint, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+   "negative": "已并入 prompt（generate_image 无 negative 参数）",
+   "call_result": {
+    "ok": true,
+    "attempts": 1,
+    "retry_record": "第1次成功",
+    "note": "默认 1024×1024，不传 aspect / resolution"
+   },
+   "evidence_file": "docs/evidence/art/IT-017-yangpian/player_w.jpg",
+   "image_size": [
+    1024,
+    1024
+   ],
+   "file_bytes": 304143,
+   "reason": "IT-017 返工路径 A 主角 8 向 AI 源图（俯视 90°、16-bit 像素）；供 art/scripts/build_actor_frames.py 转 64×64 游戏帧"
+  },
+  "ne": {
+   "model": "amr/nano-banana-3",
+   "call_params": {
+    "model": "amr/nano-banana-3",
+    "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, human survivor hero facing toward the upper-right corner of the image, living human with short dark hair, dark navy-purple hooded jacket #1b1440 with glowing cyan #4fd6de chest strip and magenta belt, neon magenta ear pods, cyan gloves, cyan rim outline, cold white #e8f6ff glint, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+    "path": "docs/evidence/art/IT-017-yangpian/player_ne.jpg"
+   },
+   "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, human survivor hero facing toward the upper-right corner of the image, living human with short dark hair, dark navy-purple hooded jacket #1b1440 with glowing cyan #4fd6de chest strip and magenta belt, neon magenta ear pods, cyan gloves, cyan rim outline, cold white #e8f6ff glint, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+   "negative": "已并入 prompt（generate_image 无 negative 参数）",
+   "call_result": {
+    "ok": true,
+    "attempts": 1,
+    "retry_record": "第1次成功",
+    "note": "默认 1024×1024，不传 aspect / resolution"
+   },
+   "evidence_file": "docs/evidence/art/IT-017-yangpian/player_ne.jpg",
+   "image_size": [
+    1024,
+    1024
+   ],
+   "file_bytes": 303876,
+   "reason": "IT-017 返工路径 A 主角 8 向 AI 源图（俯视 90°、16-bit 像素）；供 art/scripts/build_actor_frames.py 转 64×64 游戏帧"
+  },
+  "nw": {
+   "model": "amr/nano-banana-3",
+   "call_params": {
+    "model": "amr/nano-banana-3",
+    "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, human survivor hero facing toward the upper-left corner of the image, living human with short dark hair, dark navy-purple hooded jacket #1b1440 with glowing cyan #4fd6de chest strip and magenta belt, neon magenta ear pods, cyan gloves, cyan rim outline, cold white #e8f6ff glint, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+    "path": "docs/evidence/art/IT-017-yangpian/player_nw.jpg"
+   },
+   "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, human survivor hero facing toward the upper-left corner of the image, living human with short dark hair, dark navy-purple hooded jacket #1b1440 with glowing cyan #4fd6de chest strip and magenta belt, neon magenta ear pods, cyan gloves, cyan rim outline, cold white #e8f6ff glint, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+   "negative": "已并入 prompt（generate_image 无 negative 参数）",
+   "call_result": {
+    "ok": true,
+    "attempts": 1,
+    "retry_record": "第1次成功",
+    "note": "默认 1024×1024，不传 aspect / resolution"
+   },
+   "evidence_file": "docs/evidence/art/IT-017-yangpian/player_nw.jpg",
+   "image_size": [
+    1024,
+    1024
+   ],
+   "file_bytes": 332966,
+   "reason": "IT-017 返工路径 A 主角 8 向 AI 源图（俯视 90°、16-bit 像素）；供 art/scripts/build_actor_frames.py 转 64×64 游戏帧"
+  },
+  "se": {
+   "model": "amr/nano-banana-3",
+   "call_params": {
+    "model": "amr/nano-banana-3",
+    "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, human survivor hero facing toward the lower-right corner of the image, living human with short dark hair, dark navy-purple hooded jacket #1b1440 with glowing cyan #4fd6de chest strip and magenta belt, neon magenta ear pods, cyan gloves, cyan rim outline, cold white #e8f6ff glint, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+    "path": "docs/evidence/art/IT-017-yangpian/player_se.jpg"
+   },
+   "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, human survivor hero facing toward the lower-right corner of the image, living human with short dark hair, dark navy-purple hooded jacket #1b1440 with glowing cyan #4fd6de chest strip and magenta belt, neon magenta ear pods, cyan gloves, cyan rim outline, cold white #e8f6ff glint, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+   "negative": "已并入 prompt（generate_image 无 negative 参数）",
+   "call_result": {
+    "ok": true,
+    "attempts": 2,
+    "retry_record": "第1次上游失败后重试成功",
+    "note": "默认 1024×1024，不传 aspect / resolution"
+   },
+   "evidence_file": "docs/evidence/art/IT-017-yangpian/player_se.jpg",
+   "image_size": [
+    1024,
+    1024
+   ],
+   "file_bytes": 322864,
+   "reason": "IT-017 返工路径 A 主角 8 向 AI 源图（俯视 90°、16-bit 像素）；供 art/scripts/build_actor_frames.py 转 64×64 游戏帧"
+  },
+  "sw": {
+   "model": "amr/nano-banana-3",
+   "call_params": {
+    "model": "amr/nano-banana-3",
+    "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, human survivor hero facing toward the lower-left corner of the image, living human with short dark hair, dark navy-purple hooded jacket #1b1440 with glowing cyan #4fd6de chest strip and magenta belt, neon magenta ear pods, cyan gloves, cyan rim outline, cold white #e8f6ff glint, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+    "path": "docs/evidence/art/IT-017-yangpian/player_sw.jpg"
+   },
+   "prompt": "16-bit pixel art, retro SNES pixel art game screenshot, strictly pixelated, every pixel is a visible 8x8 square block, hard pixel edges, flat solid color blocks, limited 24 color palette, top-down 90 degree view from directly above, chibi 2-head-tall proportions, zombie apocalypse neon cyberpunk theme, isolated on plain dark navy background #1c2433, centered, single character, palette: dark navy #1c2433, slate #2a3447, accent cyan #4fd6de, warm glow #e3c98f, neon magenta #ff2e97, neon red #ff3b5c, electric purple #9d4edd, human survivor hero facing toward the lower-left corner of the image, living human with short dark hair, dark navy-purple hooded jacket #1b1440 with glowing cyan #4fd6de chest strip and magenta belt, neon magenta ear pods, cyan gloves, cyan rim outline, cold white #e8f6ff glint, no gradients, no smooth shading, no blur, no anti-aliasing, no soft edges, no photorealistic, no realistic, no 3d render, no text, no letters, no numbers, no watermark, no logo, no frame, no border, no perspective, no isometric, no 3/4 view, no side view, no multiple characters, no noise, no UI",
+   "negative": "已并入 prompt（generate_image 无 negative 参数）",
+   "call_result": {
+    "ok": true,
+    "attempts": 1,
+    "retry_record": "第1次成功",
+    "note": "默认 1024×1024，不传 aspect / resolution"
+   },
+   "evidence_file": "docs/evidence/art/IT-017-yangpian/player_sw.jpg",
+   "image_size": [
+    1024,
+    1024
+   ],
+   "file_bytes": 336257,
+   "reason": "IT-017 返工路径 A 主角 8 向 AI 源图（俯视 90°、16-bit 像素）；供 art/scripts/build_actor_frames.py 转 64×64 游戏帧"
+  }
+ }
+}
