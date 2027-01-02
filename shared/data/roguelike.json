@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "run": {
     "startingWeaponId": "weapon.pistol",
     "startingGold": 0,
@@ -307,6 +307,7 @@
     {
       "id": "weapon.pistol",
       "name": "手枪",
+      "hold": "one",
       "price": 0,
       "levels": [
         { "damage": 10, "cooldownMs": 400, "bulletSpeed": 400, "knockback": 16, "pellets": 1, "spreadDeg": 0 },
@@ -320,6 +321,7 @@
     {
       "id": "weapon.smg",
       "name": "冲锋枪",
+      "hold": "two",
       "price": 50,
       "levels": [
         { "damage": 5, "cooldownMs": 160, "bulletSpeed": 420, "knockback": 6, "pellets": 1, "spreadDeg": 4 },
@@ -332,6 +334,7 @@
     {
       "id": "weapon.shotgun",
       "name": "霰弹枪",
+      "hold": "two",
       "price": 60,
       "levels": [
         { "damage": 6, "cooldownMs": 700, "bulletSpeed": 360, "knockback": 10, "pellets": 3, "spreadDeg": 18 },

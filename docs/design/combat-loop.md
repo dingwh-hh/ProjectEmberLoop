@@ -5,7 +5,7 @@
 范围：1 角色 / 3 敌人 / 1 地图（960×540，`map.width` × `map.height`）/ 1 武器，单局上限 300000 ms（`run.durationMs`）；不含服务端联机与局外成长
 关联配置：shared/data/combat.json
 关联 proto：无
-版本：0.3.9
+版本：0.4.0
 
 ## 1. 需求摘要
 
@@ -82,7 +82,7 @@
 
 ## 4. 素材清单
 
-本需求不新增素材：战斗循环消费的素材以 `docs/design/enemy-hurt.md`（0.5.2）的素材清单为准（敌人受击帧 `enemy_<x>_hit_<dir>_<NN>` 8 向 × 3 帧；旧固定名 `enemy_a_hit_01` 兼容别名已删除（IT-008，2026-12-31），`merchant_idle_01.png` 保留为商人 idle 动画第 1 帧）；角色、地图、武器与界面素材以 `docs/design/roguelike-assets.md`（1.1.0）与 `art/ART.md`（3.7.0 像素霓虹规格）为准（主角 8 向 idle / walk 帧、手部武器小图、章节主题门 32 × 64 俯视 T1 双开滑门、场景图块（subway 现行）、street 基础街景 `scene_street_01.png` + 18 个独立楼 / 车道具（每房间按 `RoomId` 确定性布局；IT-006 起由核心逻辑生成、画面与碰撞同源，见 `docs/design/roguelike-core.md` 4.11）、商人 4 帧 idle、界面素材），命名、视角、帧数与锚点口径统一按 `art/ART.md` 3.7.0；界面素材接入规格（12 张全部接入、九宫格 / 三段拉伸、Boss 血条）见 `docs/design/roguelike-assets.md` §9.3。
+本需求不新增素材：战斗循环消费的素材以 `docs/design/enemy-hurt.md`（0.6.0）的素材清单为准（敌人受击帧 `enemy_<x>_hit_<dir>_<NN>` 4 向 × 3 帧；旧固定名 `enemy_a_hit_01` 兼容别名已删除（IT-008，2026-12-31），`merchant_idle_01.png` 保留为商人 idle 动画第 1 帧）；角色、地图、武器与界面素材以 `docs/design/roguelike-assets.md`（3.0.0）与 `art/ART.md`（5.0.0 像素霓虹规格）为准（主角 4 向 idle / walk 帧（单手 / 双手两套）、手部武器小图、章节主题门 32 × 64 俯视 T1 双开滑门、场景图块（subway 现行）、street 基础街景 `scene_street_01.png` + 18 个独立楼 / 车道具（每房间按 `RoomId` 确定性布局；IT-006 起由核心逻辑生成、画面与碰撞同源，见 `docs/design/roguelike-core.md` 4.11）、商人 4 帧 idle、界面素材），命名、视角、帧数与锚点口径统一按 `art/ART.md` 5.0.0；界面素材接入规格（12 张全部接入、九宫格 / 三段拉伸、Boss 血条）见 `docs/design/roguelike-assets.md` §9.3。S4 已落盘（2027-01-02）：全游戏 4 向帧实测 Player 48 / Enemies 108 / Boss 72、含商人 232、总 png 296、斜向残留 0；`art_checks.py` exit 0 `all_ok= 1`（`anim_total= 228`、`pixel_ok= 232`、`action_consistency_ok= 4`）；敌人 / Boss 朝向缓冲平滑参数 `ENEMY_DIR_HOLD_MS = 150.0` ms（`CombatBridge.ElapsedMs`，暂停冻结），主角帧朝向保持跟移动方向；证据 `docs/evidence/art/IT-018-b1.md`。
 
 ## 5. 验收与不做
 
@@ -112,6 +112,12 @@
 
 已拍板并已回填至 2.2 / 3 章：CL-1 tick 20 ms；CL-2 手动移动（方向键 / WASD）+ 自动开火 + 无头 autoplay 模式；CL-3 开局 0 个、每 `run.spawnIntervalMs` 刷 1 个、`enemy.a` → `enemy.b` → `enemy.c` 轮换、地图边缘随机点（注入种子）；CL-4 命中首个敌人即消失、出界消失；CL-5 同一敌人接触伤害冷却 `enemies[].contactCooldownMs`；CL-6 负 > 胜 > 超时；CL-7 逻辑单位/秒（1 单位 = 1 px）；地图 960×540（`map.width` × `map.height`）；补充拍板：无头 autoplay 自动移动策略 = 远离最近存活敌人、玩家初始位置 = 地图中心、接触判定半径 = `player.contactRadius`。
 
+### Open
+
+| # | 未定项 | 占位口径 | 回填条件 |
+|---|---|---|---|
+| O-1 | 方向 / 朝向口径（4 向、主角帧朝向跟移动方向、敌人朝向缓冲平滑参数） | 已回填并关闭（S4，2027-01-02）：4 向 `n` / `e` / `s` / `w`（45° tie-break 归顺时针下一档）；主角帧朝向跟移动方向、静止保持最近一次移动方向；敌人 / Boss 朝向 `ENEMY_DIR_HOLD_MS = 150.0` ms（`ElapsedMs`，暂停冻结），同一候选持续 ≥150 ms 才写显示方向；见 `art/ART.md` 5.0.0 §2.2 / §2.4 | 已关闭（S4） |
+
 ## 7. 评审记录
 
 | 评审人 | 日期 | 结论 |
@@ -127,4 +133,6 @@
 | 本人 | 2026-12-31 | 变更记录（IT-006，0.3.5 → 0.3.6）：仅同步引用与范围口径——§2.2 CL-2 / CL-3 / 敌人移动注明 IT-006 碰撞层仅作用于肉鸽房间 `RoguelikeRun`（四边 32 px 墙带与楼 / 车本体、预设出生点，见 `roguelike-core.md` 4.11），M0 `CombatLoop` 规则 / 边界 / 刷怪不变；§4 素材清单楼 / 车布局改「核心生成、画面与碰撞同源」并同步 `roguelike-assets.md` 1.0.1、`art/ART.md` 3.6.0；§5.1 新增 AC-M0-3、§5.2 补不做项；规则、数值、配置键与日志口径未改 |
 
 | 本人 | 2026-12-31 | 变更记录（IT-006 S6 返工，0.3.6 → 0.3.7）：仅同步引用与障碍口径——§2.2 CL-2 / CL-3 与 §5.1 AC-M0-3 / §5.2 的障碍列举补红绿灯（四边 32 px 墙带与楼 / 车 / 红绿灯本体，见 `roguelike-core.md` 0.3.8 4.11）；§4 素材清单引用同步 `roguelike-assets.md` 1.0.2、`art/ART.md` 3.6.1；M0 `CombatLoop` 规则 / 数值 / 配置键 / 日志口径未改 |
+| 本人 | 2027-01-02 | 变更记录（IT-018，0.3.9 → 0.4.0）：仅同步引用口径——§4 素材清单指向 `enemy-hurt.md` 0.6.0、`roguelike-assets.md` 3.0.0 与 `art/ART.md` 5.0.0（敌人受击帧 4 向 × 3 帧、主角 4 向 idle / walk 帧单手 / 双手两套）；新增 `### Open`；规则、数值、配置键与日志口径未改；历史 IT 条目未改写 |
 | 本人 | 2026-12-31 | 变更记录（IT-008，0.3.8 → 0.3.9）：仅同步引用口径——§4 素材清单指向 `enemy-hurt.md` 0.5.2、`roguelike-assets.md` 1.1.0 与 `art/ART.md` 3.7.0（旧固定名兼容别名 6 张已删除，`merchant_idle_01.png` 保留为商人 idle 动画第 1 帧，素材总数 482 → 476）；规则、数值、配置键与日志口径未改 |
+| 本人 | 2027-01-02 | 状态同步（IT-018 S4 已落盘，版本保持 0.4.0）：§4 素材清单补 S4 落盘实测（Player 48 / Enemies 108 / Boss 72、含商人 232、总 png 296、斜向残留 0、`anim_total= 228`、`pixel_ok= 232`、`action_consistency_ok= 4`；`ENEMY_DIR_HOLD_MS = 150.0` ms）；`### Open` O-1 已回填关闭；规则、数值、配置键与日志口径未改；历史 IT 条目未改写 |

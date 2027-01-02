@@ -549,6 +549,16 @@ public sealed class RoguelikeConfig
                 throw new InvalidDataException($"duplicate weapon id: {weapon.Id}");
             }
 
+            if (string.IsNullOrEmpty(weapon.Hold))
+            {
+                throw new InvalidDataException($"weapon hold is required: {weapon.Id}");
+            }
+
+            if (weapon.Hold != "one" && weapon.Hold != "two")
+            {
+                throw new InvalidDataException($"unknown weapon hold '{weapon.Hold}': {weapon.Id}");
+            }
+
             if (weapon.Price < 0)
             {
                 throw new InvalidDataException($"weapon price is out of range: {weapon.Id}");

@@ -207,6 +207,9 @@ public sealed class RoguelikeWeaponConfig
     [JsonPropertyName("name")]
     public string Name { get; init; } = string.Empty;
 
+    [JsonPropertyName("hold")]
+    public string Hold { get; init; } = string.Empty;
+
     [JsonPropertyName("price")]
     public int Price { get; init; }
 

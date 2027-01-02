@@ -3,7 +3,7 @@ extends Node2D
 ## Draws the street scene image (Scenes/scene_street_01.png) plus the 6 buildings and 6 cars of Core's per-RoomId
 ## obstacle layout (read-only from CombatBridge, same data as the collision layer) or the subway tiled room
 ## (ground / decor / walls), the chapter theme door (32 x 64
-## top-down T1 sliding door at exit.x + 28), the 8-direction animated player, enemies and Boss, the hand
+## top-down T1 sliding door at exit.x + 28), the 4-direction animated player (one / two weapon-hold frame sets), enemies and Boss, the hand
 ## weapon rotating around its grip-block center toward the auto-aim direction, bullets, ground buff points,
 ## the 4-frame merchant idle animation, the 12 UI textures (HUD / Boss bar / level-up three-choice / merchant /
 ## end panel via 9-slice and 3-slice), and forwards input to Core's RoguelikeRun through CombatBridge.cs.
@@ -28,9 +28,10 @@ const MERCHANT_DRAW_SIZE := 96.0
 const CARD_SIZE := Vector2(240.0, 248.0)
 const CARD_GAP := 24.0
 
-# Sprite paths (art/ART.md 3.7.0): 8-direction actor frames; a missing frame draws a plain circle placeholder.
-const PLAYER_IDLE_PATH := "res://Art/Sprites/Player/player_idle_%s_%02d.png"
-const PLAYER_WALK_PATH := "res://Art/Sprites/Player/player_walk_%s_%02d.png"
+# Sprite paths (art/ART.md 5.0.0 §2.4): 4-direction actor frames; player frames also carry the weapon hold set
+# (one / two) and enemies carry no hold; a missing frame draws a plain circle placeholder.
+const PLAYER_IDLE_PATH := "res://Art/Sprites/Player/player_%s_idle_%s_%02d.png"
+const PLAYER_WALK_PATH := "res://Art/Sprites/Player/player_%s_walk_%s_%02d.png"
 const ENEMY_FRAME_PATH := "res://Art/Sprites/Enemies/enemy_%s_%s_%s_%02d.png"
 const BOSS_FRAME_PATH := "res://Art/Sprites/Boss/enemy_boss_%s_%s_%s_%02d.png"
 const WEAPON_HAND_PATH := "res://Art/Sprites/weapon_%s_hand.png"
@@ -142,6 +143,10 @@ const ENEMY_WALK_FRAME_MS := 100.0
 const HIT_FRAME_MS := 40.0
 const HIT_FRAME_COUNT := 3
 const HIT_TOTAL_MS := 120.0
+# Enemy / Boss facing smoothing (art/ART.md 5.0.0 §2.4): the displayed 4-direction only switches once the same
+# candidate direction has stayed stable for ENEMY_DIR_HOLD_MS (ElapsedMs, pause-frozen), so 45-degree boundary
+# jitter never flickers frames. Presentation only; movement / attack / bullets are untouched.
+const ENEMY_DIR_HOLD_MS := 150.0
 # Merchant idle animation (art/ART.md 3.7.0 §2.4.1): 4 frames x 300 ms = 1.2 s loop; a missing frame draws a plain circle placeholder.
 const MERCHANT_IDLE_FRAME_MS := 300.0
 const MERCHANT_IDLE_FRAME_COUNT := 4
@@ -180,7 +185,9 @@ const ENEMY_BULLET_RADIUS := 5.0
 const ENEMY_BULLET_COLOR := Color8(255, 59, 92)
 const ENEMY_BULLET_OUTLINE := Color(0.18, 0.05, 0.08)
 
-const DIRS_8 := ["e", "se", "s", "sw", "w", "nw", "n", "ne"]
+# 4-direction frame order matching atan2 angle bins (art/ART.md 5.0.0 §2.4): 0 deg = e, 90 = s, 180 = w, 270 = n
+# (clockwise on screen, +Y down).
+const DIRS_4 := ["e", "s", "w", "n"]
 
 var _bridge: Object
 var _autoplay := false
@@ -338,12 +345,17 @@ func _reset_animation_state() -> void:
 	_scene_props.clear()
 	_scene_props_key = ""
 
+# 4-direction binning (art/ART.md 5.0.0 §2.4): +X (east) = 0 deg, clockwise positive (matches atan2).
+# Equals round(angle / (PI / 2)) for non-boundary vectors; exact 45-degree boundaries use the documented
+# half-open bin [theta - 45 deg, theta + 45 deg): 45 deg -> s, 135 -> w, 225 -> n, 315 (-45) -> e, i.e.
+# floor((normalized_angle + 45 deg) / 90 deg) mod 4 with the angle normalized to [0, 360).
 func _dir_from_vector(v: Vector2) -> String:
 	if v.length_squared() <= 0.000001:
 		return ""
 	var angle := atan2(v.y, v.x)
-	var index := posmod(int(round(angle / (PI / 4.0))), 8)
-	return DIRS_8[index]
+	var normalized := fposmod(angle, TAU)
+	var index := int(floor((normalized + PI / 4.0) / (PI / 2.0))) % 4
+	return DIRS_4[index]
 
 func _update_player_state(move: Vector2) -> void:
 	if move.length_squared() > 0.000001:
@@ -373,6 +385,8 @@ func _update_enemy_animation() -> void:
 		if rec.is_empty():
 			rec = {
 				"dir": "s",
+				"pending_dir": "",
+				"pending_since": elapsed,
 				"walking": false,
 				"last_x": ex,
 				"last_y": ey,
@@ -402,7 +416,16 @@ func _update_enemy_animation() -> void:
 		rec["last_y"] = ey
 		var dir := _dir_from_vector(Vector2(px - ex, py - ey))
 		if dir != "":
-			rec["dir"] = dir
+			# Buffered facing: hold the current frame direction until one candidate stays stable for ENEMY_DIR_HOLD_MS.
+			if dir == str(rec["dir"]):
+				rec["pending_dir"] = dir
+				rec["pending_since"] = elapsed
+			elif dir == str(rec["pending_dir"]):
+				if elapsed - float(rec["pending_since"]) >= ENEMY_DIR_HOLD_MS:
+					rec["dir"] = dir
+			else:
+				rec["pending_dir"] = dir
+				rec["pending_since"] = elapsed
 		var hit_start := float(rec["hit_start"])
 		if hit_start >= 0.0 and elapsed - hit_start >= HIT_TOTAL_MS:
 			rec["hit_start"] = -1.0
@@ -619,25 +642,31 @@ func _weapon_hand_path() -> String:
 			weapon_id = icon.get_file().trim_prefix("weapon_").trim_suffix(".png")
 	return WEAPON_HAND_PATH % weapon_id
 
-# Hand grip anchor offsets relative to player_pos (art/ART.md 3.7.0 §2.5 table B, 8 directions + default).
-func _hand_offset(dir: String) -> Vector2:
+# Hand grip anchor offsets relative to player_pos (art/ART.md 5.0.0 §2.5), 4 directions split by weapon hold:
+# hold "one" (single-hand) uses table B-1, hold "two" (two-handed) uses table C measured from
+# client/Art/Sprites/Player/player_two_<dir>_idle_01.png (hand block center - pivot (32, 52)).
+# Defaults fall back to the "s" row of the selected table.
+func _hand_offset(dir: String, hold: String = "one") -> Vector2:
+	if hold == "two":
+		match dir:
+			"n":
+				return Vector2(2.0, -27.5)
+			"e":
+				return Vector2(4.0, -15.5)
+			"s":
+				return Vector2(-8.5, -20.0)
+			"w":
+				return Vector2(-11.5, -19.5)
+		return Vector2(-8.5, -20.0)
 	match dir:
 		"n":
 			return Vector2(11.0, -14.5)
-		"ne":
-			return Vector2(14.0, -14.5)
 		"e":
 			return Vector2(14.0, -13.5)
-		"se":
-			return Vector2(14.0, -12.5)
 		"s":
 			return Vector2(-12.0, -12.5)
-		"sw":
-			return Vector2(-15.0, -12.5)
 		"w":
 			return Vector2(-15.0, -13.5)
-		"nw":
-			return Vector2(-15.0, -14.5)
 	return Vector2(-12.0, -12.5)
 
 func _get_font() -> Font:
@@ -1020,14 +1049,15 @@ func _draw_summon_telegraph(index: int) -> void:
 		draw_arc(marker, BOSS_SUMMON_MARKER_RADIUS, 0.0, TAU, 16, BOSS_TELEGRAPH_LINE, 2.0)
 
 func _draw_player(player_pos: Vector2, elapsed: float) -> void:
+	var hold := _weapon_hold()
 	var frame := 1
 	var path := ""
 	if _player_walking:
 		frame = int(elapsed / PLAYER_WALK_FRAME_MS) % 4 + 1
-		path = PLAYER_WALK_PATH % [_player_dir, frame]
+		path = PLAYER_WALK_PATH % [hold, _player_dir, frame]
 	else:
 		frame = int(elapsed / PLAYER_IDLE_FRAME_MS) % 2 + 1
-		path = PLAYER_IDLE_PATH % [_player_dir, frame]
+		path = PLAYER_IDLE_PATH % [hold, _player_dir, frame]
 	var tex := _get_texture(path)
 	var rect := Rect2(player_pos - PLAYER_PIVOT, Vector2(PLAYER_SPRITE_SIZE, PLAYER_SPRITE_SIZE))
 	if tex != null:
@@ -1044,6 +1074,13 @@ func _weapon_id() -> String:
 		if icon != "":
 			weapon_id = icon.get_file().trim_prefix("weapon_").trim_suffix(".png")
 	return weapon_id
+
+# Current weapon hold set ("one" / "two") from the bridge; unknown / missing values fall back to "one".
+func _weapon_hold() -> String:
+	var hold := str(_bridge.call("WeaponHold", _weapon_id()))
+	if hold != "one" and hold != "two":
+		return "one"
+	return hold
 
 # Rotation origin = grip-block center of the hand sprite (art/ART.md 3.7.0 §2.5): pistol / smg (5, 10), shotgun (5, 9.5).
 func _weapon_grip() -> Vector2:
@@ -1066,7 +1103,7 @@ func _draw_hand_weapon(player_pos: Vector2) -> void:
 		aim = Vector2.RIGHT
 	var aim_angle := atan2(aim.y, aim.x)
 	# The grip-block centre sits on the facing-side hand anchor; rotate around it toward auto-aim (nearest).
-	var hand_pos := player_pos + _hand_offset(_player_dir)
+	var hand_pos := player_pos + _hand_offset(_player_dir, _weapon_hold())
 	draw_set_transform(hand_pos, aim_angle, Vector2.ONE)
 	draw_texture_rect(tex, Rect2(-grip, draw_size), false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

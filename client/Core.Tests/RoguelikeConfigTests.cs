@@ -13,7 +13,7 @@ public class RoguelikeConfigTests
     {
         var cfg = TestConfig.LoadRoguelikeDefault();
 
-        Assert.Equal(2, cfg.Version);
+        Assert.Equal(3, cfg.Version);
         Assert.Equal("weapon.pistol", cfg.Run.StartingWeaponId);
         Assert.Equal(0, cfg.Run.StartingGold);
         Assert.Equal(20, cfg.Run.MaxLevel);
@@ -40,6 +40,9 @@ public class RoguelikeConfigTests
         Assert.Equal(10, cfg.Skills.Count);
         Assert.Equal(3, cfg.Buffs.Count);
         Assert.Equal(3, cfg.Weapons.Count);
+        Assert.Equal("one", cfg.Weapons.Single(w => w.Id == "weapon.pistol").Hold);
+        Assert.Equal("two", cfg.Weapons.Single(w => w.Id == "weapon.smg").Hold);
+        Assert.Equal("two", cfg.Weapons.Single(w => w.Id == "weapon.shotgun").Hold);
         Assert.Equal(2, cfg.Merchant.Stock.Count);
 
         // The shipped config must pass the cross-config reference check (EX-12).
@@ -109,6 +112,21 @@ public class RoguelikeConfigTests
                 var costs = weapon["upgradeCosts"]!.AsArray();
                 costs.RemoveAt(costs.Count - 1);
             }));
+
+        // weapon hold is required and must be one / two.
+        var exHoldMissing = Assert.Throws<InvalidDataException>(() =>
+            TestConfig.LoadRoguelikeVariant("rl_hold_missing", root =>
+            {
+                TestConfig.RoguelikeNode(root, "weapons", "weapon.pistol").Remove("hold");
+            }));
+        Assert.Contains("weapon.pistol", exHoldMissing.Message);
+
+        var exHoldInvalid = Assert.Throws<InvalidDataException>(() =>
+            TestConfig.LoadRoguelikeVariant("rl_hold_invalid", root =>
+            {
+                TestConfig.RoguelikeNode(root, "weapons", "weapon.smg")["hold"] = "three";
+            }));
+        Assert.Contains("weapon.smg", exHoldInvalid.Message);
     }
 
     [Fact]

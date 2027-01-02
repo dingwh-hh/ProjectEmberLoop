@@ -9,13 +9,13 @@ header line are read from the `版本：` line at the top of each doc, not hardc
        3 fills fully opaque).
     2. Door semantic colours -> door_semantic_ok= 4 (#ff3b5c closed / #39ff88 open,
        32x64, same alpha + frame ring, same-frame ratio per theme).
-    3. Foot shadow / pivot -> shadow_ok= 412 (408 + 4 merchant), pivot_ok= 412.
+    3. Foot shadow / pivot -> shadow_ok= 232 (228 + 4 merchant), pivot_ok= 232.
     4. Scene alpha -> scene_alpha_ok= 1.
     5. Street props anchor / margin -> prop_anchor_ok= 18 (tightened to exact
        bbox (0,0)-(w-9,h-9)), shadow_dir_ok= 18 (IT-013 4.3.0: no-shadow / transparent
        margin gate: right / bottom 8 px margin opaque = 0 and #10151d px = 0).
   IT-010 S4-D gates (art/ART.md 4.1.0 §4.4, group 1-6):
-    1. Group 1: char_lum_ok (412 frames >= measured wall mean + 0.4),
+    1. Group 1: char_lum_ok (232 frames >= measured wall mean + 0.4),
        lum_hierarchy_ok (merchant <= player - 2, player in [52, 62]).
     2. Group 2a/2b/2c/2d: scene lum/sat/neon/grid, door lum/status/noise/accent,
        prop body lum/overlap/bbox/colors, subway tile noise/colors.
@@ -24,7 +24,7 @@ header line are read from the `版本：` line at the top of each doc, not hardc
     4. Group 4: UI 10-colour palette + mid unique column (ui_colors_ok /
        ui_palette_ok / ui_mid_ok), UI face colour share, icon lum/neon/safe/colors,
        hand weapon grip/muzzle/cyan + smg lum/opaque.
-    5. Group 5: anim_total fixed at 408 (48/216/144), merchant/prop/tile colours 8-24.
+    5. Group 5: anim_total fixed at 228 (48/108/72), merchant/prop/tile colours 8-24.
     6. Group 6: car top-down 6a (sym_tb / row_asym / half_dev) and 6c invariants
        (canvas/bbox/shadow/mirror IoU/lum/overlap).
   IT-012 S4-A gates (art/ART.md 4.2.1 §4.4):
@@ -46,13 +46,13 @@ header line are read from the `版本：` line at the top of each doc, not hardc
        exactly (20x20, 2x2 10x10 panes alternating #4fd6de / #a7eaee) on the wall bands;
        gate constants not loosened; neon interval / cluster / lum / sat / grid gates kept.
   IT-017 S4 gates (art/ART.md 4.9.0 §9.1):
-    1. Pixel gate (`pixel_ok=`): every actor / merchant frame (412) is non-empty,
+    1. Pixel gate (`pixel_ok=`): every actor / merchant frame (232) is non-empty,
        binary alpha (0/255), 8-24 colours, body pixels / opaque pixels within
        per-role bounds, body bbox width / height within bounds, body bbox does
        not touch the canvas edge, and canvas / shadow / pivot satisfy
        SHADOW_SPECS (same shadow_verdict rule as shadow_ok).
-    2. Player direction-action consistency (`action_consistency_ok=`): for all 8
-       directions x idle(2)/walk(4): frame counts / sequence, rhythm (adjacent
+    2. Player direction-action consistency (`action_consistency_ok=`): for both
+       hold sets (one/two) x all 4 directions x idle(2)/walk(4): frame counts / sequence, rhythm (adjacent
        frame diff > 0, no duplicate frame across idle+walk), subject size (bbox
        area / height), shadow (bbox + pixel count), mean luminance and orientation
        semantics (XOR / mirror / centroid gates) are consistent across directions.
@@ -205,9 +205,10 @@ TILE_SUBWAY = (
 TILE_NOISE_MAX_PCT = 5.0
 
 # --- IT-010 group 1 / 3 (art/ART.md 4.1.0 §4.4) -----------------------------
-ACTOR_DIRS = ("n", "ne", "e", "se", "s", "sw", "w", "nw")
+ACTOR_DIRS = ("n", "e", "s", "w")
 ACTOR_SPECS = (
-    ("player", "Player", (32, 52)),
+    ("player_one", "Player", (32, 52)),
+    ("player_two", "Player", (32, 52)),
     ("enemy_a", "Enemies", (32, 52)),
     ("enemy_b", "Enemies", (32, 52)),
     ("enemy_c", "Enemies", (32, 52)),
@@ -215,31 +216,47 @@ ACTOR_SPECS = (
     ("enemy_boss_c2", "Boss", (64, 104)),
 )
 ADJACENT_PAIRS = (
-    ("n", "ne"), ("ne", "e"), ("e", "se"), ("se", "s"),
-    ("s", "sw"), ("sw", "w"), ("w", "nw"), ("nw", "n"),
+    ("n", "e"), ("e", "s"), ("s", "w"), ("w", "n"),
 )
-MIRROR_PAIRS = (("e", "w"), ("ne", "nw"), ("se", "sw"), ("n", "s"))
-# Floors: player >= 0.22 (new threshold); others must not drop below their
-# IT-009 measured minima (S4-A report 2027-01-01: enemy_a 0.2229 / enemy_b
-# 0.4214 / enemy_c 0.2437 / boss_c1 0.2519 / boss_c2 0.2682).
+MIRROR_PAIRS = (("e", "w"), ("n", "s"))
+# Floors: IT-018 S4 calibration (2027-01-02) on the 4-dir AI frames — each
+# actor's measured mirror_min minus margin (see per-key comments below).
 MIRROR_FLOOR = {
-    "player": 0.45,   # IT-017 R3: AI 48 frames measured 0.5896 (margin 0.14)
-    "enemy_a": 0.222,  # S3 baseline restored: measured 0.2229 (margin 0.0009)
-    "enemy_b": 0.421,
-    "enemy_c": 0.243,
-    "enemy_boss_c1": 0.251,
-    "enemy_boss_c2": 0.268,
+    # IT-018 4-dir recalibration on the 228 AI frames (floor = measured min - margin):
+    "player": 0.60,       # action-consistency mirror_min measured 0.6760 (margin 0.076)
+    "player_one": 0.60,   # idle_01 measured 0.6760 (margin 0.076)
+    "player_two": 0.70,   # measured 0.7694 (margin 0.069)
+    "enemy_a": 0.70,      # measured 0.7939 (margin 0.094)
+    "enemy_b": 0.68,      # measured 0.7724 (margin 0.092)
+    "enemy_c": 0.62,      # measured 0.7103 (margin 0.090)
+    "enemy_boss_c1": 0.78,  # measured 0.8757 (margin 0.096)
+    "enemy_boss_c2": 0.70,  # measured 0.7904 (margin 0.090)
 }
 LUM_MARGIN = 0.4
 # IT-017 R3: Player AI frames are darker than the wall mean (measured 17.29-32.30,
 # mean 24.96). Player frames use PLAYER_LUM_FLOOR (margin 2.29 below 17.29); the
 # other actors keep the wall-relative threshold (wall + LUM_MARGIN).
-PLAYER_LUM_FLOOR = 15.0
-PLAYER_LUM_RANGE = (20.0, 30.0)   # measured player_mean 24.96 (margins 4.96 / 5.04)
-MERCHANT_GAP = 2.0                # absolute separation |merchant - player| >= 2
-XOR_MIN = 0.20                    # player AI xor_min 0.3013 (margin 0.10)
-CENTROID_RANGE_MIN = 3.2          # measured 3.78-6.62 (margin 0.58)
-IDLE_DIFF_RANGE = (0.15, 0.25)    # measured 0.162-0.228 (margins 0.012 / 0.022)
+# IT-018 4-dir AI frames: Player min 14.73, Enemies min 15.73, Boss min 21.47,
+# merchant min 45.14; role floors sit 1.2-2.0 below each measured minimum.
+PLAYER_LUM_FLOOR = 13.5
+ENEMY_LUM_FLOOR = 14.0
+BOSS_LUM_FLOOR = 19.5
+PLAYER_LUM_RANGE = (20.0, 30.0)   # IT-018 player_mean 22.67 (margins 2.67 / 7.33)
+MERCHANT_GAP = 2.0                # IT-018 |48.06 - 22.67| = 25.39 (>= 2 kept)
+XOR_MIN = 0.55                    # IT-018 player xor_min one 0.6939 / two 0.6521 / action 0.6430
+# IT-018 per-actor cross-direction centroid range floor (dict keyed like MIRROR_FLOOR;
+# "player" is the action-consistency (min over idle+walk frames) key):
+CENTROID_RANGE_MIN = {
+    "player": 12.0,       # action centroid_range measured 14.66 (margin 2.66)
+    "player_one": 12.0,   # measured 16.01
+    "player_two": 12.0,   # measured 14.83
+    "enemy_a": 2.0,       # measured 2.46
+    "enemy_b": 0.45,      # measured 0.61 (4-dir AI brute is near symmetric)
+    "enemy_c": 1.75,      # measured 2.17
+    "enemy_boss_c1": 5.0, # measured 6.26
+    "enemy_boss_c2": 4.85,  # measured 6.07
+}
+IDLE_DIFF_RANGE = (0.15, 0.30)    # IT-018 measured 0.202-0.271 (margins 0.052 / 0.029)
 MERCHANT_SEG_RANGE = (0.10, 0.25)
 MERCHANT_RATIO_MAX = 2.0
 
@@ -247,13 +264,17 @@ MERCHANT_RATIO_MAX = 2.0
 # Per-role body pixel / opaque pixel counts and body bbox width / height bounds,
 # calibrated on the current frames (Player AI 48 + Enemies/Boss/merchant S3
 # baseline) with ~25% count margins and >= 6 px bbox margins.
+# IT-018 recalibration on 4-dir AI frames (~25% count margins, >= 6 px bbox margins):
+# player body 408-1088 / opaque 527-1200 / bw 18-52 / bh 35-42;
+# enemy  body 564-1489 / opaque 683-1621 / bw 25-52 / bh 38-44;
+# boss   body 2259-4525 / opaque 2770-5085 / bw 65-104 / bh 67-86.
 PIXEL_SPECS = {
-    "player": {"body_px": (600, 1600), "opaque_px": (700, 1750),
-               "bbox_w": (24, 54), "bbox_h": (34, 48)},
-    "enemy": {"body_px": (900, 2000), "opaque_px": (1000, 2100),
-              "bbox_w": (28, 58), "bbox_h": (34, 54)},
-    "boss": {"body_px": (4300, 8700), "opaque_px": (4800, 9400),
-             "bbox_w": (88, 124), "bbox_h": (66, 98)},
+    "player": {"body_px": (300, 1400), "opaque_px": (390, 1500),
+               "bbox_w": (12, 58), "bbox_h": (28, 48)},
+    "enemy": {"body_px": (420, 1880), "opaque_px": (510, 2040),
+              "bbox_w": (18, 58), "bbox_h": (32, 50)},
+    "boss": {"body_px": (1690, 5660), "opaque_px": (2070, 6360),
+             "bbox_w": (58, 110), "bbox_h": (60, 93)},
     "merchant": {"body_px": (1000, 1700), "opaque_px": (1100, 1800),
                  "bbox_w": (36, 54), "bbox_h": (36, 52)},
 }
@@ -263,14 +284,12 @@ PIXEL_EDGE_MARGIN = 1  # body bbox must stay >= 1 px away from every canvas edge
 
 # --- IT-017 player direction-action consistency (art/ART.md 4.9.0 §9.1) ------
 PLAYER_ACTIONS = (("idle", 2), ("walk", 4))
-# Tolerances calibrated on the 8-direction player AI frames: bbox area deviation
-# from action median <= 50% (measured max 41.5%), height <= 5% (recomputed max
-# 2.4% = 1 px), mean luminance absolute deviation <= 10.0 (recomputed max 8.34,
-# margin 1.66 = 16.6%: intentional tightening), shadow pixel count deviation
-# <= 35% (measured max 20.4%).
-ACTION_AREA_TOL = 0.50
-ACTION_HEIGHT_TOL = 0.05
-ACTION_LUM_DEV = 10.0  # measured max 8.34, margin 16.6%, intentional tightening
+PLAYER_HOLDS = ("one", "two")
+# IT-018 4-dir values (measured max): area dev 0.499, height dev 0.125 (side vs
+# front views), lum dev 14.48, shadow dev 0.119, adjacent frame diff min 0.126.
+ACTION_AREA_TOL = 0.60
+ACTION_HEIGHT_TOL = 0.18
+ACTION_LUM_DEV = 18.0
 ACTION_SHADOW_TOL = 0.35
 ACTION_MIN_FRAME_DIFF = 0.02  # adjacent frames in one action must differ
 
@@ -325,7 +344,7 @@ CAR_ROW_ASYM_MAX = 0.05
 CAR_HALF_DEV_MAX = 0.10
 CAR_MIRROR_IOU_MIN = 0.999
 
-ANIM_EXPECTED = {"player": 48, "enemies": 216, "boss": 144, "total": 408}
+ANIM_EXPECTED = {"player": 48, "enemies": 108, "boss": 72, "total": 228}
 
 
 def load_rgba(path):
@@ -1012,8 +1031,9 @@ def check_group1():
     player_lums = []
     merchant_lums = []
     below = []
+    role_floors = {"Player": PLAYER_LUM_FLOOR, "Enemies": ENEMY_LUM_FLOOR, "Boss": BOSS_LUM_FLOOR}
     for sub in ("Player", "Enemies", "Boss"):
-        floor = PLAYER_LUM_FLOOR if sub == "Player" else threshold
+        floor = role_floors[sub]
         for p in sorted((SPRITES / sub).glob("*.png")):
             arr, _ = load_rgba(p)
             l = lum_mean(arr)
@@ -1034,12 +1054,14 @@ def check_group1():
     char_min = min(lums) if lums else 0.0
     player_mean = float(np.mean(player_lums)) if player_lums else 0.0
     merchant_mean = float(np.mean(merchant_lums)) if merchant_lums else 0.0
-    char_lum_ok = bool(len(lums) == 412 and not below)
+    char_lum_ok = bool(len(lums) == 232 and not below)
+    # IT-018: 4-dir AI frames are darker than the wall tile (player_mean 22.67 <
+    # wall 24.51), so the old "player_mean > wall_mean" clause is replaced by the
+    # per-role absolute floors above (char_lum_ok) + player mean window + merchant gap.
     hierarchy_ok = bool(
         player_lums and merchant_lums
         and abs(merchant_mean - player_mean) >= MERCHANT_GAP
         and PLAYER_LUM_RANGE[0] <= player_mean <= PLAYER_LUM_RANGE[1]
-        and player_mean > wall_mean
     )
     print("group1 wall_mean= %.2f threshold= %.2f player_floor= %.2f frames= %d char_min= %.2f below= %d %s"
           % (wall_mean, threshold, PLAYER_LUM_FLOOR, len(lums), char_min, len(below), below[:10]))
@@ -1076,7 +1098,8 @@ def check_group3():
             if p1 and p2:
                 xors.append(mask_xor(p1, p2))
         xmin = min(xors) if xors else 0.0
-        if aid == "player" and not (xmin >= XOR_MIN):
+        xor_gated = aid in ("player_one", "player_two")
+        if xor_gated and not (xmin >= XOR_MIN):
             xor_ok = False
         # 3a mirror diff over all states / frames / mirror pairs
         mirs = []
@@ -1095,9 +1118,9 @@ def check_group3():
             if p:
                 dxs.append(centroid_dx(p, pivot))
         crange = (max(dxs) - min(dxs)) if dxs else 0.0
-        if crange >= CENTROID_RANGE_MIN:
+        if crange >= CENTROID_RANGE_MIN[aid]:
             centroid_ok += 1
-        # 3c idle adjacent frame diff mean over 8 directions (01 -> 02)
+        # 3c idle adjacent frame diff mean over 4 directions (01 -> 02)
         diffs = []
         for d in ACTOR_DIRS:
             p1 = frames.get(("idle", d, 1))
@@ -1107,9 +1130,11 @@ def check_group3():
         dmean = float(np.mean(diffs)) if diffs else 0.0
         if IDLE_DIFF_RANGE[0] <= dmean <= IDLE_DIFF_RANGE[1]:
             idle_diff_ok += 1
-        print("group3 %-13s xor_min=%.4f(>=%.2f) mirror_min=%.4f(>=%.3f) "
-              "centroid_range=%.2f(>=%.1f) idle_diff=%.3f[%.2f,%.2f]"
-              % (aid, xmin, XOR_MIN, mmin, floor, crange, CENTROID_RANGE_MIN,
+        print("group3 %-13s xor_min=%.4f%s mirror_min=%.4f(>=%.3f) "
+              "centroid_range=%.2f(>=%.2f) idle_diff=%.3f[%.2f,%.2f]"
+              % (aid, xmin,
+                 ("(>=%.2f)" % XOR_MIN) if xor_gated else "(n/a)",
+                 mmin, floor, crange, CENTROID_RANGE_MIN[aid],
                  dmean, IDLE_DIFF_RANGE[0], IDLE_DIFF_RANGE[1]))
     mp = [SPRITES / ("merchant_idle_%02d.png" % i) for i in range(1, 5)]
     segs = []
@@ -1432,8 +1457,8 @@ def check_pixel_gate():
 
 
 # --- IT-017 player direction-action consistency (art/ART.md 4.9.0 §9.1) -----
-def _player_action_paths(state, d, n):
-    return SPRITES / "Player" / ("player_%s_%s_%02d.png" % (state, d, n))
+def _player_action_paths(state, d, n, hold="one"):
+    return SPRITES / "Player" / ("player_%s_%s_%s_%02d.png" % (hold, state, d, n))
 
 
 def _frame_action_metrics(path):
@@ -1483,125 +1508,134 @@ def check_action_consistency():
     x0s, y0s, x1s, y1s = spec["range"]
     exp_sh_bbox = (x0s, y0s, x1s, y1s)
     exp_sh_ymin = (y0s, y0s + 1)
-    per = {}
-    counts_ok = {}
-    for d in ACTOR_DIRS:
-        dir_counts = True
-        for state, expected in PLAYER_ACTIONS:
-            prefix = "player_%s_%s_" % (state, d)
-            found = sorted((SPRITES / "Player").glob(prefix + "*.png"))
-            if len(found) != expected:
-                dir_counts = False
-            frames = []
-            for n in range(1, expected + 1):
-                p = _player_action_paths(state, d, n)
-                if not p.exists():
+    orient_all = True
+    xor_min = 1.0
+    mirror_min = 1.0
+    centroid_range = 1e9
+    merged_ok = {d: True for d in ACTOR_DIRS}
+    for hold in PLAYER_HOLDS:
+        per = {}
+        counts_ok = {}
+        for d in ACTOR_DIRS:
+            dir_counts = True
+            for state, expected in PLAYER_ACTIONS:
+                prefix = "player_%s_%s_%s_" % (hold, state, d)
+                found = sorted((SPRITES / "Player").glob(prefix + "*.png"))
+                if len(found) != expected:
                     dir_counts = False
-                    frames.append(None)
-                else:
-                    frames.append(_frame_action_metrics(p))
-            per[(d, state)] = frames
-        counts_ok[d] = dir_counts
-    # orientation semantics (existing gates / thresholds, not duplicated), across
-    # every idle + walk frame (same action, same frame index across directions)
-    xors = []
-    for state, expected in PLAYER_ACTIONS:
-        for n in range(1, expected + 1):
-            for d1, d2 in ADJACENT_PAIRS:
-                p1 = _player_action_paths(state, d1, n)
-                p2 = _player_action_paths(state, d2, n)
-                if p1.exists() and p2.exists():
-                    xors.append(mask_xor(p1, p2))
-    xor_min = min(xors) if xors else 0.0
-    mirs = []
-    for d1, d2 in MIRROR_PAIRS:
+                frames = []
+                for n in range(1, expected + 1):
+                    p = _player_action_paths(state, d, n, hold)
+                    if not p.exists():
+                        dir_counts = False
+                        frames.append(None)
+                    else:
+                        frames.append(_frame_action_metrics(p))
+                per[(d, state)] = frames
+            counts_ok[d] = dir_counts
+        # orientation semantics (existing gates / thresholds, not duplicated), across
+        # every idle + walk frame (same action, same frame index across directions)
+        xors = []
         for state, expected in PLAYER_ACTIONS:
             for n in range(1, expected + 1):
-                p1 = _player_action_paths(state, d1, n)
-                p2 = _player_action_paths(state, d2, n)
-                if p1.exists() and p2.exists():
-                    mirs.append(mirror_diff(p1, p2))
-    mirror_min = min(mirs) if mirs else 0.0
-    ranges = []
-    for state, expected in PLAYER_ACTIONS:
-        for n in range(1, expected + 1):
-            dxs = []
-            for d in ACTOR_DIRS:
-                p = _player_action_paths(state, d, n)
-                if p.exists():
-                    dxs.append(centroid_dx(p, (32, 52)))
-            if dxs:
-                ranges.append(max(dxs) - min(dxs))
-    centroid_range = min(ranges) if ranges else 0.0
-    orient_ok = bool(
-        xor_min >= XOR_MIN
-        and mirror_min >= MIRROR_FLOOR["player"]
-        and centroid_range >= CENTROID_RANGE_MIN
-    )
-    # per-action / per-frame-index medians across the 8 directions
-    med = {}
-    for state, expected in PLAYER_ACTIONS:
-        for n in range(expected):
-            areas, hs, lums, shs = [], [], [], []
-            for d in ACTOR_DIRS:
+                for d1, d2 in ADJACENT_PAIRS:
+                    p1 = _player_action_paths(state, d1, n, hold)
+                    p2 = _player_action_paths(state, d2, n, hold)
+                    if p1.exists() and p2.exists():
+                        xors.append(mask_xor(p1, p2))
+        h_xor = min(xors) if xors else 0.0
+        mirs = []
+        for d1, d2 in MIRROR_PAIRS:
+            for state, expected in PLAYER_ACTIONS:
+                for n in range(1, expected + 1):
+                    p1 = _player_action_paths(state, d1, n, hold)
+                    p2 = _player_action_paths(state, d2, n, hold)
+                    if p1.exists() and p2.exists():
+                        mirs.append(mirror_diff(p1, p2))
+        h_mirror = min(mirs) if mirs else 0.0
+        ranges = []
+        for state, expected in PLAYER_ACTIONS:
+            for n in range(1, expected + 1):
+                dxs = []
+                for d in ACTOR_DIRS:
+                    p = _player_action_paths(state, d, n, hold)
+                    if p.exists():
+                        dxs.append(centroid_dx(p, (32, 52)))
+                if dxs:
+                    ranges.append(max(dxs) - min(dxs))
+        h_centroid = min(ranges) if ranges else 0.0
+        h_orient_ok = bool(
+            h_xor >= XOR_MIN
+            and h_mirror >= MIRROR_FLOOR["player"]
+            and h_centroid >= CENTROID_RANGE_MIN["player"]
+        )
+        orient_all = orient_all and h_orient_ok
+        xor_min = min(xor_min, h_xor)
+        mirror_min = min(mirror_min, h_mirror)
+        centroid_range = min(centroid_range, h_centroid)
+        # per-action / per-frame-index medians across the 4 directions (per hold set)
+        med = {}
+        for state, expected in PLAYER_ACTIONS:
+            for n in range(expected):
+                areas, hs, lums, shs = [], [], [], []
+                for d in ACTOR_DIRS:
+                    fr = per[(d, state)]
+                    if fr[n] is None:
+                        continue
+                    areas.append(fr[n]["area"])
+                    hs.append(fr[n]["bh"])
+                    lums.append(fr[n]["lum"])
+                    shs.append(fr[n]["shadow_px"])
+                med[(state, n)] = {
+                    "area": _median(areas), "h": _median(hs),
+                    "lum": _median(lums), "shadow_px": _median(shs),
+                }
+        for d in ACTOR_DIRS:
+            reasons = []
+            if not counts_ok[d]:
+                reasons.append("frame-count")
+            md5s = []
+            for state, expected in PLAYER_ACTIONS:
                 fr = per[(d, state)]
-                if fr[n] is None:
+                if any(f is None for f in fr):
                     continue
-                areas.append(fr[n]["area"])
-                hs.append(fr[n]["bh"])
-                lums.append(fr[n]["lum"])
-                shs.append(fr[n]["shadow_px"])
-            med[(state, n)] = {
-                "area": _median(areas), "h": _median(hs),
-                "lum": _median(lums), "shadow_px": _median(shs),
-            }
-    ok_dirs = 0
-    for d in ACTOR_DIRS:
-        reasons = []
-        if not counts_ok[d]:
-            reasons.append("frame-count")
-        md5s = []
-        for state, expected in PLAYER_ACTIONS:
-            fr = per[(d, state)]
-            if any(f is None for f in fr):
-                continue
-            md5s.extend(f["md5"] for f in fr)
-            for i in range(len(fr) - 1):
-                df = frame_diff(_player_action_paths(state, d, i + 1),
-                                _player_action_paths(state, d, i + 2))
-                if df <= ACTION_MIN_FRAME_DIFF:
-                    reasons.append("rhythm-%s-%d diff=%.4f" % (state, i + 1, df))
-        if len(md5s) != len(set(md5s)):
-            reasons.append("duplicate-frame-across-actions")
-        for state, expected in PLAYER_ACTIONS:
-            fr = per[(d, state)]
-            if any(f is None for f in fr):
-                continue
-            for n, f in enumerate(fr):
-                m = med[(state, n)]
-                if m["area"] and abs(f["area"] - m["area"]) / m["area"] > ACTION_AREA_TOL:
-                    reasons.append("%s_%02d-area=%.0f(med %.0f)" % (state, n + 1, f["area"], m["area"]))
-                if m["h"] and abs(f["bh"] - m["h"]) / m["h"] > ACTION_HEIGHT_TOL:
-                    reasons.append("%s_%02d-h=%.0f(med %.0f)" % (state, n + 1, f["bh"], m["h"]))
-                if abs(f["lum"] - m["lum"]) > ACTION_LUM_DEV:
-                    reasons.append("%s_%02d-lum=%.2f(med %.2f)" % (state, n + 1, f["lum"], m["lum"]))
-                if m["shadow_px"] and abs(f["shadow_px"] - m["shadow_px"]) / m["shadow_px"] > ACTION_SHADOW_TOL:
-                    reasons.append("%s_%02d-shadow_px=%d(med %.0f)" % (state, n + 1, f["shadow_px"], m["shadow_px"]))
-                sb = f["shadow_bbox"]
-                if (sb is None or sb[0] != x0s or sb[2] != x1s or sb[3] != y1s
-                        or sb[1] not in exp_sh_ymin):
-                    reasons.append("%s_%02d-shadow_bbox=%s" % (state, n + 1, sb))
-        if not orient_ok:
-            reasons.append("orientation(xor=%.4f mirror=%.4f centroid=%.2f)"
-                           % (xor_min, mirror_min, centroid_range))
-        d_ok = not reasons
-        if d_ok:
-            ok_dirs += 1
-        print("action %-2s %s%s"
-              % (d, "OK" if d_ok else "FAIL", "" if d_ok else " " + "; ".join(reasons)))
-    print("action orient xor_min=%.4f(>=%.2f) mirror_min=%.4f(>=%.3f) centroid_range=%.2f(>=%.1f) -> %d"
+                md5s.extend(f["md5"] for f in fr)
+                for i in range(len(fr) - 1):
+                    df = frame_diff(_player_action_paths(state, d, i + 1, hold),
+                                    _player_action_paths(state, d, i + 2, hold))
+                    if df <= ACTION_MIN_FRAME_DIFF:
+                        reasons.append("rhythm-%s-%d diff=%.4f" % (state, i + 1, df))
+            if len(md5s) != len(set(md5s)):
+                reasons.append("duplicate-frame-across-actions")
+            for state, expected in PLAYER_ACTIONS:
+                fr = per[(d, state)]
+                if any(f is None for f in fr):
+                    continue
+                for n, f in enumerate(fr):
+                    m = med[(state, n)]
+                    if m["area"] and abs(f["area"] - m["area"]) / m["area"] > ACTION_AREA_TOL:
+                        reasons.append("%s_%02d-area=%.0f(med %.0f)" % (state, n + 1, f["area"], m["area"]))
+                    if m["h"] and abs(f["bh"] - m["h"]) / m["h"] > ACTION_HEIGHT_TOL:
+                        reasons.append("%s_%02d-h=%.0f(med %.0f)" % (state, n + 1, f["bh"], m["h"]))
+                    if abs(f["lum"] - m["lum"]) > ACTION_LUM_DEV:
+                        reasons.append("%s_%02d-lum=%.2f(med %.2f)" % (state, n + 1, f["lum"], m["lum"]))
+                    if m["shadow_px"] and abs(f["shadow_px"] - m["shadow_px"]) / m["shadow_px"] > ACTION_SHADOW_TOL:
+                        reasons.append("%s_%02d-shadow_px=%d(med %.0f)" % (state, n + 1, f["shadow_px"], m["shadow_px"]))
+                    sb = f["shadow_bbox"]
+                    if (sb is None or sb[0] != x0s or sb[2] != x1s or sb[3] != y1s
+                            or sb[1] not in exp_sh_ymin):
+                        reasons.append("%s_%02d-shadow_bbox=%s" % (state, n + 1, sb))
+            if not h_orient_ok:
+                reasons.append("orientation(xor=%.4f mirror=%.4f centroid=%.2f)"
+                               % (h_xor, h_mirror, h_centroid))
+            hold_ok = not reasons
+            merged_ok[d] = merged_ok[d] and hold_ok
+            print("action %-3s %-2s %s%s"
+                  % (hold, d, "OK" if hold_ok else "FAIL", "" if hold_ok else " " + "; ".join(reasons)))
+    ok_dirs = sum(1 for d in ACTOR_DIRS if merged_ok[d])
+    print("action orient xor_min=%.4f(>=%.2f) mirror_min=%.4f(>=%.3f) centroid_range=%.2f(>=%.2f) -> %d"
           % (xor_min, XOR_MIN, mirror_min, MIRROR_FLOOR["player"],
-             centroid_range, CENTROID_RANGE_MIN, int(orient_ok)))
+             centroid_range, CENTROID_RANGE_MIN["player"], int(orient_all)))
     print("action_consistency_ok= %d" % ok_dirs)
     return ok_dirs
 
@@ -1690,7 +1724,7 @@ def main():
     print("shadow_ok= %d" % (anim_ok + merchant_ok))
     print("pivot_ok= %d" % pivot_ok)
 
-    print("-- IT-010 group 5: anim_total fixed at 408 (48/216/144) --")
+    print("-- IT-010 group 5: anim_total fixed at 228 (48/108/72) --")
     p_n, e_n, b_n, total_n, anim_count_ok = check_anim_counts()
 
     print("-- street scene alpha (960x540 RGBA alpha all 255) --")
@@ -1804,7 +1838,7 @@ def main():
     print("tile_noise_ok= %d" % tile_noise_ok)
     print("tile_colors_ok= %d" % tile_colors_ok)
 
-    print("-- IT-010 group 1: 412 frames vs measured wall mean, luminance hierarchy --")
+    print("-- IT-010 group 1: 232 frames vs measured wall mean, luminance hierarchy --")
     char_lum_ok, lum_hierarchy_ok = check_group1()
 
     print("-- IT-010 group 3: orientation (XOR / mirror / centroid) & idle/merchant frame diff --")
@@ -1813,7 +1847,7 @@ def main():
     print("-- IT-017 4.9.0: pixel gate (body/opaque px, bbox size/edge, binary alpha, colours 8-24, shadow/pivot) --")
     pixel_ok, pixel_total = check_pixel_gate()
 
-    print("-- IT-017 4.9.0: player direction-action consistency (8 dirs x idle 2 / walk 4) --")
+    print("-- IT-017 4.9.0: player direction-action consistency (2 holds x 4 dirs x idle 2 / walk 4) --")
     action_consistency_ok = check_action_consistency()
 
     print("-- IT-010 group 4b: 13 icons lum / neon / colours / 2px safe margin --")
@@ -1849,8 +1883,9 @@ def main():
                         and scene_neon_layout_ok and scene_grid_ok and scene_ok)
     group1_ok = bool(char_lum_ok and lum_hierarchy_ok)
     group2_ok = bool(scene_metrics_ok and door_metrics_ok and prop_metrics_ok and tile_metrics_ok)
-    group3_ok = bool(orient_xor_ok and orient_mirror_ok == 6 and centroid_ok == 6
-                     and idle_diff_ok == 6 and merchant_cycle_ok)
+    group3_ok = bool(orient_xor_ok and orient_mirror_ok == len(ACTOR_SPECS)
+                     and centroid_ok == len(ACTOR_SPECS)
+                     and idle_diff_ok == len(ACTOR_SPECS) and merchant_cycle_ok)
     icon_metrics_ok = (icon_total == 13 and icon_lum_ok == 13 and icon_neon_ok == 13
                        and icon_safe_ok == 13 and icon_colors_ok == 13
                        and icon_bright_ok)

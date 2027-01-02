@@ -1,12 +1,14 @@
 # -*- coding: utf-8 -*-
-"""IT-017 route-4 pipeline: AI pixel source JPG -> game-ready actor frames.
+"""IT-018 route-4 pipeline: AI pixel source JPG -> game-ready actor frames.
 
-Input  : docs/evidence/art/IT-017-yangpian/*.jpg (AI pixel art on #1c2433 navy bg)
-Output : client/Art/Sprites/... (same paths / names as the existing frames)
+Input  : docs/evidence/art/IT-018-frames/*.jpg (AI pixel art on #1c2433 navy bg;
+         merchant_front.jpg stays in the legacy docs/evidence/art/IT-017-yangpian/ dir)
+Output : client/Art/Sprites/... (4 directions n/e/s/w; player two hold sets one/two)
 
 Usage (run from repo root; paths anchor at the repo root):
-    python art/scripts/build_actor_frames.py --actor player        # generate 48 frames
-    python art/scripts/build_actor_frames.py --actor all           # generate 340 frames
+    python art/scripts/build_actor_frames.py --actor player        # generate 48 frames (one 24 + two 24)
+    python art/scripts/build_actor_frames.py --actor player_one    # generate 24 frames (single hold set)
+    python art/scripts/build_actor_frames.py --actor all           # generate 232 frames
     python art/scripts/build_actor_frames.py --actor all --verify  # recompute + md5 compare, no writes
     python art/scripts/build_actor_frames.py --actor player --selfcheck  # in-memory invariants, no writes
 
@@ -36,7 +38,9 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
 SPRITES = ROOT / "client" / "Art" / "Sprites"
-SRC_DIR = ROOT / "docs" / "evidence" / "art" / "IT-017-yangpian"
+SRC_DIR = ROOT / "docs" / "evidence" / "art" / "IT-018-frames"
+# Merchant frames are unchanged (no direction); merchant_front.jpg stays in the IT-017 dir.
+LEGACY_SRC_DIR = ROOT / "docs" / "evidence" / "art" / "IT-017-yangpian"
 
 BG = np.array([0x1C, 0x24, 0x33], dtype=np.float32)   # #1c2433 prompt background
 BG_DIST = 14.0                                          # bg corner noise <=7.5, dark body fill >=21 from BG; 42 swallowed body
@@ -48,10 +52,9 @@ BRIGHT_TOPK = 4                                         # derived neon-bright va
 MIN_BODY_COLORS = 6                                     # + 2 shadow colours => >= 8 total
 MAX_TOTAL_COLORS = 24
 
-DIRS = ("n", "ne", "e", "se", "s", "sw", "w", "nw")
+DIRS = ("n", "e", "s", "w")
 DIR_VEC = {
-    "n": (0, -1), "ne": (1, -1), "e": (1, 0), "se": (1, 1),
-    "s": (0, 1), "sw": (-1, 1), "w": (-1, 0), "nw": (-1, -1),
+    "n": (0, -1), "e": (1, 0), "s": (0, 1), "w": (-1, 0),
 }
 
 SHADOW_OUTER = (0x16, 0x1D, 0x2B)
@@ -75,8 +78,12 @@ IDLE_DIFF_TARGET = (0.17, 0.23)
 MERCHANT_SEG_TARGET = (0.13, 0.19)
 
 ACTORS = {
-    "player": {
-        "kind": "player", "sub": "Player", "prefix": "player", "spec": "64",
+    "player_one": {
+        "kind": "player", "sub": "Player", "prefix": "player_one", "spec": "64",
+        "dirs": True, "states": (("idle", 2), ("walk", 4)),
+    },
+    "player_two": {
+        "kind": "player", "sub": "Player", "prefix": "player_two", "spec": "64",
         "dirs": True, "states": (("idle", 2), ("walk", 4)),
     },
     "enemy_a": {
@@ -92,7 +99,11 @@ ACTORS = {
         "dirs": True, "states": (("idle", 2), ("walk", 4), ("hit", 3)),
     },
     "enemy_boss_c1": {
-        "kind": "boss", "sub": "Boss", "prefix": "enemy_boss_c1", "spec": "boss",
+        "kind": "boss", "sub": "Boss", "prefix": "enemy_boss_c1", "src_prefix": "boss_c1", "spec": "boss",
+        "dirs": True, "states": (("idle", 2), ("walk", 4), ("hit", 3)),
+    },
+    "enemy_boss_c2": {
+        "kind": "boss", "sub": "Boss", "prefix": "enemy_boss_c2", "src_prefix": "boss_c2", "spec": "boss",
         "dirs": True, "states": (("idle", 2), ("walk", 4), ("hit", 3)),
     },
     "merchant": {
@@ -100,7 +111,18 @@ ACTORS = {
         "dirs": False, "states": (("idle", 4),),
     },
 }
-ACTOR_ORDER = ("player", "enemy_a", "enemy_b", "enemy_c", "enemy_boss_c1", "merchant")
+# IT-018: merchant 4 idle frames are frozen (IT-010 baseline; contract forbids changing
+# them or their .import). This pipeline's quantize weight yields 15-22 colours vs the
+# committed 13-14, so `--actor all` does NOT regenerate merchant; --verify checks the
+# 4 frozen md5 values instead of recomputing them.
+FROZEN_MERCHANT_MD5 = {
+    "merchant_idle_01.png": "ae114bc68cfe3fa1ee403c3719a5ecdd",
+    "merchant_idle_02.png": "1a2f044a8cbfed3b68e736cc1b1de16f",
+    "merchant_idle_03.png": "2c25db32685e2e84770fd89488a3ca10",
+    "merchant_idle_04.png": "ac88132bcc2e200ed0678c7e46a4cf1b",
+}
+ACTOR_ORDER = ("player_one", "player_two", "enemy_a", "enemy_b", "enemy_c",
+               "enemy_boss_c1", "enemy_boss_c2", "merchant")
 
 
 # ---------------------------------------------------------------------------
@@ -301,9 +323,10 @@ def shadow_keep_mask(shadow):
     op = shadow[:, :, 3] > 0
     ys, xs = np.where(op)
     keep = np.zeros_like(op)
-    xmin, xmax, ymax = int(xs.min()), int(xs.max()), int(ys.max())
+    xmin, xmax, ymin, ymax = int(xs.min()), int(xs.max()), int(ys.min()), int(ys.max())
     keep[:, xmin] = op[:, xmin]
     keep[:, xmax] = op[:, xmax]
+    keep[ymin, :] = op[ymin, :]  # IT-018: hit recoil can shift the body over the ellipse top row
     keep[ymax, :] = op[ymax, :]
     return keep
 
@@ -524,12 +547,23 @@ def build_state_bodies(base, lm, direction, actor):
 # ---------------------------------------------------------------------------
 # Actor frame planning
 # ---------------------------------------------------------------------------
+def source_path(actor, name, src_dir):
+    """Resolve one source JPG; merchant falls back to the legacy IT-017 dir."""
+    p = src_dir / name
+    if actor["kind"] == "merchant" and not p.is_file():
+        alt = LEGACY_SRC_DIR / name
+        if alt.is_file():
+            return alt
+    return p
+
+
 def source_names(actor):
     if actor["kind"] == "merchant":
         return {"front": "merchant_front.jpg"}
     out = {}
+    src_prefix = actor.get("src_prefix", actor["prefix"])
     for d in DIRS:
-        out[d] = "%s_%s.jpg" % (actor["prefix"], d)
+        out[d] = "%s_%s.jpg" % (src_prefix, d)
     return out
 
 
@@ -544,20 +578,20 @@ def build_actor_frames(actor_id, src_dir=SRC_DIR):
     actor = ACTORS[actor_id]
     spec = SPECS[actor["spec"]]
     names = source_names(actor)
-    missing = [n for n in names.values() if not (src_dir / n).is_file()]
+    missing = [n for n in names.values() if not source_path(actor, n, src_dir).is_file()]
     if missing:
         raise FileNotFoundError("missing source files: " + ", ".join(missing))
     shadow = make_shadow(spec)
     frames = []
     if actor["kind"] == "merchant":
-        base = load_base_body(src_dir / names["front"], spec)
+        base = load_base_body(source_path(actor, names["front"], src_dir), spec)
         lm = landmarks(base, spec)
         states = build_state_bodies(base, lm, "s", actor)
         for n, body in enumerate(states["idle"], start=1):
             frames.append((frame_path(actor, None, "idle", n), Image.fromarray(compose(shadow, body), "RGBA")))
         return frames
     for d in DIRS:
-        base = load_base_body(src_dir / names[d], spec)
+        base = load_base_body(source_path(actor, names[d], src_dir), spec)
         lm = landmarks(base, spec)
         states = build_state_bodies(base, lm, d, actor)
         for state, count in actor["states"]:
@@ -678,17 +712,23 @@ def selfcheck(actor_ids):
 # ---------------------------------------------------------------------------
 # Generate / verify
 # ---------------------------------------------------------------------------
+PLAYER_HOLDS = ("player_one", "player_two")
+
+
 def resolve_actors(value):
     if value == "all":
-        return list(ACTOR_ORDER)
+        return [a for a in ACTOR_ORDER if a != "merchant"]
+    if value == "player":
+        return list(PLAYER_HOLDS)
     return [value]
 
 
 def missing_sources(actor_ids, src_dir=SRC_DIR):
     miss = []
     for aid in actor_ids:
-        for n in source_names(ACTORS[aid]).values():
-            if not (src_dir / n).is_file():
+        actor = ACTORS[aid]
+        for n in source_names(actor).values():
+            if not source_path(actor, n, src_dir).is_file():
                 miss.append(n)
     return miss
 
@@ -727,6 +767,21 @@ def cmd_verify(actor_ids, src_dir=SRC_DIR):
     mismatches = []
     missing_out = []
     for aid in actor_ids:
+        if aid == "merchant":
+            matched = 0
+            for name, want in FROZEN_MERCHANT_MD5.items():
+                p = SPRITES / name
+                total += 1
+                if not p.is_file():
+                    missing_out.append(p)
+                    continue
+                got = md5_bytes(p.read_bytes())
+                if got == want:
+                    matched += 1
+                else:
+                    mismatches.append((p, got, want))
+            print("actor= %-13s frames= %d matched= %d (frozen baseline)" % (aid, len(FROZEN_MERCHANT_MD5), matched))
+            continue
         frames = build_actor_frames(aid, src_dir)
         matched = 0
         for p, im in frames:
@@ -752,20 +807,25 @@ def cmd_verify(actor_ids, src_dir=SRC_DIR):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="IT-017 route-4: AI pixel source JPG -> actor animation frames "
+        description="IT-018 route-4: AI pixel source JPG -> 4-direction actor animation frames "
                     "(crop / nearest scale / 12-colour quantize / foot shadow / idle-walk-hit derive).")
     parser.add_argument("--actor", default="all",
-                        choices=["player", "enemy_a", "enemy_b", "enemy_c",
-                                 "enemy_boss_c1", "merchant", "all"],
-                        help="which actor to build (default: all)")
+                        choices=["player", "player_one", "player_two",
+                                 "enemy_a", "enemy_b", "enemy_c",
+                                 "enemy_boss_c1", "enemy_boss_c2", "merchant", "all"],
+                        help="which actor to build: player = both hold sets (one/two), "
+                             "player_one / player_two = single hold set, all = 232 frames (default: all)")
     parser.add_argument("--verify", action="store_true",
                         help="recompute every frame and compare md5 with the files on disk; never writes")
     parser.add_argument("--selfcheck", action="store_true",
                         help="build frames in memory and assert frame invariants; never writes")
     parser.add_argument("--src-dir", default=str(SRC_DIR),
-                        help="source image directory (default: docs/evidence/art/IT-017-yangpian)")
+                        help="source image directory (default: docs/evidence/art/IT-018-frames; "
+                             "merchant_front.jpg falls back to docs/evidence/art/IT-017-yangpian)")
     args = parser.parse_args(argv)
     actor_ids = resolve_actors(args.actor)
+    if args.verify and args.actor == "all":
+        actor_ids = list(ACTOR_ORDER)  # includes frozen merchant md5 check
     src_dir = Path(args.src_dir).resolve()
     if args.verify:
         return cmd_verify(actor_ids, src_dir)

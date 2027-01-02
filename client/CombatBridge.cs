@@ -209,6 +209,19 @@ public partial class CombatBridge : RefCounted
 
     public string WeaponIcon() => WeaponIconPath(RequireRun().CurrentWeaponId);
 
+    /// <summary>Sprite hold style ("one" / "two") of a weapon; accepts ids with or without the "weapon." prefix. Unknown / empty ids default to "one".</summary>
+    public string WeaponHold(string weaponId)
+    {
+        if (string.IsNullOrWhiteSpace(weaponId))
+        {
+            return "one";
+        }
+
+        string fullId = weaponId.StartsWith("weapon.", StringComparison.Ordinal) ? weaponId : "weapon." + weaponId;
+        string hold = FindWeapon(fullId)?.Hold ?? string.Empty;
+        return hold == "one" || hold == "two" ? hold : "one";
+    }
+
     /// <summary>Gold needed for the next upgrade (RG-13), or -1 when the current weapon is max level.</summary>
     public int UpgradeCost()
     {

@@ -421,7 +421,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "name", "price", "levels", "upgradeCosts"],
+        "required": ["id", "name", "hold", "price", "levels", "upgradeCosts"],
         "properties": {
           "id": {
             "type": "string",
@@ -433,6 +433,11 @@
             "minLength": 1,
             "maxLength": 30,
             "description": "武器显示名"
+          },
+          "hold": {
+            "type": "string",
+            "enum": ["one", "two"],
+            "description": "持枪姿态（one = 单手手枪，two = 双手长枪）"
           },
           "price": {
             "type": "integer",

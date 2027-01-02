@@ -5,8 +5,8 @@
 范围：俯视角 2D 肉鸽射击玩法的核心循环、房间制关卡与 Chapter 结构、章末 Boss 战（Boss 房与 Boss 敌人）、经验 / 升级 / 三选一技能、技能池、地面 buff 点、金币与商人（买武器 / 升级武器）、武器、失败与重开；数值均为 AI 初值，可调；不含美术资源、界面与服务端联机
 关联配置：shared/data/roguelike.json、shared/data/combat.json
 关联 proto：无
-版本：0.4.5
-最后更新：2027-01-01
+版本：0.5.0
+最后更新：2027-01-02
 
 ## 1. 需求摘要
 
@@ -27,8 +27,8 @@
 | `docs/design/combat-loop.md` | 固定步长 tick（20 ms）、玩家移动（方向键 / WASD）、自动瞄准开火、子弹飞行、敌人接触伤害与冷却、结束判定、日志 | 房间内战斗沿用其规则（含 IT-006 障碍碰撞，见 4.11）；本玩法把整局结束判定替换为房间清怪 / 通关 / 失败判定（见 4.2、4.9）；不使用 `combat.json` 的 `run.durationMs`、`run.killTarget`、`run.spawnIntervalMs`（分别由房间清空、`enemyCount`、`rooms[].spawnIntervalMs` 取代）；Boss 的 tick 推进与接触伤害冷却沿用其口径 |
 | `docs/design/enemy-hurt.md` | 命中扣血、闪白、击退、死亡 | 原样复用，不改规则；Boss 同样适用（不设无敌帧、击退不衰减、致死即死） |
 | `shared/data/combat.json` | `enemies[]` 基础生命 / 速度 / 接触伤害 / 冷却（含 Boss 敌人 `enemy.boss_c1` / `enemy.boss_c2` 及其 `boss` 段）；`map.width`、`map.height`；`player.maxHp`、`player.moveSpeed`、`player.contactRadius` | 原声明「只读取，不改动」自 IT-001 起改写：允许在 `enemies[]` 新增 2 条 Boss 敌人与 `boss` 段并递增 `version`（3 → 4，见第 6 章）；其余键不改动，本玩法只读取；房间倍率叠加在基础数值上（见 4.2） |
-| `shared/data/roguelike.json` + `shared/data/roguelike.schema.json` | chapter / room / skill / buff / merchant / weapon / enemyRewards / run 配置 | 本玩法配置；IT-001 新增 2 间 Boss 房与 2 条 Boss 奖励并递增 `version`（1 → 2，见第 6 章）；所有可调参数见第 6 章 |
-| `docs/design/roguelike-assets.md` | 素材唯一命名 / 路径 / 画布 / 视角契约（2.0.0，共 476 张：IT-001 45 张 + IT-002 新增 415 张 + IT-003 S6 返工新增 6 张 + IT-003 第 9 轮场景重做新增 1 张 + IT-003 第 2 轮场景搭建新增 15 张（旧 3 张 Props 同名覆盖不增数）− IT-008 删除 6 张旧固定名兼容别名）；455 张现行素材改由 Qwen-Image 2512 管线（Apache-2.0）+ 后处理出图（IT-009；角色走 AI 定稿参考 + 脚本重调），`pixel-art-xl` 已停用；美术风格见 `art/ART.md`（4.0.0 像素霓虹规格） | Boss 素材（8 向动画帧 `enemy_boss_c<n>_<state>_<dir>_<NN>`，128 × 128）见其 §7.2；素材清单见第 7 章 |
+| `shared/data/roguelike.json` + `shared/data/roguelike.schema.json` | chapter / room / skill / buff / merchant / weapon / enemyRewards / run 配置 | 本玩法配置；IT-001 新增 2 间 Boss 房与 2 条 Boss 奖励并递增 `version`（1 → 2，见第 6 章）；IT-018 三把武器新增 `hold`（`one` / `two`）并递增 `version`（2 → 3，见 6.1 / 6.3）；所有可调参数见第 6 章 |
+| `docs/design/roguelike-assets.md` | 素材唯一命名 / 路径 / 画布 / 视角契约（3.0.0，共 296 张：IT-018 全游戏 4 向 + 主角单手 / 双手两套帧；动画合计 228、含商人 232、总 png 296）；美术风格见 `art/ART.md`（5.0.0 像素霓虹规格） | Boss 素材（4 向动画帧 `enemy_boss_c<n>_<state>_<dir>_<NN>`，128 × 128）见其 §7.2；素材清单见第 7 章 |
 
 ## 3. 状态与数据
 
@@ -171,7 +171,8 @@
 
 ### 4.8 武器
 
-- 武器定义在 `weapons[]`：`id`、`name`、`price`、`levels[]`（等级表，1–20 级）、`upgradeCosts[]`（升级费用表，长度 = `levels` 长度 − 1）。
+- 武器定义在 `weapons[]`：`id`、`name`、`price`、`hold`（单手 / 双手帧套选择键，枚举 `one` / `two`；`weapon.pistol` = `one`、`weapon.smg` / `weapon.shotgun` = `two`；IT-018 新增，仅表现层用于选择主角帧套，不参与结算 / 随机 / 数值 / 规则）、`levels[]`（等级表，1–20 级）、`upgradeCosts[]`（升级费用表，长度 = `levels` 长度 − 1）。
+- `hold` 字段链路（IT-018）：`RoguelikeConfigModels.RoguelikeWeaponConfig.Hold` 读取；`CombatBridge.WeaponHold(weaponId)` 暴露给 `client/main.gd`；`RoguelikeConfig.ValidateWeapons()` 校验 `hold` ∈ {`one`, `two`}；`RoguelikeConfigTests` 断言 `Version == 3` 与三把武器 `hold` 值；`rules_version` 保持 4（纯表现选择键）。S4 已落盘（2027-01-02）：模型 / 校验 / bridge / schema / `roguelike.json`（`weapon.pistol`=one、`weapon.smg`=two、`weapon.shotgun`=two；顶层 `version`=3）均已落盘，`dotnet test client\Core.Tests\Core.Tests.csproj` 107 通过 / 0 失败（含 `Version == 3`、三把武器 `hold` 断言与缺失 / 非法 `hold` 负例），`jsonschema.Draft202012Validator` 校验 `schema_ok= 1`；证据 `docs/evidence/art/IT-018-b1.md`、`.cache/evidence/IT-018/s4-data-core.md`。
 - 每级属性：`damage`（单发伤害）、`cooldownMs`（开火冷却）、`bulletSpeed`（子弹速度）、`knockback`（击退）、`pellets`（每发弹丸数）、`spreadDeg`（总散布角）。
 - 开火规则沿用 `combat-loop.md`：自动瞄准最近存活敌人，每 `cooldownMs` 最多开火 1 次；子弹命中首个敌人消失（有 `pierce` 时按 4.4 穿透）；飞出地图边界消失。开火冷却、伤害、子弹速度、击退、弹丸数按 4.4 的公式叠加技能修正后生效。
 - 初版武器 3 把：`weapon.pistol` 手枪（起始武器，`price` 为 0）、`weapon.smg` 冲锋枪、`weapon.shotgun` 霰弹枪；数值见 `shared/data/roguelike.json`。
@@ -199,7 +200,7 @@
 #### 4.10.3 阶段
 
 - RG-20（两阶段）：Boss 有阶段 1 / 阶段 2。进入时为阶段 1；一次受击结算后，若 Boss 生命 > 0 且 ≤ 当前最大生命（房间倍率后）× `boss.phase2HpPercent` / 100（向下取整），同一 tick 立即进入阶段 2。
-  - 无无敌帧、不暂停受击判定：阶段切换沿用 `enemy-hurt.md`（存活期间每一发命中都按 2.1 结算）；阶段只切换一次，阶段 2 不回退；表现层以着色 / 闪白表达（阶段 2 常驻电光紫 `#9d4edd` 叠色 alpha 约 0.25 + 阶段切换瞬间白闪 200 ms，见 4.10.7），不新增阶段专用帧（见 `roguelike-assets.md` §7.2；IT-002 起 Boss 受击帧按 8 向 `hit` 3 帧出图，见 `art/ART.md` §2.4）。
+  - 无无敌帧、不暂停受击判定：阶段切换沿用 `enemy-hurt.md`（存活期间每一发命中都按 2.1 结算）；阶段只切换一次，阶段 2 不回退；表现层以着色 / 闪白表达（阶段 2 常驻电光紫 `#9d4edd` 叠色 alpha 约 0.25 + 阶段切换瞬间白闪 200 ms，见 4.10.7），不新增阶段专用帧（见 `roguelike-assets.md` §7.2；IT-002 起 Boss 受击帧按 `hit` 3 帧出图；IT-018 起为 4 向 `hit` 3 帧，见 `art/ART.md` §2.4）。
   - 单次受击后生命 ≤ 0 → 直接死亡，不进入阶段 2（EX-18）。
 - RG-21（阶段差异）：阶段 1 按 `boss.phase1Attacks` 数组顺序循环攻击；阶段 2 按 `boss.phase2Attacks` 数组顺序循环攻击（同名字段取各自条目值，弹幕密度与速度由配置表达）。
 
@@ -397,7 +398,7 @@ IT-006 给肉鸽房间加入确定性障碍碰撞层：楼 / 车 / 红绿灯 / �
 
 | 键名 | 含义 | 单位 | 上下限（schema） | 来源 |
 |---|---|---|---|---|
-| `version` | 配置版本 | — | 整数 ≥1（IT-001：1 → 2） | 契约 |
+| `version` | 配置版本 | — | 整数 ≥1（IT-001：1 → 2；IT-018：2 → 3） | 契约 |
 | `run.startingWeaponId` | 起始武器 id | — | 匹配 `^weapon\.[a-z0-9_]+$` | AI 初值，可调 |
 | `run.startingGold` | 初始金币 | 金币 | 0–9999 | AI 初值，可调 |
 | `run.maxLevel` | 玩家等级上限 | 级 | 1–99 | AI 初值，可调 |
@@ -443,6 +444,7 @@ IT-006 给肉鸽房间加入确定性障碍碰撞层：楼 / 车 / 红绿灯 / �
 | `merchant.stock` | 商人货架（武器 id 列表） | — | 数组 0–10 项，每项匹配 `^weapon\.[a-z0-9_]+$` | AI 初值，可调 |
 | `weapons[].id` | 武器 id | — | 匹配 `^weapon\.[a-z0-9_]+$` | AI 初值，可调 |
 | `weapons[].name` | 武器显示名 | — | 字符串 1–30 字 | AI 初值，可调 |
+| `weapons[].hold` | 单手 / 双手帧套选择键（IT-018 新增；`pistol`=one、`smg`/`shotgun`=two） | — | 枚举 `one` / `two`（schema required） | 契约 |
 | `weapons[].price` | 购买价格 | 金币 | 0–99999 | AI 初值，可调 |
 | `weapons[].levels[]` | 等级表 | — | 数组 1–20 项 | AI 初值，可调 |
 | `weapons[].levels[].damage` | 单发伤害 | 点 | 1–999 | AI 初值，可调 |
@@ -491,6 +493,8 @@ IT-006 给肉鸽房间加入确定性障碍碰撞层：楼 / 车 / 红绿灯 / �
 | `shared/data/roguelike.schema.json` | `rooms[].type` enum | `battle` / `elite` / `shop` | 增加 `boss` | 新增房间类型 |
 | `shared/data/roguelike.schema.json` | `rooms[].enemyPool` items pattern（基础） | `^enemy\.[a-c]$` | `^enemy\.[a-z0-9_]+$` | 放宽 |
 | `shared/data/roguelike.schema.json` | `rooms[].allOf` 条件块 | 仅 `shop` 与 `battle` / `elite` | 新增 `boss` 条件块：`enemyCount` 必须为 1、`enemyPool` 恰好 1 项且 items 匹配 `^enemy\.boss_c[0-9]+$` | 新增 |
+| `shared/data/roguelike.json` | `version` | 2 | 3 | IT-018 新增 `weapons[].hold`，递增 |
+| `shared/data/roguelike.schema.json` | `weapons[].hold` | 无 | 新增属性 `enum: ["one", "two"]` 并加入 `weapons[].required` | 新增（IT-018） |
 
 - 除 6.2 / 6.3 列出的新增与放宽点外，`combat.json` 既有 `enemies[]` 3 条、`weapon`、`player`、`map`、`run` 段与 `roguelike.json` 既有键均保持不变。
 
@@ -499,13 +503,14 @@ IT-006 给肉鸽房间加入确定性障碍碰撞层：楼 / 车 / 红绿灯 / �
 - 跨字段约束（schema 无法表达，由启动前引用校验保证，见 EX-12 / EX-16）：
   - 唯一性：`chapters[].id`、`rooms[].id`、`skills[].id`、`buffs[].id`、`weapons[].id`、`enemyRewards[].id` 各自不重复。
   - `weapons[].upgradeCosts` 长度 = `weapons[].levels` 长度 − 1。
+  - IT-018：`weapons[].hold` ∈ {`one`, `two`}（schema enum + `ValidateWeapons` 校验；不合法启动报错）。
   - `run.startingWeaponId` 与 `merchant.stock` 的每一项都必须在 `weapons[].id` 中；`chapters[].roomIds` 每一项在 `rooms[].id` 中；`buffPoints[].buffId` 在 `buffs[].id` 中。
   - IT-001 新增：每个 Chapter 恰有 1 间 `boss` 房且位于 `roomIds` 末位（EX-16）；每个 `boss` 房 `enemyPool[0]` 必须在 `combat.json` 的 `enemies[]` 中且含 `boss` 段（EX-12）；`enemyRewards[].id` 必须覆盖 `combat.json` 的 `enemies[].id` 全集（EX-12）；`summonEnemyId` 必须在 `combat.json` 的 `enemies[]` 中且为常规敌人（EX-12）。
 - 初值现状：初值见 `shared/data/roguelike.json` 与 `shared/data/combat.json`（AI 初值，可调）；6.2 / 6.3 所述新增键与放宽点待下一轮配置落盘后生效。
 
 ### 6.5 碰撞、布局与寻路常量（IT-006 / IT-007，Core 常量；不新增配置键）
 
-本节数值为 IT-006 / IT-007 写死的 Core 常量（AI 初值，可调；改常量走代码迭代，不进 `roguelike.json` / `combat.json`）。配置结论：`roguelike.json`、`combat.json` 与两份 schema 无新增键，`version` 不变（roguelike 2、combat 4）。
+本节数值为 IT-006 / IT-007 写死的 Core 常量（AI 初值，可调；改常量走代码迭代，不进 `roguelike.json` / `combat.json`）。配置结论：IT-006 / IT-007 无新增键，`version` 不变；IT-018 起 `roguelike.json` `version` = 3（新增 `weapons[].hold`）、`combat.json` `version` = 4、`rules_version` 保持 4。
 
 | 常量 | 取值 | 说明 |
 |---|---|---|
@@ -531,28 +536,28 @@ IT-006 给肉鸽房间加入确定性障碍碰撞层：楼 / 车 / 红绿灯 / �
 | 寻路平滑 | 不做（朝下一格格心走，格间折线即路线） | — |
 | 寻路不可达退化 | 直线追踪 + `MoveCircle` 沿障碍滑动 | 玩家格映射失败 / 敌人格不可走 / `dist == -1` 时该敌人退化 |
 | 寻路性能预算 | 常规房同时存活上限 8；单次全场 BFS ≤ 420 格；每 tick 增量 < 0.05 ms 量级 | 派生缓存、不入 `StateHash` |
-| `rules_version` | 3 → 4（`version.json`） | 改规则递增；无代码常量同步项 |
+| `rules_version` | 3 → 4（`version.json`） | 改规则递增；无代码常量同步项；IT-018 保持 4（`hold` 为纯表现选择键） |
 
 ## 7. 素材清单
 
-素材按 `art/ART.md` 4.0.0 像素霓虹规格（原生像素小画布、深底霓虹色板、俯视 90° 8 向）；素材名、路径、画布尺寸、视角、帧数与锚点以 `docs/design/roguelike-assets.md`（2.0.0）为唯一契约：现状 **476 张**（IT-008 删除 6 张旧固定名兼容别名，482 → 476；455 张现行素材改由 Qwen-Image 2512 管线 + 后处理出图（IT-009））；已落盘清单含上一版 482 张（467 张 + IT-003 第 2 轮场景搭建新增 15 张），IT-008 删除 6 张兼容别名后 476 张（楼 02–06 5 张 + 车 03–06 4 张 + 车左向 01–06 6 张，场景第 2 轮，2026-12-30；旧 3 个 Props 同名覆盖不增数；`Scenes/scene_street_01.png` 已改为不含楼 / 车的基础街景，独立道具 18 张；脚底阴影调整重出 408 帧）——含 IT-001 45 张（21 张同名同路径重出 + 24 张新增）、IT-002 新增 415 张（8 向动画帧 408 + 章节主题门 4 + 手部武器小图 3，2026-12-29 S4 落盘）、IT-003 S6 返工新增 6 张（商人 idle 3 新帧 `merchant_idle_02/03/04.png` + 街道道具 `prop_street_car_01/02.png`、`prop_street_building_01.png`，2026-12-29 S4 返工落盘）与 IT-003 第 9 轮场景重做新增 1 张 `Scenes/scene_street_01.png`（场景搭建，2026-12-30；门 4 张已重做为 32 × 64 俯视 T1 双开滑门），均配 `.png.import`，`png_files= 476`、`missing_import= 0`（实测 `canvas_checked= 476`、`canvas_bad= 0`、`scene_ok= 1`、`door_top_ok= 4`、`props_ok= 18`，证据 `.cache/evidence/IT-003/acceptance-assets-scene2.txt`）；旧固定名兼容别名 6 张已于 IT-008 删除（`merchant_idle_01.png` 保留为商人 idle 动画第 1 帧）；4 张装饰图块已按俯视口径同名重出落盘（程序化 PIL `art/scripts/draw_tiles_decor.py`）；`ui_shop_row.png` 同名重出已落盘（3.2.0）；street 旧 5 张 `tile_street_*` 3.3.0 废止（历史保留、不再渲染、仍计入总数）；subway 5 张不变；第 2 轮场景搭建：每房间楼 / 车按 `RoomId` 确定性伪随机布局（IT-006 起布局由核心逻辑生成、画面与碰撞同源，见 4.11），缺贴图安全跳过。
+素材按 `art/ART.md` 5.0.0 像素霓虹规格（原生像素小画布、深底霓虹色板、俯视 90° 4 向）；素材名、路径、画布尺寸、视角、帧数与锚点以 `docs/design/roguelike-assets.md`（3.0.0）为唯一契约：IT-018 起全游戏角色 4 向（`n` / `e` / `s` / `w`，删斜向），主角单手（`one`）/ 双手（`two`）两套帧 48 张、常规敌人 3 × 36 = 108 张、Boss 2 × 36 = 72 张（`enemy_boss_c2` 新出 4 张 AI 源图并入 `build_actor_frames` 管线，画风统一），动画合计 228 张、含商人 4 帧共 232 张、`client/Art/Sprites/**` 总 png 296 张（S4 已实测确认 2027-01-02：Player 48 / Enemies 108 / Boss 72 / 商人 4，斜向残留 0，PNG 与 `.import` 配对）；商人 4 帧不变（不参与方向、不重出）；`.png.import` 与 png 一一配对；旧固定名兼容别名 6 张已于 IT-008 删除（`merchant_idle_01.png` 保留为商人 idle 动画第 1 帧）；street 旧 5 张 `tile_street_*` 3.3.0 废止（历史保留、仍计入总数）。
 
 | 资产类别 | 数量 | 画布（px） | 视角 | 命名 | 状态 / 优先级 |
 |---|---|---|---|---|---|
 | 技能图标（`skill_<effect>`） | 10 张 | 32 × 32 | 正面图标 | `skill_<effect>.png` | 已落盘（像素霓虹） |
 | buff 图标（`buff_<effect>`） | 3 张 | 32 × 32 | 正面图标 | `buff_<effect>.png` | 已落盘（像素霓虹） |
-| 商人（`merchant_idle_<NN>`） | 4 张（idle 4 帧） | 64 × 64 | 俯视（默认朝 S；不参与 8 向） | `merchant_idle_<NN>.png`（`<NN>` ∈ 01–04） | 4 帧 idle 动画（4 帧 × 300 ms，脚底枢轴 `(32, 52)`）；4 张已落盘（S4 返工，2026-12-29） |
-| 主角动画帧（8 向 idle / walk） | 48 张 | 64 × 64 | 俯视 90°（8 向逐向独立帧） | `player_<state>_<dir>_<NN>.png`（`<state>` = idle / walk） | 48 张已落盘（像素霓虹；idle 16 + walk 32） |
+| 商人（`merchant_idle_<NN>`） | 4 张（idle 4 帧） | 64 × 64 | 俯视（默认朝 S；不参与 4 向） | `merchant_idle_<NN>.png`（`<NN>` ∈ 01–04） | 4 帧 idle 动画（4 帧 × 300 ms，脚底枢轴 `(32, 52)`）；4 张已落盘（S4 返工，2026-12-29） |
+| 主角动画帧（4 向 idle / walk，单手 / 双手两套） | 48 张（`one` 24 + `two` 24） | 64 × 64 | 俯视 90°（4 向逐向独立帧） | `player_<hold>_<state>_<dir>_<NN>.png`（`<hold>` = one / two，`<state>` = idle / walk） | 已落盘（S4，2027-01-02；IT-018；每套 idle 8 + walk 16；源图 `docs/evidence/art/IT-018-frames/player_<hold>_<dir>.jpg` 8 张） |
 | 武器大图（`weapon_<id>`） | 3 张 | 64 × 32 | 侧面（枪口朝右） | `weapon_<id>.png` | 已落盘（像素霓虹） |
 | 手部武器小图（`weapon_<id>_hand`） | 3 张 | 16 × 16 | 侧面（枪口朝右，旋转原点 = 握把块中心：pistol/smg `(5, 10)`、shotgun `(5, 9.5)`） | `weapon_<id>_hand.png` | 3 张已落盘（像素霓虹） |
-| 常规敌人动画帧（8 向 idle / walk / hit） | 216 张（3 种 × 72） | 64 × 64 | 俯视 90°（8 向逐向独立帧） | `enemy_<x>_<state>_<dir>_<NN>.png` | 216 张已落盘（像素霓虹；每种 idle 16 + walk 32 + hit 24） |
-| Boss 敌人动画帧（8 向 idle / walk / hit） | 144 张（2 只 × 72） | 128 × 128 | 俯视 90°（8 向逐向独立帧） | `enemy_boss_c<n>_<state>_<dir>_<NN>.png` | 144 张已落盘（像素霓虹；每只 idle 16 + walk 32 + hit 24） |
+| 常规敌人动画帧（4 向 idle / walk / hit） | 108 张（3 种 × 36） | 64 × 64 | 俯视 90°（4 向逐向独立帧） | `enemy_<x>_<state>_<dir>_<NN>.png` | 已落盘（S4，2027-01-02；IT-018；每种 idle 8 + walk 16 + hit 12 = 36；源图 `enemy_<x>_<dir>.jpg` 12 张） |
+| Boss 敌人动画帧（4 向 idle / walk / hit） | 72 张（2 只 × 36） | 128 × 128 | 俯视 90°（4 向逐向独立帧） | `enemy_boss_c<n>_<state>_<dir>_<NN>.png` | 已落盘（S4，2027-01-02；IT-018；每只 idle 8 + walk 16 + hit 12 = 36；`enemy_boss_c2` 新出 4 张 AI 源图，画风统一；源图 `enemy_boss_c1_<dir>.jpg` / `enemy_boss_c2_<dir>.jpg` 8 张） |
 | 章节主题门（`door_<theme>_<state>`） | 4 张 | 32 × 64 | 俯视 90°（T1 双开滑门，贴右墙带外缘；`x = exit.x + 28`、`y = exit.y - 32`） | `door_<theme>_closed.png` / `door_<theme>_open.png` | 4 张已落盘（32 × 64 俯视 T1 双开滑门，场景搭建，2026-12-30；`door_top_ok= 4`） |
 | 场景图块（`tile_<theme>_<kind>_<NN>`） | 10 张 | 32 × 32 | 俯视（正上方 90°） | `tile_<theme>_<kind>_<NN>.png`（`<theme>` = `street` / `subway` 各 5 张） | 已落盘（像素霓虹）；subway 5 张现行；street 5 张 3.3.0 废止（历史保留，不再渲染） |
 | 场景整图（`scene_<theme>_<NN>`） | 1 张 | 960 × 540 | 俯视（正上方 90°） | `scene_<theme>_<NN>.png`（`scene_street_01.png`） | 1 张已落盘（`scene_street_01.png` 基础街景（不含楼 / 车，门位留墙带），场景第 2 轮，2026-12-30；`scene_ok= 1`） |
 | 街道道具（楼 / 车） | 18 张（楼 6 + 车 12） | 楼 72 × 72 / 72 × 104 / 104 × 72 / 72 × 72 / 72 × 72 / 104 × 104；车 72 × 40（本体 + 右 / 下 8 px 阴影扩展） | 俯视 90°（正上方 90°） | `prop_street_building_<NN>.png`（01–06）/ `prop_street_car_<NN>.png`（01–06，右向）/ `prop_street_car_<NN>_left.png`（01–06，左向） | 18 张已落盘（3.4.0 第 2 轮场景搭建，场景第 2 轮，2026-12-30；`props_ok= 18`；旧 3 张同名覆盖为新版 + 新增 15 张；按 `RoomId` 随机布局） |
 | 界面素材（`ui_<page>_<element>`） | 12 张 | 16 × 16 至 160 × 128（边长为 8 的整数倍） | 正面 | `ui_<page>_<element>.png`（含 Boss 血条 `ui_hud_boss_bar_frame` / `ui_hud_boss_bar_fill`） | 已落盘（像素霓虹）；已接入（IT-003，见 `docs/design/roguelike-assets.md` §9.3）；`ui_shop_row` 新样式已落盘（3.2.0，S4 返工） |
-| 合计 | 476 张 | — | — | — | 476 张（482 → 476：IT-008 删除 6 张旧固定名兼容别名；`merchant_idle_01.png` 保留为商人 idle 动画第 1 帧；含 street 旧 5 张 tile 废止历史文件仍计入总数；455 张现行素材由 Qwen-Image 2512 管线 + 后处理出图（IT-009）） |
+| 合计 | 296 张 | — | — | — | 296 张（IT-018：动画 228 = 主角 48 + 常规敌人 108 + Boss 72，含商人 4 帧 232，非动画 64；含 street 旧 5 张 tile 废止历史文件仍计入总数） |
 
 - 路径与 `.import` 配对、命名细则、Boss 阶段表现（表现层着色 / 闪白表达，不新增阶段专用帧）见 `docs/design/roguelike-assets.md` §2、§7.2、§10；出图规范见 `art/ART.md` §6（4.0.0 起全部现行素材走 Qwen-Image 2512 + 后处理，角色 / 商人走路线③；旧程序化脚本标注历史）；street 基础街景 `scene_street_01.png`、18 个独立楼 / 车道具与门重做口径见 `docs/design/roguelike-assets.md` §8.3 / §8.4 / §8.5。
 - 素材重出与新增 24 张已落盘（2026-12-29，45 张均配 `.png.import`，实测见 `docs/evidence/art/it-001-acceptance.md`）；IT-002 新增 415 张与 4 张 decor 重出已于 2026-12-29 S4 落盘（合计 460 张，`missing_import= 0`，实测见 `docs/design/roguelike-assets.md` §12 与 `.cache/evidence/IT-002/acceptance-assets.txt`）；`pixel-art-xl` 已停用并替换为 Qwen-Image 2512（IT-008），见第 9 章 Q-14。
@@ -570,8 +575,9 @@ IT-006 给肉鸽房间加入确定性障碍碰撞层：楼 / 车 / 红绿灯 / �
 | AC-R2（契约） | 执行 AC-R2 命令 | `cfg_exists= 1`、`schema_exists= 1`、`schema_errors= 0` |
 | AC-R3（契约） | 执行 AC-R3 命令 | `missing_fields= 0` |
 | AC-R4（契约） | 执行 AC-R4 命令 | `forbidden_hits= 0` |
-| AC-A2 / AC-A4（契约·素材清单 2.0.0） | 在仓库根执行 `docs/design/roguelike-assets.md` §12.1 的 AC-A2、AC-A4 命令 | `total_476= 1`、`enemy_listed= 1`、`boss_listed= 1` |
-| AC-A8（契约·Boss 画布 128 × 128，素材已落盘） | 在仓库根执行 `docs/design/roguelike-assets.md` §12.1 的 AC-A8 命令 | `boss_128= 144`（Boss 8 向帧 128 × 128；旧 Boss 兼容别名已删除） |
+| AC-IT18-1（契约·武器 `hold` 字段与 `version` 3；S4 已实测 2027-01-02） | 执行 `dotnet test client\Core.Tests\Core.Tests.csproj --filter "FullyQualifiedName~RoguelikeConfig"`，并用 `python -c "jsonschema.Draft202012Validator"` 校验 `shared/data/roguelike.json` | `RoguelikeConfigTests` 全绿（含 `Version == 3` 与 `pistol`=one / `smg`=two / `shotgun`=two 断言）；`schema OK`；`rules_version` 保持 4；S4 实测：总测试 107 通过 / 0 失败、`schema_ok= 1` |
+| AC-A2 / AC-A4（契约·素材清单 3.0.0） | 在仓库根执行 `docs/design/roguelike-assets.md` §12.1 的 AC-A2、AC-A4 命令 | `total_296= 1`、`enemy_listed= 1`、`boss_listed= 1` |
+| AC-A8（契约·Boss 画布 128 × 128，素材已落盘） | 在仓库根执行 `docs/design/roguelike-assets.md` §12.1 的 AC-A8 命令 | `boss_128= 72`（Boss 4 向帧 128 × 128；旧 Boss 兼容别名已删除） |
 | AC-B1（正常·Boss 设计口径，本轮可复跑） | 在仓库根执行 §8.3 的 AC-B1 命令 | `boss_room= 1`、`boss_ids= 1`、`boss_phase= 1`、`boss_reward_relax= 1`、`old_slogan_hits= 0` |
 | AC-B2（正常·Boss 房进入 / 击杀 / 通关，下一轮实现后） | 在仓库根执行 `dotnet test client\Core.Tests\Core.Tests.csproj --filter "FullyQualifiedName~Boss"`（或实机进入 `room.c1_boss`） | 进入 `room.c1_boss` 第 1 个 tick 刷出 1 只 `enemy.boss_c1`（出生点 480, 135、HP 900）；击杀后房间清空、门开启；走出口进入 `chapter.2` 第 1 间；击杀 `enemy.boss_c2` 后走出口判通关（`RunOutcome= Won`） |
 | AC-B3（失败·Boss 房，下一轮实现后） | 同上测试命令（或实机），令玩家生命降到 ≤ 0 | 判失败；同一 tick 玩家生命 ≤ 0 且 Boss 死亡仍判失败（死亡优先） |
@@ -668,8 +674,18 @@ python -c "t=open('docs/design/roguelike-core.md',encoding='utf-8').read(); prin
 | Q-30 | IT-008 视觉项未人工确认（19 张重出素材与 `.cache/shots/IT-008/` 视觉录帧） | 用户抽看 `client/Art/Sprites/` 19 张重出素材与 `.cache/shots/IT-008/` 录帧并确认 / 维持登记待看 | L1 登记不阻塞收口、阻塞发布；待用户看截图 | 本人 |
 | Q-31 | 地铁图块噪声与霓虹占比偏高（已关闭） | 原 `floor_01/02`、`wall_01` 霓虹占比 15.5% / 8.1% / 13.9%（硬门禁 ≤ 20% 通过；S6 已确认接受并登记，见 `.cache/evidence/IT-008/tile-concept.md` §5）；IT-009 起 subway 5 张图块改 Qwen-Image 2512 重出 + `art/scripts/build_tiles_subway_qwen.py` 后处理降噪 | 已处置（IT-009，2026-12-31）：降噪验收新增 T3 孤立霓虹簇（≤ 2 px）≤ 2 个/张、T4 霓虹簇总数 ≤ 6 个/张、T5 邻接亮度差 p90 ≤ 20、T6-B 深底宽口径（暗部四色 `#0b0b1a` `#1b1440` `#2a1d5a` `#3a1f6e` ≥ 70% 且中亮紫 `#5c2a8f` ≤ 30%），T1 / T2 仅目标不设硬门禁；`floor_02` 复看达标后保留；实测 `noise_ok= 1`、`dark_base_ok= 1`（`floor_01 clusters= 4 isolated<=2= 0 p90= 1.83 dark4= 92.6%`、`floor_02 clusters= 1 isolated<=2= 0 p90= 2.56 dark4= 83.8%`；证据 `docs/evidence/art/IT-009-b1.md`）；已关闭 | 本人 |
 | Q-32 | S5 剩余 P3（F-5 / F-6 / F-7 / F-9 / F-10 / F-11 / F-12）与性能 FPS / benchmark 测量缺口（`--print-fps` headless 无输出、`--benchmark-file` 编辑器专用） | 后续迭代清理与补测 / 维持登记 | 待后续迭代（不阻断） | 本人 |
+| Q-33 | IT-018 全游戏 4 向 + 主角单手 / 双手两套帧 + 武器 `hold` 字段（已拍板，已写入口径） | 用户 2027-01-02 拍板（确认板 `.cache/design-board/2027-01-02-4dir-two-hold.md`）：全游戏 4 向、主角两套帧 48、`enemy_boss_c2` 新出 4 张 AI 源图统一画风、武器 `hold` 字段（pistol=one、smg/shotgun=two）、`version` 2→3、`rules_version` 保持 4、敌人朝向缓冲平滑、主角帧朝向保持现状（跟移动方向） | 已写入口径（本文件 §2 / §4.8 / §6.1 / §6.3 / §6.4 / §6.5 / §7 / §8.1，`art/ART.md` 5.0.0，`roguelike-assets.md` 3.0.0）；未定值项见 `### Open`；素材 / 代码落盘归 S4 | 本人 |
 
 - 注（IT-007，2026-12-31）：Q-18 旧数字已同步为复算值——§4.11.2 / §6.5「单 tick 最大位移」玩家 4.5 → 3.0（满移速加成 ≤ 5.4）、常规敌人 1.2 → 1.44，并补 Boss 非冲刺 ≤ 0.7、贴切对齐上界 2 × 单步（常规敌人 ≤ 2.88）；Q-18 行历史文本不改。
+
+### Open
+
+| # | 未定项 | 占位口径 | 回填条件 |
+|---|---|---|---|
+| O-1 | 双手套 `_hand_offset` 表 C（4 向数值） | 已回填（S4，2027-01-02）：n (+2.0, -27.5)、e (+4.0, -15.5)、s (-8.5, -20.0)、w (-11.5, -19.5)（`art/ART.md` §2.5 表 C） | 已回填（S4） |
+| O-2 | 美术阈值重校准新值（`MIRROR_FLOOR`×6、`XOR_MIN`、`CENTROID_RANGE_MIN`、`IDLE_DIFF_RANGE`、`PLAYER_LUM_FLOOR`、`PLAYER_LUM_RANGE`、`MERCHANT_GAP`、`PIXEL_SPECS`、`ACTION_*`） | 已回填（S4，2027-01-02）：前后值与实测见 `art/ART.md` §4.4 第 3 组、`roguelike-assets.md` §13 Q-50 | 已回填（S4） |
+| O-3 | 敌人朝向缓冲平滑参数（方向稳定判据 / 保持时长 / 切换阈值） | 已回填（S4，2027-01-02）：`ENEMY_DIR_HOLD_MS = 150.0` ms（`CombatBridge.ElapsedMs`，暂停冻结）；同一候选持续 ≥150 ms 才写显示方向（`art/ART.md` §2.4） | 已回填（S4） |
+| O-4 | IT-018 落盘实测（4 向素材 296 张、阈值、`--actor all` = 232、`RoguelikeConfigTests`） | 已回填（S4，2027-01-02）：Player 48 / Enemies 108 / Boss 72 / 商人 4、总 png 296、斜向残留 0、`--actor all --verify` PASS 232、`RoguelikeConfigTests` 全绿（总测试 107 通过 / 0 失败）、`schema_ok= 1`；见 §7 与 `docs/evidence/art/IT-018-b1.md` | 已回填（S4） |
 
 ## 10. 评审记录
 
@@ -709,4 +725,9 @@ python -c "t=open('docs/design/roguelike-core.md',encoding='utf-8').read(); prin
 
 | 本人 | 2027-01-02 | IT-016 收口（本文件版本保持 0.4.5，仅 §10 追加本行）：迭代号 IT-016；内部版本 v0.1.0-dev.16；摘要「amr/nano-banana-3 原画样片试点：第一章街景概念图 + 主角 / 3 个常规敌人 / Boss 共 6 张 AI 像素版样片（主角=人类幸存者、敌人=僵尸），对比版 ai_pixel/ 6 张定稿、postprocess_pixel/ 5 张工具像素化未选用」；涉及文件（新增 `docs/evidence/art/IT-016-yangpian/`（根目录 6 张 JPG + `ai_pixel/` 6 张 + `postprocess_pixel/` 5 张 + `selection.json`）、`docs/evidence/art/IT-016-b1.md`；文档 `art/ART.md` 4.7.0（§6.3 样片口径）、`docs/design/roguelike-assets.md` 2.7.0（§13 Q-46 新增）、`docs/design/roguelike-core.md` §10 本行；`version.json`；交接 `docs/handoff/IT-016-nano-banana-samples.md` + 索引 `docs/handoff/README.md`）；影响面（仅样片证据与文档口径登记；游戏内素材 / 玩法 / 数值 / 配置 / `client/Core/**` / `shared/data/**` / `client/main.gd` / `art/scripts/**` 零改动，`rules_version` 保持 4、`protocol_version` 保持 0.1.0、素材总数仍 476、`*.import` 零改动）；验证结论（Review 首轮需修复 → 修复 3 条 P2 → 复审通过 P0 = 0 / P1 = 0 / P2 = 0 / P3 = 2；qa-scoped 通过 12/12、未覆盖 1 项 = 人工视觉项（用户 2027-01-02 已逐轮看图确认）；`art_checks.py` exit 0 `all_ok= 1`；headless exit 0 零 `SCRIPT ERROR`；门禁 G1–G12 通过） |
 
+| 本人 | 2027-01-02 | 变更记录（IT-018 S2 设计，0.4.5 → 0.5.0）：全游戏 4 向 + 主角单手 / 双手两套帧 + 武器 `hold` 字段口径同步——§2 依赖表同步 `roguelike.json` `version` 2→3（`weapons[].hold`）与 `roguelike-assets.md` 3.0.0（296 张）；§4.8 武器定义增 `hold` 字段与链路（`RoguelikeWeaponConfig.Hold` / `CombatBridge.WeaponHold` / `ValidateWeapons` 校验 / `RoguelikeConfigTests` 断言 `Version == 3`）；§6.1 增 `weapons[].hold` 行与 `version` 2→3；§6.3 增 IT-018 递增与 schema `hold` 行；§6.4 增 `hold` 约束；§6.5 / `rules_version` 注明保持 4；§7 素材清单改 4 向 / 主角两套 / 296 张（动画 228、含商人 232）；§8.1 AC-A2 / AC-A4 改 `total_296= 1`、AC-A8 改 `boss_128= 72`、新增 AC-IT18-1；§9 新增 Q-33 与 `### Open`；`rules_version` 保持 4、玩法 / 数值 / 随机规则未改；历史 IT 条目未改写 |
 | 本人 | 2027-01-02 | IT-017 收口（本文件版本保持 0.4.5，仅 §10 追加本行）：迭代号 IT-017；内部版本 v0.1.0-dev.17；摘要「路线④ AI 直出帧管线（`build_actor_frames.py`）+ 主角 8 向 48 帧 AI 直出打样 + 两项美术检测（像素检测 `pixel_ok=` / 主角方向动作一致性 `action_consistency_ok=`）+ 阈值校准；其余角色帧回退 S3 基线；4 向改造 + 主角单手/双手两套帧 + 全角色批量拆 IT-018」；涉及文件（新增 `art/scripts/build_actor_frames.py`、`docs/evidence/art/IT-017-yangpian/`（8 张主角源图 + `selection.json`）、`docs/evidence/art/IT-017-b1.md`；改 `art/scripts/{art_checks,check_art_metrics,art_selftest}.py`、`client/Art/Sprites/Player/*.png` 48 帧、`art/ART.md` 4.9.0、`docs/design/roguelike-assets.md` 2.9.0（Q-48、Q-49）、`docs/design/roguelike-core.md` §10 本行、`version.json`；交接 `docs/handoff/IT-017-actor-restyle.md` + 索引）；影响面（仅主角素材、美术检查脚本与文档口径；玩法 / 数值 / 配置 / `client/Core/**` / `shared/data/**` / `client/main.gd` 零改动，`rules_version` 保持 4、`protocol_version` 保持 0.1.0、素材总数仍 476、`enemy_boss_c2` 72 帧不变）；验证结论（Review 首轮需修复 P2=1 → 修 F1+F2/F3/F4/F7/F8 → 复审通过 P0/P1/P2=0、P3=2；qa-scoped 首轮有条件通过 → 补 `merchant_ok` 打印 → 复判通过 10/10（未覆盖 1 项=人工观感）；`art_checks.py` exit 0 `all_ok= 1`（`pixel_ok= 412`、`action_consistency_ok= 8`、`shadow_ok= 412`、`pivot_ok= 412`、`merchant_ok= 4`）；四脚本 exit 0；headless exit 0 零 `SCRIPT ERROR`；门禁 G1–G12 通过） |
+
+| 本人 | 2027-01-02 | 状态同步（IT-018 S4 已落盘，版本保持 0.5.0）：§2 配置表 `hold` 链路与 §6.1 武器定义补 S4 落盘实测（模型 / 校验 / bridge / schema / `roguelike.json` `version`=3；`dotnet test` 107 通过 / 0 失败；`schema_ok= 1`）；§7 素材清单落盘状态与实测确认（Player 48 / Enemies 108 / Boss 72 / 商人 4、总 png 296、斜向残留 0、PNG 与 `.import` 配对）；§8.1 AC-IT18-1 补实测值；`### Open` O-1～O-4 已回填；规则、数值、配置键与 `rules_version`（保持 4）未改；历史 IT 条目未改写 |
+
+| 本人 | 2027-01-02 | IT-018 收口（本文件版本保持 0.5.0，仅 §10 追加本行）：迭代号 IT-018；内部版本 v0.1.0-dev.18；摘要「全游戏 4 向（n/e/s/w）+ 主角单手/双手两套帧（48 帧）+ 第二关 Boss 新出 4 张 AI 源图纳入管线 + 武器 `hold` 字段（pistol=one、smg/shotgun=two，`version` 2→3，经配置模型/bridge/校验/测试）+ 敌人朝向缓冲平滑（150 ms）+ 阈值重校准；素材总数 296」；涉及文件（`art/scripts/{art_checks,build_actor_frames,check_art_metrics}.py`、`client/main.gd`、`client/Core/Roguelike/{RoguelikeConfigModels,RoguelikeConfig}.cs`、`client/CombatBridge.cs`、`client/Core.Tests/RoguelikeConfigTests.cs`、`shared/data/{roguelike.json,roguelike.schema.json}`、`client/Art/Sprites/{Player,Enemies,Boss}/*`、5 篇设计文档、`docs/evidence/art/IT-018-frames/`、`docs/evidence/art/IT-018-b1.md`、`version.json`；交接 `docs/handoff/IT-018-directions-two-hold.md` + 索引）；影响面（全部角色帧与素材验收检查、`shared/data` 武器配置 `hold` 与 `version` 3、`client/Core` 配置模型与校验、`CombatBridge.WeaponHold`、`client/main.gd` 表现层 4 向/hold/敌人平滑；玩法结算 / 数值 / 随机 / 碰撞不变，`rules_version` 保持 4、`protocol_version` 保持 0.1.0）；验证结论（Review 通过 P0/P1=0、P2=1 已修、P3=7 处置；qa-scoped 通过 10/10（未覆盖 1 项=人工观感）；`art_checks.py` exit 0 `all_ok= 1`（`anim_total= 228`、`pixel_ok= 232`、`action_consistency_ok= 4`、`merchant_ok= 4`）；`build_actor_frames --actor all --verify` PASS 232；`dotnet test` 107 通过 0 失败；`schema_ok= 1`；headless exit 0 零报错；门禁 G1–G12 通过） |

@@ -24,6 +24,7 @@
 | IT-015 | `docs/handoff/IT-015-art-checks-cleanup.md` | 检查脚本 P3 清理与自动化回归固化（10 条遗留 L-1～L-9、L-12 清理 + 新增 `art/scripts/art_selftest.py` 反向验证 T0–T6 + 01/04 楼本体 md5 基线锁定 + `art-selftest` 以 observe 登记门禁；§13 Q-45 新增） | 2027-01-02 | 当前 |
 | IT-016 | `docs/handoff/IT-016-nano-banana-samples.md` | amr/nano-banana-3 原画样片试点（第一章街景 + 主角/3 小怪/Boss 像素版样片、主角=人类敌人=僵尸、§13 Q-46 新增） | 2027-01-02 | 当前 |
 | IT-017 | `docs/handoff/IT-017-actor-restyle.md` | 样片造型落地小结算口（路线④ AI 直出帧管线 + 主角 8 向 48 帧打样 + 像素检测 / 主角方向动作一致性两项检测；其余角色回退基线；4 向 + 主角单手/双手两套帧 + 全角色批量拆 IT-018） | 2027-01-02 | 当前 |
+| IT-018 | `docs/handoff/IT-018-directions-two-hold.md` | 全游戏 4 向 + 主角单手/双手两套帧（48 帧）+ 第二关 Boss 新出源图纳入管线 + 武器 `hold` 字段（数据驱动，经配置模型与 bridge）+ 敌人朝向缓冲平滑 + 阈值重校准；素材总数 296 | 2027-01-02 | 当前 |
 
 ## 维护约定
 
