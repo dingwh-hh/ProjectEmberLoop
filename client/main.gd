@@ -28,8 +28,9 @@ const MERCHANT_DRAW_SIZE := 96.0
 const CARD_SIZE := Vector2(240.0, 248.0)
 const CARD_GAP := 24.0
 
-# Sprite paths (art/ART.md 5.0.0 §2.4): 4-direction actor frames; player frames also carry the weapon hold set
-# (one / two) and enemies carry no hold; a missing frame draws a plain circle placeholder.
+# Sprite paths (art/ART.md 6.0.0 §2.2 / §2.4): the player uses 8-direction frames (n/ne/e/se/s/sw/w/nw) and carries
+# the weapon hold set (one / two); regular enemies and Boss keep 4-direction frames with no hold; a missing frame
+# draws a plain circle placeholder.
 const PLAYER_IDLE_PATH := "res://Art/Sprites/Player/player_%s_idle_%s_%02d.png"
 const PLAYER_WALK_PATH := "res://Art/Sprites/Player/player_%s_walk_%s_%02d.png"
 const ENEMY_FRAME_PATH := "res://Art/Sprites/Enemies/enemy_%s_%s_%s_%02d.png"
@@ -185,9 +186,15 @@ const ENEMY_BULLET_RADIUS := 5.0
 const ENEMY_BULLET_COLOR := Color8(255, 59, 92)
 const ENEMY_BULLET_OUTLINE := Color(0.18, 0.05, 0.08)
 
-# 4-direction frame order matching atan2 angle bins (art/ART.md 5.0.0 §2.4): 0 deg = e, 90 = s, 180 = w, 270 = n
-# (clockwise on screen, +Y down).
+# 4-direction frame order matching atan2 angle bins (art/ART.md 6.0.0 §2.2 / §2.4) for regular enemies and Boss:
+# 0 deg = e, 90 = s, 180 = w, 270 = n (clockwise on screen, +Y down).
 const DIRS_4 := ["e", "s", "w", "n"]
+# 8-direction frame order for the player (art/ART.md 6.0.0 §2.2 / §2.4): 45-degree bins, 0 deg = e, clockwise.
+const DIRS_8 := ["e", "se", "s", "sw", "w", "nw", "n", "ne"]
+# Player walk presentation layer (art/ART.md 6.0.0 §2.4): 1 px body bob (two peaks per 400 ms walk cycle) and a
+# small hand-weapon sway; both are 0 when idle / standing still and never touch player_pos.
+const PLAYER_WALK_BOB_PX := 1.0
+const PLAYER_WEAPON_SWAY_RAD := 0.0698131700797732
 
 var _bridge: Object
 var _autoplay := false
@@ -199,6 +206,7 @@ var _font: Font
 
 var _player_dir := "s"
 var _player_walking := false
+var _player_walk_start_ms := -1.0
 var _enemy_anim := {}
 var _enemy_sprite_info_cache := {}
 var _pending_flashes: Array = []
@@ -335,6 +343,7 @@ func _read_input() -> Vector2:
 func _reset_animation_state() -> void:
 	_player_dir = "s"
 	_player_walking = false
+	_player_walk_start_ms = -1.0
 	_enemy_anim.clear()
 	_pending_flashes.clear()
 	_boss_phase_changes_seen = 0
@@ -357,14 +366,48 @@ func _dir_from_vector(v: Vector2) -> String:
 	var index := int(floor((normalized + PI / 4.0) / (PI / 2.0))) % 4
 	return DIRS_4[index]
 
+# Player 8-direction binning (art/ART.md 6.0.0 §2.4): 45-degree half-open bins, 0 deg = east, clockwise positive;
+# floor((normalized_angle + 22.5 deg) / 45 deg) mod 8, so 22.5 -> se, 67.5 -> s, 112.5 -> sw, 157.5 -> w,
+# 202.5 -> nw, 247.5 -> n, 292.5 -> ne, 337.5 -> e. Enemies / Boss keep _dir_from_vector (4 directions).
+func _dir_from_vector_player(v: Vector2) -> String:
+	if v.length_squared() <= 0.000001:
+		return ""
+	var angle := atan2(v.y, v.x)
+	var normalized := fposmod(angle, TAU)
+	# Small epsilon keeps exact 22.5-degree boundaries on the documented half-open side despite atan2 float error.
+	var index := int(floor((normalized + PI / 8.0 + 0.000001) / (PI / 4.0))) % 8
+	return DIRS_8[index]
+
 func _update_player_state(move: Vector2) -> void:
+	var elapsed := float(_bridge.call("ElapsedMs"))
 	if move.length_squared() > 0.000001:
-		var dir := _dir_from_vector(move)
+		var dir := _dir_from_vector_player(move)
 		if dir != "":
 			_player_dir = dir
+		if not _player_walking:
+			# Walk frame phase starts at the moment walking begins; direction switches keep the phase.
+			_player_walk_start_ms = elapsed
 		_player_walking = true
 	else:
 		_player_walking = false
+		_player_walk_start_ms = -1.0
+
+# Walk presentation helpers (art/ART.md 6.0.0 §2.4): phase 0..1 over the 400 ms walk cycle; idle / standing still
+# returns 0 so both the body bob and the weapon sway reset to zero.
+func _player_walk_phase(elapsed: float) -> float:
+	if not _player_walking or _player_walk_start_ms < 0.0:
+		return 0.0
+	return fposmod((elapsed - _player_walk_start_ms) / (PLAYER_WALK_FRAME_MS * 4.0), 1.0)
+
+func _player_bob_offset(elapsed: float) -> float:
+	if not _player_walking:
+		return 0.0
+	return -PLAYER_WALK_BOB_PX * absf(sin(TAU * _player_walk_phase(elapsed)))
+
+func _player_weapon_sway(elapsed: float) -> float:
+	if not _player_walking:
+		return 0.0
+	return PLAYER_WEAPON_SWAY_RAD * sin(TAU * _player_walk_phase(elapsed))
 
 func _update_enemy_animation() -> void:
 	if _bridge == null:
@@ -642,32 +685,48 @@ func _weapon_hand_path() -> String:
 			weapon_id = icon.get_file().trim_prefix("weapon_").trim_suffix(".png")
 	return WEAPON_HAND_PATH % weapon_id
 
-# Hand grip anchor offsets relative to player_pos (art/ART.md 5.0.0 §2.5), 4 directions split by weapon hold:
-# hold "one" (single-hand) uses table B-1, hold "two" (two-handed) uses table C measured from
-# client/Art/Sprites/Player/player_two_<dir>_idle_01.png (hand block center - pivot (32, 52)).
-# Defaults fall back to the "s" row of the selected table.
+# Hand grip anchor offsets relative to player_pos (art/ART.md 6.0.0 §2.5), 8 directions split by weapon hold:
+# hold "one" (single-hand) uses table B-1, hold "two" (two-handed) uses table C; values are measured from
+# player_<hold>_idle_<dir>_01.png (hand block center - pivot (32, 52)) in .cache/evidence/IT-020/measure-results.md
+# (table B-1 / table C, 8 directions). Defaults fall back to the "s" row of the selected table.
 func _hand_offset(dir: String, hold: String = "one") -> Vector2:
 	if hold == "two":
 		match dir:
 			"n":
-				return Vector2(2.0, -27.5)
+				return Vector2(3.0, -26.5)
+			"ne":
+				return Vector2(10.0, -24.0)
 			"e":
-				return Vector2(4.0, -15.5)
+				return Vector2(9.5, -22.5)
+			"se":
+				return Vector2(2.0, -20.5)
 			"s":
-				return Vector2(-8.5, -20.0)
+				return Vector2(-1.5, -21.5)
+			"sw":
+				return Vector2(1.5, -21.5)
 			"w":
-				return Vector2(-11.5, -19.5)
-		return Vector2(-8.5, -20.0)
+				return Vector2(-9.5, -21.5)
+			"nw":
+				return Vector2(-8.5, -20.0)
+		return Vector2(-1.5, -21.5)
 	match dir:
 		"n":
-			return Vector2(11.0, -14.5)
+			return Vector2(-10.0, -23.5)
+		"ne":
+			return Vector2(10.5, -27.5)
 		"e":
-			return Vector2(14.0, -13.5)
+			return Vector2(1.5, -19.5)
+		"se":
+			return Vector2(10.5, -23.5)
 		"s":
-			return Vector2(-12.0, -12.5)
+			return Vector2(-10.5, -23.0)
+		"sw":
+			return Vector2(-8.0, -24.5)
 		"w":
-			return Vector2(-15.0, -13.5)
-	return Vector2(-12.0, -12.5)
+			return Vector2(-8.0, -24.5)
+		"nw":
+			return Vector2(-10.5, -26.5)
+	return Vector2(-10.5, -23.0)
 
 func _get_font() -> Font:
 	return _font if _font != null else ThemeDB.fallback_font
@@ -1052,18 +1111,23 @@ func _draw_player(player_pos: Vector2, elapsed: float) -> void:
 	var hold := _weapon_hold()
 	var frame := 1
 	var path := ""
+	var bob_y := 0.0
 	if _player_walking:
-		frame = int(elapsed / PLAYER_WALK_FRAME_MS) % 4 + 1
+		# Walk frame phase is aligned to the moment walking began (direction switches keep the phase).
+		var elapsed_walk := elapsed - _player_walk_start_ms if _player_walk_start_ms >= 0.0 else 0.0
+		frame = int(maxf(elapsed_walk, 0.0) / PLAYER_WALK_FRAME_MS) % 4 + 1
 		path = PLAYER_WALK_PATH % [hold, _player_dir, frame]
+		bob_y = _player_bob_offset(elapsed)
 	else:
 		frame = int(elapsed / PLAYER_IDLE_FRAME_MS) % 2 + 1
 		path = PLAYER_IDLE_PATH % [hold, _player_dir, frame]
 	var tex := _get_texture(path)
-	var rect := Rect2(player_pos - PLAYER_PIVOT, Vector2(PLAYER_SPRITE_SIZE, PLAYER_SPRITE_SIZE))
+	# Body bob only shifts the presentation rect, player_pos is never modified.
+	var rect := Rect2(player_pos - PLAYER_PIVOT + Vector2(0.0, bob_y), Vector2(PLAYER_SPRITE_SIZE, PLAYER_SPRITE_SIZE))
 	if tex != null:
 		draw_texture_rect(tex, rect, false)
 	else:
-		draw_circle(player_pos, PLAYER_DRAW_RADIUS, PLAYER_FALLBACK_COLOR)
+		draw_circle(player_pos + Vector2(0.0, bob_y), PLAYER_DRAW_RADIUS, PLAYER_FALLBACK_COLOR)
 
 func _weapon_id() -> String:
 	var weapon_id := str(_bridge.call("CurrentWeaponId"))
@@ -1088,7 +1152,7 @@ func _weapon_grip() -> Vector2:
 		return WEAPON_GRIP_SHOTGUN
 	return WEAPON_GRIP_PISTOL_SMG
 
-func _draw_hand_weapon(player_pos: Vector2) -> void:
+func _draw_hand_weapon(player_pos: Vector2, elapsed: float) -> void:
 	var tex := _get_texture(_weapon_hand_path())
 	var grip := _weapon_grip()
 	var draw_size := WEAPON_HAND_SIZE
@@ -1103,8 +1167,10 @@ func _draw_hand_weapon(player_pos: Vector2) -> void:
 		aim = Vector2.RIGHT
 	var aim_angle := atan2(aim.y, aim.x)
 	# The grip-block centre sits on the facing-side hand anchor; rotate around it toward auto-aim (nearest).
-	var hand_pos := player_pos + _hand_offset(_player_dir, _weapon_hold())
-	draw_set_transform(hand_pos, aim_angle, Vector2.ONE)
+	# Walk presentation: weapon follows the same body bob and adds a small sway angle (0 when idle / still).
+	var bob_y := _player_bob_offset(elapsed)
+	var hand_pos := player_pos + _hand_offset(_player_dir, _weapon_hold()) + Vector2(0.0, bob_y)
+	draw_set_transform(hand_pos, aim_angle + _player_weapon_sway(elapsed), Vector2.ONE)
 	draw_texture_rect(tex, Rect2(-grip, draw_size), false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -1188,7 +1254,7 @@ func _draw_world(map_size: Vector2, theme: String) -> void:
 	_draw_boss_telegraphs(map_size)
 	_draw_enemies(player_pos, elapsed)
 	_draw_player(player_pos, elapsed)
-	_draw_hand_weapon(player_pos)
+	_draw_hand_weapon(player_pos, elapsed)
 	_draw_bullets()
 	_draw_enemy_bullets()
 	_draw_flash_overlays()

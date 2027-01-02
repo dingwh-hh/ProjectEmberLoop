@@ -1,15 +1,19 @@
 # -*- coding: utf-8 -*-
-"""IT-018 route-4 pipeline: AI pixel source JPG -> game-ready actor frames.
+"""IT-020 route-4 pipeline: AI pixel source JPG -> game-ready actor frames.
 
-Input  : docs/evidence/art/IT-018-frames/*.jpg (AI pixel art on #1c2433 navy bg;
-         merchant_front.jpg stays in the legacy docs/evidence/art/IT-017-yangpian/ dir)
-Output : client/Art/Sprites/... (4 directions n/e/s/w; player two hold sets one/two)
+Input  : player  -> docs/evidence/art/IT-020-frames/player_<hold>_<dir>.jpg (IT-020, 8 directions;
+                   one/two hold sets, empty hands)
+         others  -> docs/evidence/art/IT-018-frames/*.jpg (AI pixel art on #1c2433 navy bg;
+                   merchant_front.jpg stays in the legacy docs/evidence/art/IT-017-yangpian/ dir)
+Output : client/Art/Sprites/... (player 8 directions n/ne/e/se/s/sw/w/nw; enemies / Boss keep
+         4 directions n/e/s/w; player two hold sets one/two)
 
 Usage (run from repo root; paths anchor at the repo root):
-    python art/scripts/build_actor_frames.py --actor player        # generate 48 frames (one 24 + two 24)
-    python art/scripts/build_actor_frames.py --actor player_one    # generate 24 frames (single hold set)
-    python art/scripts/build_actor_frames.py --actor all           # generate 232 frames
-    python art/scripts/build_actor_frames.py --actor all --verify  # recompute + md5 compare, no writes
+    python art/scripts/build_actor_frames.py --actor player        # generate 96 frames (one 48 + two 48)
+    python art/scripts/build_actor_frames.py --actor player_one    # generate 48 frames (single hold set)
+    python art/scripts/build_actor_frames.py --actor all           # generate 276 frames (+4 merchant on --verify = 280)
+    python art/scripts/build_actor_frames.py --actor all --verify  # recompute + md5 compare (280), no writes
+    python art/scripts/build_actor_frames.py --actor player --verify   # 96 frames
     python art/scripts/build_actor_frames.py --actor player --selfcheck  # in-memory invariants, no writes
 
 Pipeline per source image (deterministic):
@@ -19,8 +23,9 @@ Pipeline per source image (deterministic):
   3. median-cut quantize to <=12 colours (opaque only), binary alpha 0/255;
   4. place centred on pivot x, bottom at body-band bottom;
   5. draw foot shadow (exact art/scripts/art_checks.py SHADOW_SPECS ellipse);
-  6. derive idle / walk / hit frames from the same base (1 px amplitude moves,
-     never mirrored or rotated across directions);
+  6. derive idle / walk / hit frames from the same base (idle 1 px breathing;
+     player walk: 2 px foot/arm swing + 1 px upper-body bob; enemies / Boss keep
+     1 px moves; never mirrored or rotated across directions);
   7. write PNG only after every frame of the actor was built successfully.
 
 Only client/Art/Sprites/ is written (generate mode); --verify / --selfcheck
@@ -39,6 +44,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[2]
 SPRITES = ROOT / "client" / "Art" / "Sprites"
 SRC_DIR = ROOT / "docs" / "evidence" / "art" / "IT-018-frames"
+PLAYER_SRC_DIR = ROOT / "docs" / "evidence" / "art" / "IT-020-frames"
 # Merchant frames are unchanged (no direction); merchant_front.jpg stays in the IT-017 dir.
 LEGACY_SRC_DIR = ROOT / "docs" / "evidence" / "art" / "IT-017-yangpian"
 
@@ -53,9 +59,16 @@ MIN_BODY_COLORS = 6                                     # + 2 shadow colours => 
 MAX_TOTAL_COLORS = 24
 
 DIRS = ("n", "e", "s", "w")
+PLAYER_DIRS = ("n", "ne", "e", "se", "s", "sw", "w", "nw")
 DIR_VEC = {
-    "n": (0, -1), "e": (1, 0), "s": (0, 1), "w": (-1, 0),
+    "n": (0, -1), "ne": (1, -1), "e": (1, 0), "se": (1, 1),
+    "s": (0, 1), "sw": (-1, 1), "w": (-1, 0), "nw": (-1, -1),
 }
+
+
+def actor_dirs(actor):
+    """Player uses the 8-direction set; enemies / Boss keep the 4-direction set."""
+    return PLAYER_DIRS if actor["kind"] == "player" else DIRS
 
 SHADOW_OUTER = (0x16, 0x1D, 0x2B)
 SHADOW_INNER = (0x10, 0x15, 0x1D)
@@ -523,13 +536,16 @@ def build_state_bodies(base, lm, direction, actor):
         lm["split"] - lm["by0"], idle_target)
     states["idle"] = [base, breath_body]
 
-    # walk: left/right foot up 1 px + opposite arm down 1 px, alternating; bob on 02/04
+    # walk: alternating foot up + opposite arm down + bob on 02/04.
+    # IT-020 player: 2 px foot / arm swing (2-3 px band with the 1 px upper-body bob);
+    # enemies / Boss keep the original 1 px moves (their frames stay byte-identical).
+    swing = 2 if actor["kind"] == "player" else 1
     lx0, lx1 = lm["bx0"], lm["bx0"] + lm["arm_w"]
     rx0, rx1 = lm["bx1"] - lm["arm_w"] + 1, lm["bx1"] + 1
-    f1 = shift_region(base, lm["feet_y0"], lm["by1"] + 1, 0, cx, 0, -1)
-    f1 = shift_region(f1, lm["arm_y0"], lm["arm_y1"], rx0, rx1, 0, 1)
-    f3 = shift_region(base, lm["feet_y0"], lm["by1"] + 1, cx, size, 0, -1)
-    f3 = shift_region(f3, lm["arm_y0"], lm["arm_y1"], lx0, lx1, 0, 1)
+    f1 = shift_region(base, lm["feet_y0"], lm["by1"] + 1, 0, cx, 0, -swing)
+    f1 = shift_region(f1, lm["arm_y0"], lm["arm_y1"], rx0, rx1, 0, swing)
+    f3 = shift_region(base, lm["feet_y0"], lm["by1"] + 1, cx, size, 0, -swing)
+    f3 = shift_region(f3, lm["arm_y0"], lm["arm_y1"], lx0, lx1, 0, swing)
     f2 = shift_region(f1, lm["by0"], lm["split"], 0, size, 0, 1)
     f4 = shift_region(f3, lm["by0"], lm["split"], 0, size, 0, 1)
     states["walk"] = [f1, f2, f3, f4]
@@ -548,8 +564,9 @@ def build_state_bodies(base, lm, direction, actor):
 # Actor frame planning
 # ---------------------------------------------------------------------------
 def source_path(actor, name, src_dir):
-    """Resolve one source JPG; merchant falls back to the legacy IT-017 dir."""
-    p = src_dir / name
+    """Resolve one source JPG; player uses IT-020 dir, merchant falls back to IT-017."""
+    base = PLAYER_SRC_DIR if actor["kind"] == "player" else src_dir
+    p = base / name
     if actor["kind"] == "merchant" and not p.is_file():
         alt = LEGACY_SRC_DIR / name
         if alt.is_file():
@@ -562,7 +579,7 @@ def source_names(actor):
         return {"front": "merchant_front.jpg"}
     out = {}
     src_prefix = actor.get("src_prefix", actor["prefix"])
-    for d in DIRS:
+    for d in actor_dirs(actor):
         out[d] = "%s_%s.jpg" % (src_prefix, d)
     return out
 
@@ -590,7 +607,7 @@ def build_actor_frames(actor_id, src_dir=SRC_DIR):
         for n, body in enumerate(states["idle"], start=1):
             frames.append((frame_path(actor, None, "idle", n), Image.fromarray(compose(shadow, body), "RGBA")))
         return frames
-    for d in DIRS:
+    for d in actor_dirs(actor):
         base = load_base_body(source_path(actor, names[d], src_dir), spec)
         lm = landmarks(base, spec)
         states = build_state_bodies(base, lm, d, actor)
@@ -807,14 +824,15 @@ def cmd_verify(actor_ids, src_dir=SRC_DIR):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="IT-018 route-4: AI pixel source JPG -> 4-direction actor animation frames "
-                    "(crop / nearest scale / 12-colour quantize / foot shadow / idle-walk-hit derive).")
+        description="IT-020 route-4: AI pixel source JPG -> actor animation frames "
+                    "(player 8 directions / enemies & Boss 4 directions; crop / nearest scale / "
+                    "12-colour quantize / foot shadow / idle-walk-hit derive).")
     parser.add_argument("--actor", default="all",
                         choices=["player", "player_one", "player_two",
                                  "enemy_a", "enemy_b", "enemy_c",
                                  "enemy_boss_c1", "enemy_boss_c2", "merchant", "all"],
                         help="which actor to build: player = both hold sets (one/two), "
-                             "player_one / player_two = single hold set, all = 232 frames (default: all)")
+                             "player_one / player_two = single hold set, all = 276 frames (+4 merchant verified = 280) (default: all)")
     parser.add_argument("--verify", action="store_true",
                         help="recompute every frame and compare md5 with the files on disk; never writes")
     parser.add_argument("--selfcheck", action="store_true",

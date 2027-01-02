@@ -15,11 +15,11 @@ Targets (art/ART.md 4.2.1 §4.3 / §4.4; subway tiles only — the 5 street tile
           mean in [24.0, 25.1) AND > every floor mean (keeps 地面最暗 < 墙体 < 角色);
   decor : 32x32 RGBA, binary alpha, non-empty, colors 8-24, mean <= 18 AND <= same-theme wall mean,
           neon <= 20%;
-  group 1 (IT-010 §4.4, IT-017 R3 / IT-018 recalibrated): all 232 actor frames
-          (Player 48 + Enemies 108 + Boss 72 + merchant 4): Player frames >=
+  group 1 (IT-010 §4.4, IT-017 R3 / IT-018 / IT-020 recalibrated): all 280 actor frames
+          (Player 96 + Enemies 108 + Boss 72 + merchant 4): Player frames >=
           PLAYER_LUM_FLOOR=13.5, Enemies frames >= ENEMY_LUM_FLOOR=14.0, Boss
           frames >= BOSS_LUM_FLOOR=19.5, merchant frames >= measured wall mean
-          + 0.4; |merchant 4-frame mean - player 48-frame mean| >= 2 with player
+          + 0.4; |merchant 4-frame mean - player 96-frame mean| >= 2 with player
           mean in [20, 30] (player_mean > wall_mean clause dropped in IT-018);
           hierarchy: max floor mean < min wall mean and every role mean >= min
           role floor (wall < every actor mean clause dropped in IT-018).
@@ -41,9 +41,9 @@ SPRITES = ROOT / "client" / "Art" / "Sprites"
 TILE_DIR = SPRITES / "Tiles"
 ACTOR_WALL_TILE = TILE_DIR / "tile_subway_wall_01.png"
 ACTOR_LUM_MARGIN = 0.4
-# IT-018 4-dir AI frames (synced with art/scripts/art_checks.py): Player min 14.73,
+# IT-020 8-dir 3/4 frames (synced with art/scripts/art_checks.py): Player min 18.00,
 # Enemies min 15.73, Boss min 21.47, merchant min 45.14.
-PLAYER_LUM_FLOOR = 13.5
+PLAYER_LUM_FLOOR = 16.0
 ENEMY_LUM_FLOOR = 14.0
 BOSS_LUM_FLOOR = 19.5
 PLAYER_LUM_RANGE = (20.0, 30.0)   # IT-018 player_mean 22.67
@@ -114,7 +114,7 @@ def rgba_lum_mean(path):
 
 
 def measure_actor_luminance():
-    """IT-010 group 1 (IT-017 R3 recalibrated): measured wall mean + 232 actor frames.
+    """IT-010 group 1 (IT-017 R3 / IT-020 recalibrated): measured wall mean + 280 actor frames.
 
     Player frames are gated by PLAYER_LUM_FLOOR; Enemies / Boss / merchant keep
     the wall-relative threshold (wall mean + ACTOR_LUM_MARGIN).
@@ -370,7 +370,7 @@ def main():
              int(abs(actor["merchant_mean"] - actor["player_mean"]) >= MERCHANT_GAP)))
     print("actor_means= %s" % " ".join("%s=%.2f" % (k, v) for k, v in sorted(actor["actor_means"].items())))
     char_lum_ok = bool(
-        wall_mean_measured is not None and actor["frames"] == 232
+        wall_mean_measured is not None and actor["frames"] == 280
         and len(actor["below"]) == 0
     )
     # IT-018: player_mean (22.67) is now below the wall tile mean (24.51); the old
@@ -382,6 +382,10 @@ def main():
         and wall_mean_measured is not None
     )
     group1_ok = bool(char_lum_ok and char_hierarchy_ok)
+    png_total = len(list(SPRITES.rglob("*.png")))
+    frames_ok = (png_total == 344)
+    print("frames= %d" % png_total)
+    print("frames_ok= %d" % int(frames_ok))
     print("char_lum_ok= %d" % int(char_lum_ok))
     print("char_hierarchy_ok= %d" % int(char_hierarchy_ok))
     print("group1_ok= %d" % int(group1_ok))
@@ -412,7 +416,7 @@ def main():
     noise_ok, dark_base_ok = check_noise_and_dark_base()
     print("noise_ok= %d" % int(noise_ok))
     print("dark_base_ok= %d" % int(dark_base_ok))
-    return 0 if (brightness_ok and noise_ok and dark_base_ok and group1_ok) else 1
+    return 0 if (brightness_ok and noise_ok and dark_base_ok and group1_ok and frames_ok) else 1
 
 
 if __name__ == "__main__":

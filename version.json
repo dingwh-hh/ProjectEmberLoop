@@ -2,15 +2,15 @@
   "schema_version": 1,
   "project": "ProjectEmberLoop",
   "branch": "main",
-  "iteration_id": "IT-019",
-  "internal_version": "v0.1.0-dev.19",
-  "next_iteration_id": "IT-020",
+  "iteration_id": "IT-020",
+  "internal_version": "v0.1.0-dev.20",
+  "next_iteration_id": "IT-021",
   "release_version": null,
   "last_released_internal_version": null,
   "rules_version": 4,
   "protocol_version": "0.1.0",
   "stage": "idle",
-  "handoff": "docs/handoff/IT-019-visual-review-record.md",
-  "updated_at": "2027-01-02T18:40:00+08:00",
-  "next_action": "IT-019 收口完成（v0.1.0-dev.19，rules_version 4）：纯文档记录用户 4 条观感反馈 + 3 项遗留定位；新会话读取 docs/handoff/IT-019-visual-review-record.md 后开始 IT-020（首推：观感返工——视角改《宝可梦：黑》式 + 恢复 8 方向 + 单手/双手样式差异 + 左/下方向修正，L2，需 S0 设计拍板）"
+  "handoff": "docs/handoff/IT-020-visual-rework.md",
+  "updated_at": "2027-01-03T13:30:00+08:00",
+  "next_action": "IT-020 收口完成（v0.1.0-dev.20，rules_version 4）：主角观感返工（只改主角：3/4 斜俯视 + 8 向 + 空手源图 16 张 + 单手/双手瞄准姿势 + 武器小图重画 + 行走动画 + 新增形态/一致性/部件/朝向检查）；新会话读取 docs/handoff/IT-020-visual-rework.md 后开始 IT-021（候选首推：场景/图块/门/楼车同步改 3/4 斜俯视，L2，需 S0 拍板；另：录帧人工确认 + 遗留清理；子弹只朝枪口方向发射）"
 }
